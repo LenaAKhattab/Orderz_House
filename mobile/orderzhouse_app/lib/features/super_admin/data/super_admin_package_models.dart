@@ -95,6 +95,8 @@ class SuperAdminFreelancerListItem {
     this.subscriptionStatus,
     this.assignable = false,
     this.ineligibleReason,
+    this.identityStatus,
+    this.planTitle,
   });
 
   final String id;
@@ -108,7 +110,13 @@ class SuperAdminFreelancerListItem {
   final bool assignable;
   final String? ineligibleReason;
 
-  String get identityStatusLabel => identityStatusLabelFromActivation(activationStatus);
+  /// KYC status from the staff user-ops search (approved / pending_review / rejected / none).
+  final String? identityStatus;
+  final String? planTitle;
+
+  String get identityStatusLabel => identityStatus != null
+      ? identityStatusLabelFromKyc(identityStatus)
+      : identityStatusLabelFromActivation(activationStatus);
 
   String get trainingStatusLabel => packageTrainingStatusLabel(
         eligible: assignable,
@@ -130,13 +138,19 @@ class SuperAdminFreelancerListItem {
           _nullIfEmpty(readString(json, 'fullName', 'full_name')) ??
           _nullIfEmpty(readString(json, 'name', 'name')),
       email: _nullIfEmpty(readString(json, 'email', 'email')),
-      accountStatus: _nullIfEmpty(readString(json, 'status', 'status')),
+      accountStatus:
+          _nullIfEmpty(readString(json, 'accountStatus', 'account_status')) ??
+          _nullIfEmpty(readString(json, 'status', 'status')),
       emailVerified: readBool(json, 'emailVerified', 'email_verified'),
-      activationStatus: s == null ? null : _nullIfEmpty(readString(s, 'activationStatus', 'activation_status')),
+      activationStatus: s == null
+          ? _nullIfEmpty(readString(json, 'activationStatus', 'activation_status'))
+          : _nullIfEmpty(readString(s, 'activationStatus', 'activation_status')),
       paymentStatus: s == null ? null : _nullIfEmpty(readString(s, 'paymentStatus', 'payment_status')),
       subscriptionStatus: s == null ? null : _nullIfEmpty(readString(s, 'status', 'status')),
       assignable: readBool(json, 'assignable', 'assignable'),
       ineligibleReason: _nullIfEmpty(readString(json, 'ineligibleReason', 'ineligible_reason')),
+      identityStatus: _nullIfEmpty(readString(json, 'identityStatus', 'identity_status')),
+      planTitle: _nullIfEmpty(readString(json, 'planTitle', 'plan_title')),
     );
   }
 }
@@ -195,6 +209,15 @@ class SuperAdminFreelancerPackageDetail {
     this.eligible = false,
     this.eligibilityReason,
     this.assignablePlans = const [],
+    this.identityStatus,
+    this.identityRequestId,
+    this.identityRejectionReason,
+    this.planId,
+    this.subscriptionSource,
+    this.hasFirstOrder = false,
+    this.canActivate = false,
+    this.accountId,
+    this.auditEvents = const [],
   });
 
   final String userId;
@@ -211,8 +234,25 @@ class SuperAdminFreelancerPackageDetail {
   final bool eligible;
   final String? eligibilityReason;
   final List<SuperAdminAssignablePlan> assignablePlans;
+  final String? identityStatus;
+  final String? identityRequestId;
+  final String? identityRejectionReason;
+  final String? planId;
+  final String? subscriptionSource;
+  final bool hasFirstOrder;
+  final bool canActivate;
+  final String? accountId;
+  final List<SuperAdminUserAuditEvent> auditEvents;
 
-  String get identityStatusLabel => identityStatusLabelFromActivation(activationStatus);
+  String get identityStatusLabel => identityStatus != null
+      ? identityStatusLabelFromKyc(identityStatus)
+      : identityStatusLabelFromActivation(activationStatus);
+
+  String get activationStatusLabel => accountActivationStatusLabel(activationStatus);
+
+  String get paymentStatusLabel => subscriptionPaymentStatusLabel(paymentStatus);
+
+  String get currentPlanLabel => planTitle ?? planName ?? tr('لا توجد باقة');
 
   String get trainingStatusLabel => packageTrainingStatusLabel(
         eligible: eligible,
@@ -256,6 +296,139 @@ SuperAdminFreelancerListItem? findPackageListItem(
     if (item.id == userId) return item;
   }
   return null;
+}
+
+/// One audited staff action on the user (actor, action, reason, time).
+class SuperAdminUserAuditEvent {
+  const SuperAdminUserAuditEvent({required this.action, this.reason, this.actorName, this.createdAt});
+
+  final String action;
+  final String? reason;
+  final String? actorName;
+  final String? createdAt;
+
+  String get actionLabel {
+    switch (action) {
+      case 'assign_plan':
+        return tr('تعيين باقة');
+      case 'change_plan':
+        return tr('تغيير الباقة');
+      case 'company_activate':
+        return tr('تفعيل الحساب');
+      case 'activate_plan':
+        return tr('تفعيل الباقة');
+      case 'cancel_plan':
+        return tr('إلغاء الباقة');
+      case 'approve_identity':
+        return tr('اعتماد الهوية');
+      case 'reject_identity':
+        return tr('رفض الهوية');
+      default:
+        return action;
+    }
+  }
+}
+
+String identityStatusLabelFromKyc(String? status) {
+  switch ((status ?? '').trim().toLowerCase()) {
+    case 'approved':
+      return superAdminPackageIdentityVerifiedAr;
+    case 'pending_review':
+      return superAdminPackageIdentityPendingAr;
+    case 'rejected':
+      return tr('مرفوض');
+    default:
+      return superAdminPackageIdentityUnverifiedAr;
+  }
+}
+
+String accountActivationStatusLabel(String? status) {
+  switch ((status ?? '').trim().toLowerCase()) {
+    case 'company_approved':
+      return tr('مفعّل');
+    case 'company_pending':
+      return tr('بانتظار التفعيل');
+    case 'company_rejected':
+      return tr('مرفوض');
+    default:
+      return '—';
+  }
+}
+
+String subscriptionPaymentStatusLabel(String? status) {
+  switch ((status ?? '').trim().toLowerCase()) {
+    case 'paid':
+      return tr('مدفوع');
+    case 'pending':
+      return tr('قيد الانتظار');
+    case 'failed':
+      return tr('فشل الدفع');
+    case 'not_required':
+      return tr('غير مطلوب');
+    case 'cancelled':
+      return tr('ملغى');
+    default:
+      return '—';
+  }
+}
+
+/// Parses `GET /api/admin/user-ops/users/:id` (staff user operations view).
+SuperAdminFreelancerPackageDetail parseUserOpsDetail({required String userId, required dynamic body}) {
+  final data = _unwrap(body) ?? const <String, dynamic>{};
+  Map<String, dynamic> m(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+  final profile = m(data['profile']);
+  final identity = m(data['identity']);
+  final subRaw = data['subscription'];
+  final sub = subRaw is Map ? Map<String, dynamic>.from(subRaw) : null;
+  final elig = m(data['eligibility']);
+  final plansRaw = data['assignablePlans'];
+  final plans = <SuperAdminAssignablePlan>[];
+  if (plansRaw is List) {
+    for (final p in plansRaw) {
+      if (p is Map) plans.add(SuperAdminAssignablePlan.fromJson(Map<String, dynamic>.from(p)));
+    }
+  }
+  final audits = <SuperAdminUserAuditEvent>[];
+  final auditRaw = data['auditEvents'];
+  if (auditRaw is List) {
+    for (final e in auditRaw) {
+      if (e is! Map) continue;
+      final ev = Map<String, dynamic>.from(e);
+      audits.add(
+        SuperAdminUserAuditEvent(
+          action: readString(ev, 'action', 'action'),
+          reason: _nullIfEmpty(readString(ev, 'reason', 'reason')),
+          actorName: _nullIfEmpty(readString(ev, 'actorName', 'actor_name')),
+          createdAt: _nullIfEmpty(readString(ev, 'createdAt', 'created_at')),
+        ),
+      );
+    }
+  }
+  String? s(Map<String, dynamic>? src, String k) => src == null ? null : _nullIfEmpty(readString(src, k, k));
+  return SuperAdminFreelancerPackageDetail(
+    userId: userId,
+    displayName: s(profile, 'fullName'),
+    email: s(profile, 'email'),
+    phone: s(profile, 'phone'),
+    accountId: s(profile, 'accountId'),
+    accountStatus: s(profile, 'accountStatus'),
+    planTitle: s(sub, 'planTitle'),
+    planId: s(sub, 'planId'),
+    subscriptionStatus: s(sub, 'status'),
+    activationStatus: s(sub, 'activationStatus'),
+    paymentStatus: s(sub, 'paymentStatus'),
+    subscriptionSource: s(sub, 'source'),
+    hasFirstOrder: sub != null && readBool(sub, 'hasFirstOrder', 'has_first_order'),
+    expiresAt: s(sub, 'expiryDate'),
+    eligible: readBool(elig, 'eligible', 'eligible'),
+    eligibilityReason: s(elig, 'reason'),
+    assignablePlans: plans,
+    identityStatus: s(identity, 'status') ?? 'none',
+    identityRequestId: s(identity, 'requestId'),
+    identityRejectionReason: s(identity, 'rejectionReason'),
+    canActivate: readBool(data, 'canActivate', 'can_activate'),
+    auditEvents: audits,
+  );
 }
 
 String identityStatusLabelFromActivation(String? activationStatus) {

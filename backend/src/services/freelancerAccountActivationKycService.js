@@ -473,6 +473,17 @@ async function submitFreelancerAccountActivationRequest({
     });
 
     await client.query("COMMIT");
+    // Staff push (admin + super_admin) only after the request is committed; never blocks the submit.
+    try {
+      await require("./staffOperationsNotificationService").notifyStaffIdentitySubmitted({
+        requestId: rows[0].id,
+        freelancerUserId: uid,
+        resubmission: Boolean(latest),
+      });
+    } catch (notifyErr) {
+      // eslint-disable-next-line no-console
+      console.warn("[kyc] staff notification failed:", String(notifyErr?.message || notifyErr).slice(0, 200));
+    }
     return {
       request: mapRequestRow(rows[0], { forAdmin: false }),
       activationStatus: "company_pending",

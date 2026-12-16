@@ -1937,6 +1937,13 @@ async function confirmFreelancerSubscriptionCheckout({ freelancerUserId, stripeS
       await safeNotify(() =>
         subscriptionAdminNotificationService.sendPaidSubscriptionAdminNotification(sub.id),
       );
+      await safeNotify(() =>
+        require("./staffOperationsNotificationService").notifyStaffSubscriptionPaid({
+          subscriptionId: sub.id,
+          amountMinor: session.amount_total,
+          currency: session.currency,
+        }),
+      );
     }
 
     return { ok: true, subscription: sub, alreadyApplied: wasAlreadyPaid };

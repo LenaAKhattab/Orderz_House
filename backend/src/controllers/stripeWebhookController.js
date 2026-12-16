@@ -17,6 +17,7 @@ const notificationService = require("../services/notificationService");
 const freelancerSubscriptionPaymentNotifications = require("../services/freelancerSubscriptionPaymentNotifications");
 const subscriptionAdminNotificationService = require("../services/subscriptionAdminNotificationService");
 const notificationEventsService = require("../services/notificationEventsService");
+const staffOperationsNotificationService = require("../services/staffOperationsNotificationService");
 const { capture } = require("../config/posthog");
 const { pickFazaatTrackingLogFields } = require("../utils/fazaatStripeMetadata");
 const paymentFunnel = require("../services/stripePaymentFunnelLog");
@@ -399,31 +400,18 @@ async function applyCheckoutSessionFreelancerRecurringCompleted(session, meta, d
           db,
         ),
       );
-      await safeNotify(() =>
-        notificationEventsService.notifyAdmins(
-          {
-            recipientRole: "admin",
-            actorUserId: null,
-            type: "subscription.company.activation.pending",
-            title: "اشتراك شهري جديد بانتظار تفعيل الشركة",
-            message: "تم دفع اشتراك شهري متجدد وهو بانتظار تفعيل الشركة.",
-            entityType: "subscription",
-            entityId: Number(subscription.id),
-            link: "/dashboard/super-admin/subscriptions",
-            priority: "high",
-            metadata: {
-              subscriptionId: String(subscription.id),
-              freelancerUserId: String(freelancerUserId),
-              planId: String(planId),
-              billingMode: "recurring_stripe",
-            },
-          },
-          `subscription_company_pending_${String(subscription.id)}`,
-          db,
-        ),
-      );
     }
     await db.query("COMMIT");
+    // One staff push per genuine first fulfilment — after commit (renewals come from invoice.paid).
+    if (created && subscription?.id) {
+      await safeNotify(() =>
+        staffOperationsNotificationService.notifyStaffSubscriptionPaid({
+          subscriptionId: subscription.id,
+          amountMinor: session.amount_total,
+          currency: session.currency,
+        }),
+      );
+    }
     return { status: created ? "applied" : "already_applied" };
   } catch (e) {
     await db.query("ROLLBACK");
@@ -461,6 +449,15 @@ async function applyInvoicePaidEvent(invoice) {
       db,
     );
     await db.query("COMMIT");
+    if (result.ok && result.subscriptionId) {
+      await safeNotify(() =>
+        staffOperationsNotificationService.notifyStaffSubscriptionRenewed({
+          subscriptionId: result.subscriptionId,
+          freelancerUserId: result.freelancerUserId,
+          invoice,
+        }),
+      );
+    }
     if (!result.ok && result.reason === "subscription_row_not_found") {
       return { status: "ignored", reason: result.reason };
     }
@@ -587,45 +584,6 @@ async function applyCheckoutSessionFreelancerSubscriptionCompleted(session, meta
           db,
         ),
       );
-      await safeNotify(() =>
-        notificationEventsService.notifyAdmins(
-          {
-            recipientRole: "admin",
-            actorUserId: null,
-            type: "subscription.company.activation.pending",
-            title: "اشتراك جديد بانتظار تفعيل الشركة",
-            message: "تم دفع اشتراك مستقل جديد ويحتاج لتفعيل من الإدارة.",
-            entityType: "subscription",
-            entityId: Number(sub.id),
-            link: "/dashboard/admin/subscriptions",
-            priority: "high",
-            metadata: {
-              subscriptionId: String(sub.id),
-              freelancerUserId: String(sub.freelancerUserId || sub.freelancer_user_id || ""),
-            },
-            dedupeKey: `subscription_company_pending_${String(sub.id)}`,
-          },
-          db,
-        ),
-      );
-      await safeNotify(() =>
-        notificationEventsService.notifySuperAdmins(
-          {
-            recipientRole: "super_admin",
-            actorUserId: null,
-            type: "subscription.company.activation.pending",
-            title: "اشتراك جديد بانتظار تفعيل الشركة",
-            message: "تم دفع اشتراك مستقل جديد ويحتاج لتفعيل من الإدارة.",
-            entityType: "subscription",
-            entityId: Number(sub.id),
-            link: "/dashboard/super-admin/subscriptions/activation",
-            priority: "high",
-            metadata: { subscriptionId: String(sub.id) },
-            dedupeKey: `subscription_company_pending_${String(sub.id)}`,
-          },
-          db,
-        ),
-      );
     }
     capture(String(freelancerUserId), "subscription_purchased", {
       planId: String(planId),
@@ -636,6 +594,13 @@ async function applyCheckoutSessionFreelancerSubscriptionCompleted(session, meta
     if (sub?.id && sub.freshlyPaid) {
       await safeNotify(() =>
         subscriptionAdminNotificationService.sendPaidSubscriptionAdminNotification(sub.id),
+      );
+      await safeNotify(() =>
+        staffOperationsNotificationService.notifyStaffSubscriptionPaid({
+          subscriptionId: sub.id,
+          amountMinor: session.amount_total,
+          currency: session.currency,
+        }),
       );
     }
     return { status: "applied" };
@@ -1252,6 +1217,13 @@ async function applyPaymentIntentOutcome(pi, outcomePaymentStatus, dbPool = pool
       if (paidSub?.id && paidSub.freshlyPaid) {
         await safeNotify(() =>
           subscriptionAdminNotificationService.sendPaidSubscriptionAdminNotification(paidSub.id),
+        );
+        await safeNotify(() =>
+          staffOperationsNotificationService.notifyStaffSubscriptionPaid({
+            subscriptionId: paidSub.id,
+            amountMinor: pi.amount_received,
+            currency: pi.currency,
+          }),
         );
       }
       return { status: "applied" };

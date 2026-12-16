@@ -248,69 +248,122 @@ class SuperAdminPackageUserDetailScreen extends ConsumerStatefulWidget {
 class _SuperAdminPackageUserDetailScreenState extends ConsumerState<SuperAdminPackageUserDetailScreen> {
   bool _promptOpen = false;
 
-  Future<void> _changePlan(SuperAdminFreelancerPackageDetail detail) async {
-    if (_promptOpen) return;
-    _promptOpen = true;
+  Future<SuperAdminAssignablePlan?> _pickPlan(SuperAdminFreelancerPackageDetail detail) {
     final canonical = detail.assignablePlans.where((p) => p.marketplaceTier != null && !p.isLegacy).toList();
     final legacy = detail.assignablePlans.where((p) => p.isLegacy).toList();
-    final selected = await showModalBottomSheet<SuperAdminAssignablePlan>(
+    return showModalBottomSheet<SuperAdminAssignablePlan>(
       context: context,
       showDragHandle: true,
       builder: (context) {
-        return Directionality(
-          textDirection: Directionality.of(context),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(tr('تغيير الباقة'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        return ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(tr('تغيير الباقة'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 12),
+            ...canonical.map(
+              (p) => ListTile(
+                key: Key('user-ops-plan-${p.id}'),
+                title: Text('${p.marketplaceTier} — ${p.displayTitle}'),
+                subtitle: p.priceJod != null ? Text(trf('{0} د.أ', [p.priceJod])) : null,
+                trailing: p.id == detail.planId ? const Icon(Icons.check_circle, color: AppColors.primary) : null,
+                onTap: () => Navigator.pop(context, p),
+              ),
+            ),
+            if (legacy.isNotEmpty) ...[
               const SizedBox(height: 12),
-              ...canonical.map(
+              Text(
+                superAdminPackageLegacySectionAr,
+                style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textMuted),
+              ),
+              ...legacy.map(
                 (p) => ListTile(
-                  title: Text('${p.marketplaceTier} — ${p.displayTitle}'),
-                  subtitle: p.priceJod != null ? Text(trf('{0} د.أ', [p.priceJod])) : null,
+                  key: Key('user-ops-plan-${p.id}'),
+                  title: Text(p.displayTitle),
                   onTap: () => Navigator.pop(context, p),
                 ),
               ),
-              if (legacy.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(superAdminPackageLegacySectionAr,
-                    style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textMuted)),
-                ...legacy.map(
-                  (p) => ListTile(
-                    title: Text(p.displayTitle),
-                    onTap: () => Navigator.pop(context, p),
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         );
       },
     );
-    _promptOpen = false;
-    if (selected == null || !mounted) return;
-    final ok = await showSuperAdminConfirmDialog(
-      context: context,
-      title: tr('تأكيد'),
-      body: superAdminPackageChangeConfirmAr,
-      confirmLabel: superAdminConfirmActionLabelAr,
-    );
-    if (!ok || !mounted) return;
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _changePlan(SuperAdminFreelancerPackageDetail detail) async {
+    if (_promptOpen) return;
+    _promptOpen = true;
     try {
-      final started = await ref.read(superAdminPackageUserDetailProvider(widget.userId).notifier).assignPlan(
-            planId: selected.id,
-          );
-      if (!started || !mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(superAdminPackageAssignSuccessAr)),
+      final selected = await _pickPlan(detail);
+      if (selected == null || !mounted) return;
+      if (selected.id == detail.planId) {
+        _snack(tr('هذه هي الباقة الحالية للمستخدم.'));
+        return;
+      }
+      final reason = await showSuperAdminNoteDialog(
+        context: context,
+        title: tr('تأكيد تغيير الباقة'),
+        helper: trf(
+          'الباقة الحالية: {0}\nالباقة الجديدة: {1}\n\nيبدأ عدّاد العضوية مع أول طلب فعلي مؤهل. سيتم تسجيل الإجراء باسمك.',
+          [detail.currentPlanLabel, selected.displayTitle],
+        ),
+        label: tr('سبب الإجراء (إلزامي)'),
+        confirmLabel: tr('تغيير الباقة'),
+        minChars: 3,
+        fieldKey: const Key('user-ops-plan-reason'),
+        confirmKey: const Key('user-ops-plan-confirm'),
       );
+      if (reason == null || !mounted) return;
+      final done = await ref
+          .read(superAdminPackageUserDetailProvider(widget.userId).notifier)
+          .changePlan(planId: selected.id, reason: reason);
+      if (done) _snack(superAdminPackageAssignSuccessAr);
     } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(superAdminActionErrorMessage(error))),
-      );
+      _snack(superAdminActionErrorMessage(error));
+    } finally {
+      _promptOpen = false;
     }
+  }
+
+  Future<void> _activate(SuperAdminFreelancerPackageDetail detail) async {
+    if (_promptOpen) return;
+    _promptOpen = true;
+    try {
+      final reason = await showSuperAdminNoteDialog(
+        context: context,
+        title: tr('تأكيد تفعيل الحساب'),
+        helper: trf(
+          'الباقة: {0}\nالتوثيق: {1}\nحالة التفعيل: {2} ← مفعّل\n\nالتفعيل لا يبدأ عدّاد العضوية؛ يبدأ العدّاد مع أول طلب فعلي مؤهل.',
+          [detail.currentPlanLabel, detail.identityStatusLabel, detail.activationStatusLabel],
+        ),
+        label: tr('سبب الإجراء (إلزامي)'),
+        confirmLabel: tr('تفعيل الحساب'),
+        minChars: 3,
+        fieldKey: const Key('user-ops-activate-reason'),
+        confirmKey: const Key('user-ops-activate-confirm'),
+      );
+      if (reason == null || !mounted) return;
+      final done = await ref
+          .read(superAdminPackageUserDetailProvider(widget.userId).notifier)
+          .activateAccount(reason: reason);
+      if (done) _snack(tr('تم تفعيل الحساب بنجاح.'));
+    } catch (error) {
+      _snack(superAdminActionErrorMessage(error));
+    } finally {
+      _promptOpen = false;
+    }
+  }
+
+  String _activationHint(SuperAdminFreelancerPackageDetail detail) {
+    if (detail.activationStatus == 'company_approved') return tr('الحساب مفعّل.');
+    if (detail.activationStatus != 'company_pending') return tr('لا يوجد طلب تفعيل معلّق — عيّن باقة أولاً.');
+    if (detail.identityStatus != 'approved') return tr('يتطلب التفعيل اعتماد الهوية أولاً.');
+    return '';
   }
 
   @override
@@ -330,6 +383,7 @@ class _SuperAdminPackageUserDetailScreenState extends ConsumerState<SuperAdminPa
           onRetry: () => ref.invalidate(superAdminPackageUserDetailProvider(widget.userId)),
         ),
         data: (detail) {
+          final activationHint = _activationHint(detail);
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
@@ -352,55 +406,89 @@ class _SuperAdminPackageUserDetailScreenState extends ConsumerState<SuperAdminPa
                       ),
                     ],
                     const SizedBox(height: 12),
-                    _PackageDetailRow(label: tr('البريد'), value: detail.email ?? '—'),
-                    _PackageDetailRow(label: tr('الباقة'), value: detail.planLabel),
-                    _PackageDetailRow(label: tr('التوثيق'), value: detail.identityStatusLabel),
-                    _PackageDetailRow(label: tr('التدريب'), value: detail.trainingStatusLabel),
+                    if (detail.accountId != null) _PackageDetailRow(label: tr('رقم الحساب'), value: detail.accountId!),
+                    if (detail.phone != null) _PackageDetailRow(label: tr('الهاتف'), value: detail.phone!),
+                    _PackageDetailRow(label: tr('حالة الحساب'), value: detail.accountStatusLabel),
+                    _PackageDetailRow(label: tr('توثيق الهوية'), value: detail.identityStatusLabel),
+                    _PackageDetailRow(label: tr('تفعيل الحساب'), value: detail.activationStatusLabel),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              OhCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(tr('العضوية والدفع'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 10),
+                    _PackageDetailRow(label: tr('الباقة الحالية'), value: detail.currentPlanLabel),
                     if (detail.subscriptionStatus != null)
                       _PackageDetailRow(
                         label: tr('حالة الاشتراك'),
                         value: subscriptionStatusLabelAr(detail.subscriptionStatus),
                       ),
-                    if (detail.expiresAt != null)
-                      _PackageDetailRow(label: tr('انتهاء'), value: detail.expiresAt!),
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: SuperAdminStatusChip(
-                        label: detail.accountStatusLabel,
-                        tone: detail.accountStatus == 'active'
-                            ? SuperAdminChipTone.success
-                            : SuperAdminChipTone.neutral,
-                      ),
+                    _PackageDetailRow(label: tr('حالة الدفع'), value: detail.paymentStatusLabel),
+                    _PackageDetailRow(
+                      label: tr('عدّاد العضوية'),
+                      value: detail.hasFirstOrder
+                          ? tr('بدأ مع أول طلب مؤهل')
+                          : tr('لم يبدأ — يبدأ مع أول طلب فعلي مؤهل'),
                     ),
+                    if (detail.expiresAt != null) _PackageDetailRow(label: tr('انتهاء'), value: detail.expiresAt!),
+                    _PackageDetailRow(label: tr('التدريب'), value: detail.trainingStatusLabel),
                   ],
                 ),
               ),
               const SizedBox(height: 16),
               OhButton(
+                key: const Key('user-ops-change-plan'),
                 label: tr('تغيير الباقة'),
                 onPressed: detail.assignablePlans.isEmpty ? null : () => _changePlan(detail),
               ),
               const SizedBox(height: 10),
               OhButton(
-                label: tr('توثيق الحساب'),
+                key: const Key('user-ops-activate'),
+                label: tr('تفعيل الحساب'),
                 outlined: true,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(superAdminPackageVerifyUnavailableAr)),
-                  );
-                },
+                onPressed: detail.canActivate ? () => _activate(detail) : null,
               ),
-              const SizedBox(height: 10),
-              OhButton(
-                label: tr('إكمال التدريب'),
-                outlined: true,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(superAdminPackageTrainingUnavailableAr)),
-                  );
-                },
-              ),
+              if (activationHint.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  activationHint,
+                  textAlign: TextAlign.start,
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                ),
+              ],
+              if (detail.identityRequestId != null) ...[
+                const SizedBox(height: 10),
+                OhButton(
+                  key: const Key('user-ops-open-identity'),
+                  label: tr('فتح طلب توثيق الهوية'),
+                  outlined: true,
+                  onPressed: () => context.push(AppRoutes.superAdminActivationKycPath(detail.identityRequestId!)),
+                ),
+              ],
+              if (detail.auditEvents.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Text(tr('سجل الإجراءات'), style: const TextStyle(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                ...detail.auditEvents.map(
+                  (e) => OhCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(e.actionLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (e.reason != null) Text(e.reason!, style: const TextStyle(fontSize: 13, height: 1.4)),
+                        Text(
+                          [e.actorName, e.createdAt].whereType<String>().join(' · '),
+                          style: const TextStyle(color: AppColors.textMuted, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ],
           );
         },

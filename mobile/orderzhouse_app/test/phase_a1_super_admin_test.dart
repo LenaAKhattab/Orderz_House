@@ -32,7 +32,7 @@ void main() {
       expect(WebConstants.superAdminInternalOrdersUrl, endsWith('/dashboard/super-admin/orders'));
     });
 
-    test('regular admin is not Super Admin and has no SA experience flag', () {
+    test('admin gets the staff experience but is not Super Admin', () {
       const admin = AuthUser(
         id: '1',
         email: 'a@x.com',
@@ -43,10 +43,12 @@ void main() {
         email: 's@x.com',
         primaryRole: 'super_admin',
       );
-      expect(admin.usesSuperAdminExperience, isFalse);
-      expect(admin.isRegularAdminWithoutMobileExperience, isTrue);
+      expect(admin.usesSuperAdminExperience, isTrue);
+      expect(admin.isAdminRole, isTrue);
+      expect(admin.isSuperAdminRole, isFalse);
       expect(sa.usesSuperAdminExperience, isTrue);
-      expect(sa.isRegularAdminWithoutMobileExperience, isFalse);
+      expect(sa.isSuperAdminRole, isTrue);
+      expect(sa.isAdminRole, isFalse);
       expect(isMobileCompanyActivateDisabled(), isFalse);
     });
 
@@ -164,28 +166,43 @@ void main() {
       expect(find.textContaining('لوحة الويب'), findsNothing);
     });
 
-    testWidgets('regular admin sees mobile-disabled banner and not SA tiles', (tester) async {
-      tester.view.physicalSize = const Size(400, 900);
+    testWidgets('staff admin gets the Action Center without Super Admin-only modules', (tester) async {
+      tester.view.physicalSize = const Size(400, 2400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            authControllerProvider.overrideWith(_AdminAuth.new),
-            unreadNotificationsControllerProvider.overrideWith((ref) async => 0),
-          ],
-          child: const MaterialApp(home: ClientHomeScreen()),
+        MaterialApp(
+          home: Scaffold(
+            body: SuperAdminActionCenterView(
+              greetingName: 'أدمن',
+              initials: 'أ',
+              unread: 0,
+              showSuperAdminOnly: false,
+              snapshot: const SuperAdminActionCenterSnapshot(
+                identityRequests: SuperAdminCountCard(available: true, count: 2),
+                subscriptionActivations: SuperAdminCountCard(available: true, count: 1),
+                claims: SuperAdminCountCard(available: true, count: 3),
+                unread: SuperAdminCountCard(available: true, count: 0),
+                pantry: SuperAdminCountCard(available: true, count: 0),
+                articles: SuperAdminCountCard(available: true, count: 0),
+                internalOrders: SuperAdminCountCard(available: true, count: 4),
+              ),
+              onRetry: () {},
+              onRefresh: () async {},
+              onAvatarTap: () {},
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('regular-admin-mobile-disabled-banner')), findsOneWidget);
-      expect(find.text(regularAdminMobileDisabledMessageAr), findsOneWidget);
-      expect(find.text(superAdminActivationTileTitleAr), findsNothing);
-      expect(find.text(superAdminInAppActionsSectionAr), findsNothing);
-      expect(find.text('مركز المهام'), findsNothing);
+      expect(find.byKey(const Key('sa-identity-requests-tile')), findsOneWidget);
+      expect(find.byKey(const Key('sa-subscription-activation-tile')), findsOneWidget);
+      expect(find.text(superAdminPackageAssignmentTitleAr), findsOneWidget);
+      expect(find.text('مطالبات مالية تحتاج إجراء'), findsNothing);
+      expect(find.byKey(const Key('sa-internal-orders-web-tile')), findsNothing);
     });
 
     testWidgets('internal orders tile hidden when unavailable', (tester) async {
@@ -258,10 +275,3 @@ class _FakeActivationApi extends SuperAdminApi {
       };
 }
 
-class _AdminAuth extends AuthController {
-  @override
-  AuthState build() => const AuthState(
-        status: AuthStatus.authenticated,
-        user: AuthUser(id: 'a1', email: 'admin@x.com', primaryRole: 'admin'),
-      );
-}

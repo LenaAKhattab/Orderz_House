@@ -111,7 +111,7 @@ void main() {
       expect(detail?.route, AppRoutes.superAdminFeedbackDetailPath('9'));
     });
 
-    test('freelancer/client cannot open feedback super-admin route', () {
+    test('freelancer/client cannot open feedback route; staff admin can (backend requireAdmin)', () {
       expect(
         superAdminRoleRedirect(location: AppRoutes.superAdminFeedback, effectiveRole: 'freelancer'),
         AppRoutes.home,
@@ -122,7 +122,7 @@ void main() {
       );
       expect(
         superAdminRoleRedirect(location: AppRoutes.superAdminFeedback, effectiveRole: 'admin'),
-        AppRoutes.home,
+        isNull,
       );
     });
 

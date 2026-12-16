@@ -34,7 +34,10 @@ class SuperAdminActionCenterScreen extends ConsumerWidget {
     final unreadAsync = ref.watch(unreadNotificationsControllerProvider);
     final unread = unreadAsync.maybeWhen(data: (v) => v, orElse: () => 0);
     final name = user?.displayName.trim();
-    final greeting = (name != null && name.isNotEmpty) ? name : tr('المشرف الأعلى');
+    final greeting = (name != null && name.isNotEmpty)
+        ? name
+        : (user?.isAdminRole == true ? tr('الإدارة') : tr('المشرف الأعلى'));
+    final showSuperAdminOnly = user?.isAdminRole != true;
     final initials = user != null ? profileInitials(user) : tr('م');
 
     return Scaffold(
@@ -54,6 +57,7 @@ class SuperAdminActionCenterScreen extends ConsumerWidget {
                 onRetry: () => _refreshAll(ref),
                 onRefresh: () => _refreshAll(ref),
                 onAvatarTap: () => context.push(AppRoutes.accountSettings),
+                showSuperAdminOnly: showSuperAdminOnly,
               ),
               error: (error, _) => SuperAdminActionCenterView(
                 greetingName: greeting,
@@ -63,6 +67,7 @@ class SuperAdminActionCenterScreen extends ConsumerWidget {
                 onRetry: () => _refreshAll(ref),
                 onRefresh: () => _refreshAll(ref),
                 onAvatarTap: () => context.push(AppRoutes.accountSettings),
+                showSuperAdminOnly: showSuperAdminOnly,
               ),
               data: (snapshot) => SuperAdminActionCenterView(
                 greetingName: greeting,
@@ -72,6 +77,7 @@ class SuperAdminActionCenterScreen extends ConsumerWidget {
                 onRetry: () => _refreshAll(ref),
                 onRefresh: () => _refreshAll(ref),
                 onAvatarTap: () => context.push(AppRoutes.accountSettings),
+                showSuperAdminOnly: showSuperAdminOnly,
               ),
             ),
           ),
@@ -93,7 +99,11 @@ class SuperAdminActionCenterView extends StatelessWidget {
     this.snapshot,
     this.errorMessage,
     this.isLoading = false,
+    this.showSuperAdminOnly = true,
   });
+
+  /// False for staff `admin`: hides Super Admin-only modules (financial claims, web follow-up).
+  final bool showSuperAdminOnly;
 
   final String greetingName;
   final String initials;
@@ -199,14 +209,16 @@ class SuperAdminActionCenterView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            SuperAdminCountTile(
-              title: tr('مطالبات مالية تحتاج إجراء'),
-              card: snapshot!.claims,
-              icon: Icons.payments_outlined,
-              hint: snapshot!.claims.available ? tr('اضغط للعرض') : null,
-              onTap: () => context.push(AppRoutes.superAdminClaims),
-            ),
-            const SizedBox(height: 10),
+            if (showSuperAdminOnly) ...[
+              SuperAdminCountTile(
+                title: tr('مطالبات مالية تحتاج إجراء'),
+                card: snapshot!.claims,
+                icon: Icons.payments_outlined,
+                hint: snapshot!.claims.available ? tr('اضغط للعرض') : null,
+                onTap: () => context.push(AppRoutes.superAdminClaims),
+              ),
+              const SizedBox(height: 10),
+            ],
             SuperAdminCountTile(
               key: const Key('sa-identity-requests-tile'),
               title: superAdminIdentityQueueTitleAr,
@@ -265,41 +277,33 @@ class SuperAdminActionCenterView extends StatelessWidget {
               hint: tr('اضغط للعرض'),
               onTap: () => context.push(AppRoutes.superAdminFeedback),
             ),
-            const SizedBox(height: 22),
-            Text(
-              superAdminWebFollowUpSectionAr,
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 16,
-                color: AppColors.primaryDeep,
+            if (showSuperAdminOnly) ...[
+              const SizedBox(height: 22),
+              Text(
+                superAdminWebFollowUpSectionAr,
+                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.primaryDeep),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              superAdminInternalOrdersAuditNoteAr,
-              textAlign: TextAlign.start,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
-            ),
-            const SizedBox(height: 12),
-            if (snapshot!.internalOrders.available) ...[
-              SuperAdminCountTile(
-                key: const Key('sa-internal-orders-web-tile'),
-                title: superAdminInternalOrdersTileTitleAr,
-                card: snapshot!.internalOrders,
-                icon: Icons.assignment_late_outlined,
-                webHandoff: true,
-                hint: superAdminInternalOrdersHintAr,
-                onTap: () => openSuperAdminWebOrSnack(
-                  context,
-                  openSuperAdminInternalOrdersWeb,
-                ),
-                onPrimaryCta: () => openSuperAdminWebOrSnack(
-                  context,
-                  openSuperAdminInternalOrdersWeb,
-                ),
-                primaryCtaLabel: superAdminOpenWebPanelAr,
-                primaryCtaKey: const Key('sa-internal-orders-open-web'),
+              const SizedBox(height: 8),
+              Text(
+                superAdminInternalOrdersAuditNoteAr,
+                textAlign: TextAlign.start,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
               ),
+              const SizedBox(height: 12),
+              if (snapshot!.internalOrders.available) ...[
+                SuperAdminCountTile(
+                  key: const Key('sa-internal-orders-web-tile'),
+                  title: superAdminInternalOrdersTileTitleAr,
+                  card: snapshot!.internalOrders,
+                  icon: Icons.assignment_late_outlined,
+                  webHandoff: true,
+                  hint: superAdminInternalOrdersHintAr,
+                  onTap: () => openSuperAdminWebOrSnack(context, openSuperAdminInternalOrdersWeb),
+                  onPrimaryCta: () => openSuperAdminWebOrSnack(context, openSuperAdminInternalOrdersWeb),
+                  primaryCtaLabel: superAdminOpenWebPanelAr,
+                  primaryCtaKey: const Key('sa-internal-orders-open-web'),
+                ),
+              ],
             ],
             if (snapshot!.platformOrdersAvailable) ...[
               const SizedBox(height: 22),

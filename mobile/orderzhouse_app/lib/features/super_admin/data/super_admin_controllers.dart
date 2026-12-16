@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/api_error_message.dart';
+import '../../auth/presentation/auth_controller.dart';
 import 'super_admin_actions.dart';
 import 'super_admin_api.dart';
 import 'super_admin_article_actions.dart';
@@ -15,6 +16,11 @@ import 'super_admin_package_models.dart';
 import 'super_admin_pantry_actions.dart';
 import 'super_admin_pantry_models.dart';
 import '../../../core/i18n/i18n.dart';
+
+/// True when the signed-in staff member is `admin` (not Super Admin).
+final superAdminStaffIsAdminProvider = Provider<bool>(
+  (ref) => ref.watch(authControllerProvider).user?.isAdminRole == true,
+);
 
 final superAdminActivationBusyIdProvider = StateProvider<String?>((ref) => null);
 final superAdminClaimsBusyIdProvider = StateProvider<String?>((ref) => null);
@@ -69,6 +75,9 @@ class SuperAdminActionCenterNotifier extends AsyncNotifier<SuperAdminActionCente
     final api = ref.read(superAdminApiProvider);
     final homeRaw = await _tryFetch(api.fetchHomeFast);
     if (homeRaw == null) {
+      // Staff `admin` may lack the dashboard overview permission: start from an empty snapshot and
+      // let the per-queue enrichment fill identity / activation counts instead of failing the screen.
+      if (ref.read(superAdminStaffIsAdminProvider)) return parseHomeFastSnapshot(null);
       throw SuperAdminEndpointUnavailable(tr('تعذر تحميل مركز المهام.'));
     }
     return parseHomeFastSnapshot(homeRaw);
@@ -889,7 +898,7 @@ class SuperAdminPackageAssignmentNotifier extends AsyncNotifier<List<SuperAdminF
   Future<List<SuperAdminFreelancerListItem>> _load() async {
     final raw = await ref
         .read(superAdminApiProvider)
-        .searchFreelancers(q: _query.isEmpty ? null : _query, limit: 50)
+        .searchUserOps(q: _query.isEmpty ? null : _query, limit: 50)
         .timeout(_fetchTimeout);
     return parseFreelancerSearchList(raw);
   }
@@ -908,55 +917,46 @@ class SuperAdminPackageUserDetailNotifier
   @override
   Future<SuperAdminFreelancerPackageDetail> build(String userId) => _load();
 
-  Future<SuperAdminFreelancerListItem?> _resolvePackageListItem() async {
-    final cached = ref.read(superAdminPackageAssignmentProvider).valueOrNull;
-    if (cached != null) {
-      final hit = findPackageListItem(cached, arg);
-      if (hit != null) return hit;
-    }
-    final raw = await ref
-        .read(superAdminApiProvider)
-        .searchFreelancers(q: arg, limit: 5)
-        .timeout(_fetchTimeout);
-    return findPackageListItem(parseFreelancerSearchList(raw), arg);
-  }
-
+  /// One authorized call: profile, identity status, subscription, payment, plans and audit trail.
   Future<SuperAdminFreelancerPackageDetail> _load() async {
-    final api = ref.read(superAdminApiProvider);
-    final results = await Future.wait<dynamic>([
-      api.fetchFreelancerSubscription(arg).timeout(_fetchTimeout),
-      api.fetchFreelancerEligibility(arg).timeout(_fetchTimeout),
-      api.fetchAssignablePlans().timeout(_fetchTimeout),
-      _resolvePackageListItem(),
-    ]);
-    return parseFreelancerPackageDetail(
-      userId: arg,
-      subscriptionBody: results[0],
-      eligibilityBody: results[1],
-      plansBody: results[2],
-      listItem: results[3] as SuperAdminFreelancerListItem?,
-    );
+    final raw = await ref.read(superAdminApiProvider).fetchUserOpsDetail(arg).timeout(_fetchTimeout);
+    return parseUserOpsDetail(userId: arg, body: raw);
   }
 
-  Future<void> refreshQuietly() async {
-    state = await AsyncValue.guard(_load);
+  void _refreshDependents() {
+    unawaited(ref.read(superAdminPackageAssignmentProvider.notifier).refreshQuietly());
+    unawaited(ref.read(superAdminActionCenterProvider.notifier).refreshQuietly());
+    ref.invalidate(superAdminActivationQueueProvider);
   }
 
-  Future<bool> assignPlan({required String planId, String? notes}) async {
-    if (!_inFlight.tryStart('assign:$arg')) return false;
+  /// Change plan (reason required, audited server-side). Refreshes the profile immediately.
+  Future<bool> changePlan({required String planId, required String reason}) async {
+    if (!_inFlight.tryStart('plan:$arg')) return false;
     try {
-      await ref.read(superAdminApiProvider).assignSubscriptionPlan(
-            freelancerUserId: arg,
-            planId: planId,
-            notes: notes,
-          );
+      await ref.read(superAdminApiProvider).changeUserPlan(userId: arg, planId: planId, reason: reason);
       await refreshQuietly();
-      unawaited(ref.read(superAdminPackageAssignmentProvider.notifier).refreshQuietly());
-      unawaited(ref.read(superAdminActionCenterProvider.notifier).refreshQuietly());
+      _refreshDependents();
       return true;
     } finally {
       _inFlight.end();
     }
+  }
+
+  /// Account activation (identity-gated, reason required, audited server-side).
+  Future<bool> activateAccount({required String reason}) async {
+    if (!_inFlight.tryStart('activate:$arg')) return false;
+    try {
+      await ref.read(superAdminApiProvider).activateUserAccount(userId: arg, reason: reason);
+      await refreshQuietly();
+      _refreshDependents();
+      return true;
+    } finally {
+      _inFlight.end();
+    }
+  }
+
+  Future<void> refreshQuietly() async {
+    state = await AsyncValue.guard(_load);
   }
 }
 
