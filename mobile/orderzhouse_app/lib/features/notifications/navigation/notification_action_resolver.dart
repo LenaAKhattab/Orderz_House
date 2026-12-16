@@ -29,7 +29,10 @@ NotificationActionTarget? resolveNotificationAction(
   final role = _normalizeRole(currentUserRole);
   if (role == null) return null;
 
-  final link = notification.actionUrl?.trim();
+  var link = notification.actionUrl?.trim();
+  if (link != null && _isStaffRole(role)) {
+    link = _canonicalStaffLink(link);
+  }
   if (link != null && link.isNotEmpty) {
     if (isNotificationLinkUnsafe(link)) return null;
     final fromLink = _resolveFromDashboardLink(link, role, notification);
@@ -86,8 +89,28 @@ NotificationActionTarget? _resolveFromDashboardLink(
   final uri = Uri.parse(link);
   final path = uri.path;
 
-  if (role == 'super_admin') {
-    return _resolveSuperAdminDashboardLink(path);
+  if (_isStaffRole(role)) {
+    final freelancerUserId = _numericIdOrNull(uri.queryParameters['freelancerUserId']);
+    if (freelancerUserId != null &&
+        (path == '/dashboard/super-admin/subscriptions/activation' || path == '/dashboard/super-admin/users')) {
+      return NotificationActionTarget(
+        route: AppRoutes.superAdminPackageUserPath(freelancerUserId),
+        buttonLabel: tr('فتح المستخدم'),
+      );
+    }
+    if (path == '/dashboard/super-admin/users') {
+      return NotificationActionTarget(
+        route: AppRoutes.superAdminPackageAssignment,
+        buttonLabel: tr('فتح إدارة المستخدمين'),
+      );
+    }
+    if (path == '/dashboard/super-admin/subscriptions') {
+      return NotificationActionTarget(
+        route: AppRoutes.superAdminSubscriptionActivation,
+        buttonLabel: tr('فتح طلبات التفعيل'),
+      );
+    }
+    return _staffScoped(_resolveSuperAdminDashboardLink(path), role);
   }
 
   if (_looksLikePantry(path, notification)) {
@@ -227,6 +250,9 @@ NotificationActionTarget? _resolveFromDashboardLink(
 }
 
 NotificationActionTarget? _resolveFromEntity(AppNotification notification, String role) {
+  if (role == 'admin') {
+    return _staffScoped(_resolveFromEntity(notification, 'super_admin'), role);
+  }
   final entityType = notification.entityType?.trim().toLowerCase();
   final type = notification.type?.trim().toLowerCase() ?? '';
 
@@ -455,13 +481,51 @@ bool _hasRecipientRoleMismatch(String? recipientRole, String? currentUserRole) {
 
   if (recipient == null) return false;
 
-  if (recipient == 'admin' || recipient == 'super_admin') {
+  // Admin-addressed items open for both staff roles; Super Admin-addressed items stay Super Admin-only.
+  if (recipient == 'admin') {
+    return current != 'admin' && current != 'super_admin';
+  }
+  if (recipient == 'super_admin') {
     return current != 'super_admin';
   }
 
   if (current == null) return true;
 
   return recipient != current;
+}
+
+bool _isStaffRole(String role) => role == 'admin' || role == 'super_admin';
+
+/// Known web admin links (`/dashboard/admin/...`) → the equivalent Super Admin web path, which the
+/// staff resolver maps to native screens. Applied only for staff sessions.
+String _canonicalStaffLink(String link) {
+  if (!link.startsWith('/dashboard/admin')) return link;
+  final uri = Uri.tryParse(link);
+  if (uri == null) return link;
+  var path = uri.path;
+  final identity = RegExp(r'^/dashboard/admin/identity(?:/(\d+))?/?$').firstMatch(path);
+  if (identity != null) {
+    path = identity.group(1) != null
+        ? '/dashboard/super-admin/freelancer-activation-requests/${identity.group(1)}'
+        : '/dashboard/super-admin/freelancer-activation-requests';
+  } else if (path == '/dashboard/admin/membership-activations' || path == '/dashboard/admin/subscriptions') {
+    path = '/dashboard/super-admin/subscriptions/activation';
+  } else if (path == '/dashboard/admin/package-assignment') {
+    path = '/dashboard/super-admin/users';
+  } else {
+    // Any other admin web page stays web-only (blocked as unsafe below).
+    return link;
+  }
+  return uri.replace(path: path).toString();
+}
+
+/// Admin never lands on Super Admin-only screens (backend enforces too).
+NotificationActionTarget? _staffScoped(NotificationActionTarget? target, String role) {
+  if (target == null || role != 'admin') return target;
+  if (target.route == AppRoutes.superAdminClaims || target.route.startsWith('${AppRoutes.superAdminClaims}/')) {
+    return NotificationActionTarget(route: AppRoutes.home, buttonLabel: tr('فتح مركز المهام'));
+  }
+  return target;
 }
 
 NotificationActionTarget? _resolveSuperAdminDashboardLink(String path) {

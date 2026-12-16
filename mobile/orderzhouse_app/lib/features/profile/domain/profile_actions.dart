@@ -78,7 +78,6 @@ String profileRoleLabelAr(AuthUser user) {
 }
 
 /// Shown when staff `admin` lands on the generic client-like home (no SA tools).
-String get regularAdminMobileDisabledMessageAr => tr('تجربة الأدمن على التطبيق غير مفعلة لهذا الدور حالياً. استخدم لوحة الويب.');
 
 
 String? profileStatusLabelAr(AuthUser user) {

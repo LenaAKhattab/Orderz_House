@@ -231,6 +231,38 @@ class SuperAdminApi {
     return response.data;
   }
 
+  /// Staff user operations (admin + super_admin): search by name, email, phone or account ID.
+  Future<dynamic> searchUserOps({String? q, int limit = 30}) async {
+    final response = await _dio.get<dynamic>(
+      '/admin/user-ops/users',
+      queryParameters: {if (q != null && q.trim().isNotEmpty) 'q': q.trim(), 'limit': limit.clamp(1, 50)},
+    );
+    return response.data;
+  }
+
+  Future<dynamic> fetchUserOpsDetail(String userId) async {
+    final response = await _dio.get<dynamic>('/admin/user-ops/users/$userId');
+    return response.data;
+  }
+
+  /// Canonical assign/change plan with a mandatory, audited reason.
+  Future<dynamic> changeUserPlan({required String userId, required String planId, required String reason}) async {
+    final response = await _dio.post<dynamic>(
+      '/admin/user-ops/users/$userId/plan',
+      data: {'planId': int.parse(planId), 'reason': reason.trim()},
+    );
+    return response.data;
+  }
+
+  /// Identity-gated account activation (company approval) with a mandatory, audited reason.
+  Future<dynamic> activateUserAccount({required String userId, required String reason}) async {
+    final response = await _dio.post<dynamic>(
+      '/admin/user-ops/users/$userId/activate',
+      data: {'reason': reason.trim()},
+    );
+    return response.data;
+  }
+
   Future<dynamic> fetchFreelancerSubscription(String freelancerUserId) async {
     final response = await _dio.get<dynamic>('/admin/freelancers/$freelancerUserId/subscription');
     return response.data;

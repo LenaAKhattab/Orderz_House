@@ -51,11 +51,15 @@ String? superAdminRoleRedirect({
 }) {
   final role = (effectiveRole ?? '').trim().toLowerCase();
   final isSuperAdmin = role == 'super_admin' || role == 'super-admin';
+  final isStaff = isSuperAdmin || role == 'admin';
 
-  if (!isSuperAdmin && isSuperAdminExclusiveLocation(location)) {
+  if (!isStaff && isSuperAdminExclusiveLocation(location)) {
     return AppRoutes.home;
   }
-  if (isSuperAdmin && isClientFreelancerOnlyLocation(location)) {
+  if (!isSuperAdmin && isSuperAdminOnlyLocation(location)) {
+    return AppRoutes.home;
+  }
+  if (isStaff && isClientFreelancerOnlyLocation(location)) {
     return AppRoutes.home;
   }
   return null;
@@ -63,5 +67,11 @@ String? superAdminRoleRedirect({
 
 bool shouldShowPopupAdsForRole(String? effectiveRole) {
   final role = (effectiveRole ?? '').trim().toLowerCase();
-  return role != 'super_admin' && role != 'super-admin';
+  return role != 'super_admin' && role != 'super-admin' && role != 'admin';
+}
+
+/// Staff routes that stay Super Admin-only (admin is redirected to the Action Center).
+bool isSuperAdminOnlyLocation(String location) {
+  final path = Uri.tryParse(location)?.path ?? location;
+  return path == AppRoutes.superAdminClaims || path.startsWith('${AppRoutes.superAdminClaims}/');
 }

@@ -53,11 +53,14 @@ class AuthUser {
   /// Navigation: client orders/create when primary role is client.
   bool get usesClientExperience => effectiveRole == 'client';
 
-  /// Super Admin Action Center — never fall through to client home.
-  bool get usesSuperAdminExperience => effectiveRole == 'super_admin';
+  /// Super Admin role — gates Super Admin-only surfaces (financial claims, web overrides).
+  bool get isSuperAdminRole => effectiveRole == 'super_admin';
 
-  /// Staff `admin` has no dedicated mobile product; keep SA tools locked.
-  bool get isRegularAdminWithoutMobileExperience => effectiveRole == 'admin';
+  /// Staff `admin` role (narrower than Super Admin; backend enforces every permission).
+  bool get isAdminRole => effectiveRole == 'admin';
+
+  /// Staff Action Center (admin + super_admin) — never fall through to client home.
+  bool get usesSuperAdminExperience => isSuperAdminRole || isAdminRole;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     final rolesRaw = json['roles'];

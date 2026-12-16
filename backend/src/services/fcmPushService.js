@@ -53,6 +53,11 @@ const STATIC_TEXT_TYPES = new Set([
   "user.account.deactivated",
   "user.account.suspended",
   "user.account.reactivated",
+  // Staff operational pushes: fixed copy plus an amount — no names, documents or identity data.
+  "staff.identity.submitted",
+  "staff.identity.resubmitted",
+  "staff.subscription.paid",
+  "staff.subscription.renewed",
 ]);
 
 /** Fixed title, but the body carries user-written text (chat message, revision note). */
