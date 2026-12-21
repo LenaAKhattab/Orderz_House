@@ -15,6 +15,11 @@ import {
   rejectSuperAdminFreelancerActivationRequestRequest,
   fetchSuperAdminFreelancerActivationKycFileBlob,
   recordSuperAdminFreelancerActivationPrintRequest,
+  getApprovedIdentityExportSummaryRequest,
+  createApprovedIdentityExportTicketRequest,
+  getApprovedIdentityExportProgressRequest,
+  approvedIdentityExportDownloadUrl,
+  fetchApprovedIdentityCombinedImageBlob,
 } from "../../services/api";
 import { isAdminStaffShell, staffIdentityRequestsPath } from "../../lib/staff/staffDashboardPaths";
 import { ADMIN_LIST_SEARCH_DEBOUNCE_MS } from "../../lib/staff/adminListLoad";
@@ -275,7 +280,7 @@ function InfoRow({ label, children }) {
   );
 }
 
-function RequestWorkspace({ id, onBack, onOpen }) {
+function RequestWorkspace({ id, onBack, onOpen, listBase }) {
   const { t, locale, dir } = useTranslation();
   const c = useCallback((k, p) => t(`activation.requests.center.${k}`, p), [t]);
   const statusLabel = (s) => t(`activation.requests.statusLabels.${s}`) || s;
@@ -383,6 +388,7 @@ function RequestWorkspace({ id, onBack, onOpen }) {
 
   return (
     <div className="oh-idc-workspace" data-testid="identity-workspace">
+      <IdentitySectionNav listBase={listBase} active={request.status} />
       <div className="oh-idc-workspace__bar">
         <button type="button" className="oh-account-btn-ghost" onClick={onBack} data-testid="identity-back">
           {t("activation.requests.backToList")}
@@ -401,6 +407,7 @@ function RequestWorkspace({ id, onBack, onOpen }) {
           >
             {c("print")}
           </button>
+          {request.status === "approved" ? <DownloadIdentityImageButton requestId={request.id} /> : null}
           {nextPendingId ? (
             <button type="button" className="btn btn-secondary" onClick={() => onOpen(nextPendingId)} data-testid="identity-next">
               {c("nextPending")}
@@ -529,6 +536,262 @@ function endOfDay(dateStr) {
   return dateStr ? `${dateStr}T23:59:59.999` : undefined;
 }
 
+const LOCALE_NUM = { ar: "ar-JO-u-nu-latn", en: "en-JO-u-nu-latn" };
+
+function identityImageFileName(id) {
+  return `Identity_${String(Number(id)).padStart(6, "0")}.jpg`;
+}
+
+function saveBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+/** Download the combined front/back A4 JPG of one approved request. */
+function DownloadIdentityImageButton({ requestId, compact = false }) {
+  const { t } = useTranslation();
+  const c = (k) => t(`activation.requests.center.export.${k}`);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const onClick = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBusy(true);
+    setError("");
+    try {
+      const blob = await fetchApprovedIdentityCombinedImageBlob(requestId);
+      saveBlob(blob, identityImageFileName(requestId));
+    } catch (err) {
+      setError(getSafeApiErrorMessage(err) || c("downloadOneError"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="oh-idc-dl">
+      <button
+        type="button"
+        className={compact ? "oh-idc-dl__btn oh-idc-dl__btn--compact" : "btn btn-secondary"}
+        onClick={(e) => void onClick(e)}
+        disabled={busy}
+        data-testid={`identity-download-${requestId}`}
+      >
+        {busy ? c("downloadingOne") : c("downloadOne")}
+      </button>
+      {error ? <span className="oh-idc-dl__error" role="alert">{error}</span> : null}
+    </span>
+  );
+}
+
+/** Always-visible archive navigation (pending / approved / rejected / all) with live counters. */
+function IdentitySectionNav({ listBase, active }) {
+  const { t, locale } = useTranslation();
+  const [counts, setCounts] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    listSuperAdminFreelancerActivationRequestsRequest({ page: 1, limit: 1 })
+      .then((res) => {
+        if (alive) setCounts(res?.data?.counts || {});
+      })
+      .catch(() => {
+        if (alive) setCounts({});
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return (
+    <nav className="oh-idc-secnav" aria-label={t("activation.requests.center.tabsAria")} data-testid="identity-section-nav">
+      {SECTIONS.map((s) => (
+        <Link
+          key={s}
+          to={s === "pending_review" ? listBase : `${listBase}?section=${s}`}
+          className={`oh-idc-secnav__link oh-idc-tab--${s}${active === s ? " is-active" : ""}`}
+          data-testid={`identity-secnav-${s}`}
+        >
+          <span>{t(`activation.requests.center.tabs.${s}`)}</span>
+          <strong>{counts ? Number(counts[s] || 0).toLocaleString(pickIntlTag(locale, LOCALE_NUM)) : "…"}</strong>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Bulk ZIP export of every approved identity (all pages), with confirmation + re-authentication. */
+function ApprovedExportPanel() {
+  const { t, locale } = useTranslation();
+  const c = useCallback((k, p) => t(`activation.requests.center.export.${k}`, p), [t]);
+  const fmt = (n) => Number(n || 0).toLocaleString(pickIntlTag(locale, LOCALE_NUM));
+  const [open, setOpen] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [progress, setProgress] = useState(null);
+  const pollRef = useRef(null);
+
+  useEffect(() => () => clearInterval(pollRef.current), []);
+
+  const openDialog = async () => {
+    setOpen(true);
+    setError("");
+    setPassword("");
+    setSummary(null);
+    try {
+      const res = await getApprovedIdentityExportSummaryRequest();
+      setSummary(res?.data || { total: 0 });
+    } catch (err) {
+      setError(getSafeApiErrorMessage(err) || c("summaryError"));
+    }
+  };
+
+  const startPolling = () => {
+    clearInterval(pollRef.current);
+    let sawRunning = false;
+    let idle = 0;
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await getApprovedIdentityExportProgressRequest();
+        const d = res?.data || {};
+        if (d.running && !d.otherActor) {
+          sawRunning = true;
+          setProgress({ ...d, running: true });
+        } else if (!d.running && (sawRunning || d.finishedAt)) {
+          if (d.finishedAt) {
+            setProgress({ ...d, running: false });
+            clearInterval(pollRef.current);
+          }
+        } else if (++idle > 40) {
+          clearInterval(pollRef.current);
+        }
+      } catch {
+        /* keep polling quietly */
+      }
+    }, 1500);
+  };
+
+  const confirmExport = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await createApprovedIdentityExportTicketRequest(password);
+      const token = res?.data?.token;
+      if (!token) throw new Error("ticket");
+      setProgress({ running: true, total: res.data.total, processed: 0, exported: 0, failed: 0, starting: true });
+      const a = document.createElement("a");
+      a.href = approvedIdentityExportDownloadUrl(token);
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setOpen(false);
+      setPassword("");
+      startPolling();
+    } catch (err) {
+      const code = err?.response?.data?.code || err?.response?.data?.publicCode;
+      if (code === "KYC_EXPORT_REAUTH_FAILED") setError(c("wrongPassword"));
+      else if (code === "KYC_EXPORT_IN_PROGRESS") setError(c("inProgress"));
+      else setError(getSafeApiErrorMessage(err) || c("startError"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const running = progress?.running;
+  const pct = progress?.total ? Math.min(100, Math.round(((progress.processed || 0) / progress.total) * 100)) : 0;
+
+  return (
+    <div className="oh-idc-export" data-testid="identity-export-panel">
+      <div className="oh-idc-export__text">
+        <strong>{c("title")}</strong>
+        <span className="oh-idc-muted">{c("hint")}</span>
+      </div>
+      <button
+        type="button"
+        className="btn btn-primary oh-idc-export__btn"
+        onClick={() => void openDialog()}
+        disabled={running}
+        data-testid="identity-export-all"
+      >
+        {c("button")}
+      </button>
+
+      {progress ? (
+        <div className="oh-idc-export__progress" role="status" data-testid="identity-export-progress">
+          {running ? (
+            <>
+              <div className="oh-idc-progress"><span style={{ width: `${pct}%` }} /></div>
+              <span>{c("progress", { processed: fmt(progress.processed), total: fmt(progress.total) })}</span>
+            </>
+          ) : (
+            <span className={progress.failed ? "oh-idc-alert oh-idc-alert--error" : "oh-idc-alert oh-idc-alert--success"}>
+              {progress.failed
+                ? c("donePartial", { exported: fmt(progress.exported), failed: fmt(progress.failed) })
+                : c("doneComplete", { exported: fmt(progress.exported) })}
+              {progress.failed && progress.failedRequests?.length ? (
+                <span className="oh-idc-export__failed" dir="ltr">
+                  {" "}
+                  {progress.failedRequests.map((f) => `#${f.requestId}`).join(", ")}
+                </span>
+              ) : null}
+            </span>
+          )}
+        </div>
+      ) : null}
+
+      {open ? (
+        <div className="oh-idc-modal" role="dialog" aria-modal="true" aria-labelledby="oh-idc-export-title">
+          <div className="oh-idc-modal__card">
+            <h3 id="oh-idc-export-title">{c("confirmTitle")}</h3>
+            {!summary && !error ? <p className="oh-idc-muted">{c("counting")}</p> : null}
+            {summary ? (
+              <>
+                <p data-testid="identity-export-count">{c("confirmBody", { total: fmt(summary.total) })}</p>
+                {summary.missingSides ? (
+                  <p className="oh-idc-alert oh-idc-alert--error">{c("missingWarning", { count: fmt(summary.missingSides) })}</p>
+                ) : null}
+                <p className="oh-idc-muted">{c("security")}</p>
+                <label className="oh-idc-field">
+                  <span>{c("passwordLabel")}</span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    data-testid="identity-export-password"
+                  />
+                </label>
+              </>
+            ) : null}
+            {error ? <p className="oh-idc-alert oh-idc-alert--error" role="alert">{error}</p> : null}
+            <div className="kyc-review-actions">
+              <button
+                type="button"
+                className="kyc-review-btn kyc-review-btn--approve"
+                disabled={busy || !summary || !summary.total || !password}
+                onClick={() => void confirmExport()}
+                data-testid="identity-export-confirm"
+              >
+                {busy ? c("starting") : c("confirm")}
+              </button>
+              <button type="button" className="oh-account-btn-ghost" disabled={busy} onClick={() => setOpen(false)}>
+                {t("activation.requests.center.cancel")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function IdentityCenterList({ listBase }) {
   const { t, locale } = useTranslation();
   const c = useCallback((k, p) => t(`activation.requests.center.${k}`, p), [t]);
@@ -644,6 +907,7 @@ function IdentityCenterList({ listBase }) {
       </div>
 
       <DashboardSection title={c(`tabs.${filters.section}`)}>
+        {filters.section === "approved" ? <ApprovedExportPanel /> : null}
         <div className="oh-idc-toolbar">
           <input
             type="search"
@@ -742,6 +1006,11 @@ function IdentityCenterList({ listBase }) {
                     </div>
                     <span className="oh-idc-row__open">{t("activation.requests.view")}</span>
                   </Link>
+                  {row.status === "approved" ? (
+                    <div className="oh-idc-row__actions">
+                      <DownloadIdentityImageButton requestId={row.id} compact />
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -783,6 +1052,7 @@ export default function SuperAdminFreelancerActivationRequestsPage() {
       {id ? (
         <RequestWorkspace
           id={id}
+          listBase={listBase}
           onBack={() => navigate(`${listBase}${search || ""}`)}
           onOpen={(rid) => navigate(`${listBase}/${rid}${search || ""}`)}
         />

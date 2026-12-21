@@ -197,7 +197,30 @@
       "decisionApproved": "Identity approved and moved to Approved identities.",
       "decisionRejected": "Identity rejected and moved to Rejected identities.",
       "alreadyReviewed": "Another staff member already reviewed this request.",
-      "reviewedByOn": "Reviewed by {{name}} on {{date}}"
+      "reviewedByOn": "Reviewed by {{name}} on {{date}}",
+      "export": {
+        "title": "Approved identities archive",
+        "hint": "One JPG per approved identity (both sides on an A4 page) in a ZIP file.",
+        "button": "Download all approved identities (ZIP)",
+        "confirmTitle": "Confirm approved identities download",
+        "counting": "Counting records…",
+        "confirmBody": "{{total}} approved identities (all pages) will be exported into one ZIP file.",
+        "missingWarning": "{{count}} record(s) are missing an identity side and will be listed as failed in the export report.",
+        "security": "For data security, enter your password to confirm it's you. The download link works once, for 5 minutes, and the export is recorded in the audit log.",
+        "passwordLabel": "Password",
+        "confirm": "Confirm and download",
+        "starting": "Starting…",
+        "wrongPassword": "Incorrect password.",
+        "inProgress": "An export is already running. Please wait for it to finish.",
+        "startError": "Could not start the export. Please try again.",
+        "summaryError": "Could not count the records.",
+        "progress": "Preparing: {{processed}} of {{total}}",
+        "doneComplete": "Export complete: {{exported}} images.",
+        "donePartial": "Export partly complete: {{exported}} images, {{failed}} failed record(s) (listed in EXPORT_REPORT.txt):",
+        "downloadOne": "Download identity JPG",
+        "downloadingOne": "Preparing…",
+        "downloadOneError": "Could not download the identity image."
+      }
     }
   },
   "trial": {

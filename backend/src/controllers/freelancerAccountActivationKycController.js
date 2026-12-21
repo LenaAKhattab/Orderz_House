@@ -143,6 +143,74 @@ const downloadActivationRequestFile = async (req, res, next) => {
   }
 };
 
+const approvedIdentityExport = require("../services/approvedIdentityExportService");
+const { resolvedRoleNames } = require("../middleware/rbacMiddleware");
+
+const approvedExportSummary = async (req, res, next) => {
+  try {
+    const data = await approvedIdentityExport.summarizeApprovedExport();
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const createApprovedExportTicket = async (req, res, next) => {
+  try {
+    const data = await approvedIdentityExport.createApprovedExportTicket({
+      actorUserId: req.user.id,
+      roleNames: resolvedRoleNames(req),
+      password: req.body?.password,
+      channel: req.body?.channel,
+    });
+    return res.status(201).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+/** Ticket-authenticated (single-use, short-lived) streamed ZIP download. */
+const downloadApprovedExport = async (req, res, next) => {
+  try {
+    await approvedIdentityExport.streamApprovedExport({
+      token: String(req.params.token || ""),
+      res,
+    });
+  } catch (err) {
+    if (res.headersSent) return undefined;
+    return next(err);
+  }
+  return undefined;
+};
+
+const approvedExportProgress = async (req, res, next) => {
+  try {
+    const data = approvedIdentityExport.getExportProgress(req.user.id);
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const downloadApprovedIdentityImage = async (req, res, next) => {
+  try {
+    const out = await approvedIdentityExport.buildApprovedIdentityImage({
+      requestId: req.params.id,
+      actorUserId: req.user.id,
+      roleNames: resolvedRoleNames(req),
+      channel: req.query.channel,
+    });
+    res.status(200);
+    res.setHeader("Content-Type", "image/jpeg");
+    res.setHeader("Content-Disposition", `attachment; filename="${out.fileName}"`);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.end(out.buffer);
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
   getMyAccountActivation,
   submitMyAccountActivation,
@@ -152,4 +220,9 @@ module.exports = {
   rejectActivationRequest,
   recordIdentityPrint,
   downloadActivationRequestFile,
+  approvedExportSummary,
+  createApprovedExportTicket,
+  downloadApprovedExport,
+  approvedExportProgress,
+  downloadApprovedIdentityImage,
 };

@@ -197,7 +197,30 @@
       "decisionApproved": "Identiteit goedgekeurd en verplaatst naar goedgekeurde identiteiten.",
       "decisionRejected": "Identiteit afgewezen en verplaatst naar afgewezen identiteiten.",
       "alreadyReviewed": "Een andere medewerker heeft deze aanvraag al beoordeeld.",
-      "reviewedByOn": "Beoordeeld door {{name}} op {{date}}"
+      "reviewedByOn": "Beoordeeld door {{name}} op {{date}}",
+      "export": {
+        "title": "Archief goedgekeurde identiteiten",
+        "hint": "Eén JPG per goedgekeurde identiteit (beide zijden op een A4-pagina) in een ZIP-bestand.",
+        "button": "Alle goedgekeurde identiteiten downloaden (ZIP)",
+        "confirmTitle": "Download goedgekeurde identiteiten bevestigen",
+        "counting": "Records tellen…",
+        "confirmBody": "{{total}} goedgekeurde identiteiten (alle pagina's) worden in één ZIP-bestand geëxporteerd.",
+        "missingWarning": "{{count}} record(s) missen een zijde en worden als mislukt vermeld in het exportrapport.",
+        "security": "Voer voor de gegevensbeveiliging je wachtwoord in. De downloadlink werkt één keer, 5 minuten lang, en de export wordt gelogd.",
+        "passwordLabel": "Wachtwoord",
+        "confirm": "Bevestigen en downloaden",
+        "starting": "Bezig met starten…",
+        "wrongPassword": "Onjuist wachtwoord.",
+        "inProgress": "Er loopt al een export. Wacht tot deze klaar is.",
+        "startError": "Export kon niet starten. Probeer het opnieuw.",
+        "summaryError": "Records konden niet worden geteld.",
+        "progress": "Voorbereiden: {{processed}} van {{total}}",
+        "doneComplete": "Export voltooid: {{exported}} afbeeldingen.",
+        "donePartial": "Export deels voltooid: {{exported}} afbeeldingen, {{failed}} mislukt (zie EXPORT_REPORT.txt):",
+        "downloadOne": "Identiteit als JPG downloaden",
+        "downloadingOne": "Voorbereiden…",
+        "downloadOneError": "Identiteitsafbeelding kon niet worden gedownload."
+      }
     }
   },
   "trial": {

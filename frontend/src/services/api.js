@@ -1198,6 +1198,41 @@ export const recordSuperAdminFreelancerActivationPrintRequest = async (id, paylo
   return data;
 };
 
+/* Approved identities archive export (ZIP of combined A4 JPGs). */
+export const getApprovedIdentityExportSummaryRequest = async () => {
+  const { data } = await api.get("/super-admin/freelancer-activation-requests/approved-export/summary");
+  return data;
+};
+
+/** Password re-authentication → single-use, 5-minute download ticket. */
+export const createApprovedIdentityExportTicketRequest = async (password) => {
+  const { data } = await api.post(
+    "/super-admin/freelancer-activation-requests/approved-export/tickets",
+    { password, channel: "web" },
+    { timeout: 30000 },
+  );
+  return data;
+};
+
+export const getApprovedIdentityExportProgressRequest = async () => {
+  const { data } = await api.get("/super-admin/freelancer-activation-requests/approved-export/progress");
+  return data;
+};
+
+/** Streamed download URL — authenticated only by the opaque single-use ticket. */
+export const approvedIdentityExportDownloadUrl = (token) => {
+  const base = String(api.defaults.baseURL || "/api").replace(/\/+$/, "");
+  return `${base}/super-admin/freelancer-activation-requests/approved-export/download/${encodeURIComponent(token)}`;
+};
+
+export const fetchApprovedIdentityCombinedImageBlob = async (id) => {
+  const response = await api.get(
+    `/super-admin/freelancer-activation-requests/${encodeURIComponent(id)}/combined-image`,
+    { params: { channel: "web" }, responseType: "blob", timeout: 90000 },
+  );
+  return response.data;
+};
+
 export const rejectSuperAdminFreelancerActivationRequestRequest = async (id, payload = {}) => {
   const { data } = await api.post(
     `/super-admin/freelancer-activation-requests/${encodeURIComponent(id)}/reject`,

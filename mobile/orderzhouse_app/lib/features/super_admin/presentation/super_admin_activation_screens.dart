@@ -13,6 +13,7 @@ import '../data/super_admin_models.dart';
 import '../data/super_admin_pantry_models.dart';
 import '../../../core/router/routes.dart';
 import 'super_admin_identity_center_screens.dart';
+import 'super_admin_identity_export.dart';
 import 'super_admin_action_dialogs.dart';
 import 'super_admin_queue_screens.dart';
 import 'super_admin_ui.dart';
@@ -120,6 +121,8 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
+              IdentitySectionNavBar(active: request.status),
+              const SizedBox(height: 12),
               _WorkspaceCard(
                 title: tr('مقدّم الطلب'),
                 trailing: SuperAdminStatusChip(
@@ -182,6 +185,10 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
                       isLoading: _printing,
                       onPressed: _printing ? null : _print,
                     ),
+                  if (hasFront && hasBack && request.status == 'approved') ...[
+                    const SizedBox(height: 10),
+                    DownloadIdentityImageButton(requestId: widget.requestId),
+                  ],
                 ],
               ),
               if (pending) ...[
