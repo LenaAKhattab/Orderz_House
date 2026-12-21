@@ -211,7 +211,27 @@ const downloadApprovedIdentityImage = async (req, res, next) => {
   }
 };
 
+const requestIdentityRecapture = async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const data = await require("../services/identityRecaptureService").requestIdentityRecapture({
+      requestId: req.params.id,
+      actorUserId: req.user.id,
+      roleNames: resolvedRoleNames(req),
+      sides: body.sides,
+      reasonCode: body.reasonCode,
+      notes: body.notes,
+      confirm: body.confirm === true || body.confirm === "true",
+      channel: body.channel,
+    });
+    return res.status(201).json({ success: true, ...data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 module.exports = {
+  requestIdentityRecapture,
   getMyAccountActivation,
   submitMyAccountActivation,
   listActivationRequests,

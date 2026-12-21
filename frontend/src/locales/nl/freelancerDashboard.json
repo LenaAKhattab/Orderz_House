@@ -1210,7 +1210,37 @@
       "goDashboard": "Naar dashboard",
       "goArticles": "Artikelen op de marktplaats",
       "policyTitle": "Voorwaarden voor het ontvangen en opleveren van opdrachten en aanbestedingen",
-      "policyReadTerms": "Lees de volledige gebruiksvoorwaarden"
+      "policyReadTerms": "Lees de volledige gebruiksvoorwaarden",
+      "captureWithCamera": "Vastleggen met camera",
+      "uploadInstead": "of upload een foto van dit apparaat",
+      "cameraPrivacy": "De foto wordt alleen op uw apparaat verwerkt en pas verzonden wanneer u op Verzenden drukt.",
+      "combinedPreview": "Beide zijden samen bekijken (A4)",
+      "combinedPreviewHint": "Tijdelijke voorbeeldweergave alleen op uw apparaat — niet opgeslagen.",
+      "previewBuilding": "Voorbeeld wordt gemaakt…",
+      "previewFailed": "Het voorbeeld kon niet worden gemaakt.",
+      "preservedSlot": "Behouden uit vorige indiening",
+      "recaptureTitle": "Nieuwe ID-opname vereist",
+      "recaptureBody": "Ons team vraagt u uw ID-foto opnieuw te maken. Leg de gevraagde zijde opnieuw vast en dien deze in ter beoordeling. Uw abonnement, saldo en opdrachten worden niet beïnvloed.",
+      "recaptureSidesLabel": "Gevraagd:",
+      "recaptureReasonLabel": "Reden:",
+      "preservedSide": "Uw eerdere foto van de {{side}} wordt automatisch behouden — opnieuw uploaden is niet nodig.",
+      "sideFrontName": "voorkant",
+      "sideBackName": "achterkant",
+      "recaptureSubmitCta": "Bijgewerkte foto verzenden",
+      "recaptureSides": {
+        "front": "Alleen voorkant",
+        "back": "Alleen achterkant",
+        "both": "Beide zijden"
+      },
+      "recaptureReasons": {
+        "blurry": "Afbeelding is onscherp",
+        "cropped": "Afbeelding is bijgesneden of onvolledig",
+        "glare": "Schittering of slechte verlichting",
+        "incorrect_document": "Onjuist document",
+        "approved_by_mistake": "Per ongeluk goedgekeurd",
+        "expired": "Document verlopen",
+        "other": "Andere reden"
+      }
     }
   },
   "onboardingPanel": {
@@ -1241,6 +1271,47 @@
       "expired": "Verlopen",
       "cancelled": "Geannuleerd",
       "unknown": "Niet beschikbaar"
+    }
+  },
+  "idCapture": {
+    "title": "{{side}} vastleggen",
+    "sideFront": "Voorkant ID",
+    "sideBack": "Achterkant ID",
+    "cancel": "Annuleren",
+    "torchOn": "Lamp aan",
+    "torchOff": "Lamp uit",
+    "retry": "Opnieuw proberen",
+    "useUpload": "In plaats daarvan foto uploaden",
+    "autoCapture": "Automatisch vastleggen",
+    "captureNow": "Nu vastleggen",
+    "manualHint": "U kunt altijd handmatig vastleggen",
+    "reviewDetected": "De randen zijn automatisch gedetecteerd. Controleer de hoeken en bevestig.",
+    "reviewManual": "Randen niet nauwkeurig gedetecteerd. Sleep de vier hoeken naar de randen van het ID.",
+    "adjustCorners": "Hoeken aanpassen",
+    "processedPreview": "Bijgesneden en gecorrigeerde voorbeeldweergave",
+    "retake": "Opnieuw",
+    "rotate": "Draaien",
+    "confirm": "Deze foto gebruiken",
+    "cornerLabel": "Hoek {{n}}",
+    "guidance": {
+      "starting": "Camera wordt gestart…",
+      "no_document": "Plaats het ID in het kader",
+      "move_closer": "Dichterbij komen",
+      "move_farther": "Iets verder weg",
+      "corners_hidden": "Houd alle vier hoeken zichtbaar",
+      "improve_lighting": "Verbeter de verlichting",
+      "too_bright": "Te fel licht",
+      "avoid_glare": "Vermijd schittering",
+      "blurry": "Onscherp — stil houden",
+      "hold_steady": "Stil houden",
+      "ready": "Klaar — vastleggen"
+    },
+    "error": {
+      "unsupported": "Deze browser ondersteunt geen camera. Upload in plaats daarvan een foto.",
+      "denied": "Cameratoestemming geweigerd. Sta de camera toe of upload een foto.",
+      "nocamera": "Geen camera gevonden. Upload in plaats daarvan een foto.",
+      "failed": "De camera kon niet worden gestart.",
+      "process": "De foto kon niet worden verwerkt. Probeer opnieuw."
     }
   }
 }

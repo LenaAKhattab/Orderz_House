@@ -182,6 +182,27 @@ class SuperAdminApi {
     );
   }
 
+  /// Invalidates the current approval and asks the freelancer to recapture [sides].
+  Future<dynamic> requestIdentityRecapture(
+    String requestId, {
+    required String sides,
+    required String reasonCode,
+    String? notes,
+  }) async {
+    final note = notes?.trim();
+    final response = await _dio.post<dynamic>(
+      '/super-admin/freelancer-activation-requests/$requestId/recapture',
+      data: {
+        'sides': sides,
+        'reasonCode': reasonCode,
+        if (note != null && note.isNotEmpty) 'notes': note,
+        'confirm': true,
+        'channel': 'android',
+      },
+    );
+    return response.data;
+  }
+
   /// Audit-only: records that staff opened the native print dialog. No document content is sent.
   Future<void> recordKycPrintInitiated(String requestId) async {
     await _dio.post<dynamic>(

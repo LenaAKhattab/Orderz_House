@@ -4,7 +4,7 @@ import 'super_admin_api.dart';
 import 'super_admin_kyc_models.dart';
 
 /// Identity Verification Center sections (same canonical statuses as the Web center).
-const identityCenterSections = <String>['pending_review', 'approved', 'rejected', 'all'];
+const identityCenterSections = <String>['pending_review', 'approved', 'rejected', 'recapture_required', 'all'];
 
 class IdentityCenterState {
   const IdentityCenterState({

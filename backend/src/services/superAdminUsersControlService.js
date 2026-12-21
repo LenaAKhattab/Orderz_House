@@ -170,6 +170,7 @@ async function writeAudit({
   afterSnapshot = null,
   requestId = null,
   metadata = null,
+  client = null,
 } = {}) {
   const actor = Number(actorAdminId);
   const target = Number(targetUserId);
@@ -181,7 +182,7 @@ async function writeAudit({
   }
   const safeReason = String(reason || "").trim() || "n/a";
   try {
-    const { rows } = await pool.query(
+    const { rows } = await (client || pool).query(
       `INSERT INTO super_admin_user_control_audit_logs (
          actor_admin_id, target_user_id, action, reason,
          before_snapshot, after_snapshot, request_id, metadata
@@ -367,9 +368,13 @@ async function loadLatestKycRequest(freelancerUserId, client = null) {
 function mapIdentityForAdmin(kycRow, manualRow = null) {
   const documents = kycRow ? kycProtectedDocs(kycRow.id, kycRow) : { front: null, back: null };
   const hasFiles = Boolean(documents.front?.protectedPath || documents.back?.protectedPath);
-  const platformStatus = kycRow?.status || "none";
+  const invalidated = Boolean(kycRow?.invalidated_at) && kycRow?.status === "approved";
+  // An approval invalidated by an identity recapture request is no longer current: legacy-safe
+  // 'rejected' (resubmission required) plus an explicit recaptureRequired flag.
+  const platformStatus = invalidated ? "rejected" : kycRow?.status || "none";
   const manualApproved = isManualIdentityApproved(manualRow);
   return {
+    recaptureRequired: invalidated && !manualApproved,
     status: manualApproved ? "approved" : platformStatus,
     platformStatus,
     requestId: kycRow ? String(kycRow.id) : null,
@@ -1290,6 +1295,22 @@ async function patchIdentity({
   const beforeKyc = await loadLatestKycRequest(uid);
   const beforeManual = await loadManualIdentityVerification(uid);
   const beforeSnap = identityAuditSnapshot(mapIdentityForAdmin(beforeKyc, beforeManual));
+  // Explicit source conflict handling: while an identity recapture is open, legacy shortcuts that
+  // would re-approve, re-pend or force-reject the invalidated approval are refused. The recapture
+  // flow (new submission + review) is the only way back to a verified state.
+  if (
+    (beforeKyc?.invalidated_at || act === "manual_identity_approved") &&
+    ["manual_identity_approved", "mark_pending_review", "reject_identity", "request_resubmission", "approve_identity"].includes(act)
+  ) {
+    const { loadOpenRecaptureRequest } = require("./freelancerIdentityGate");
+    const open = await loadOpenRecaptureRequest(uid);
+    if (open && (beforeKyc.status === "approved" || act === "manual_identity_approved")) {
+      throw createAppError("يوجد طلب إعادة تصوير هوية مفتوح لهذا المستقل. يجب إكمال المراجعة عبر الطلب الجديد.", 409, {
+        exposeToClient: true,
+        publicCode: "IDENTITY_RECAPTURE_OPEN",
+      });
+    }
+  }
   let result = null;
   let idempotent = false;
 

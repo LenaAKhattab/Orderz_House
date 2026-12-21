@@ -21,7 +21,10 @@ const {
   isManualIdentityApproved,
   resolveCanonicalIdentityState,
   getCanonicalIdentityState,
+  loadOpenRecaptureRequest,
+  isPlatformApprovalCurrent,
 } = require("./freelancerIdentityGate");
+const { sanitizeIdentityImage } = require("./identityImageSanitizer");
 const { getCloudinary } = require("../config/cloudinary");
 
 function isMissingSchema(err) {
@@ -115,7 +118,7 @@ async function assertCompanyApprovalAllowed({
 
   if (ready) {
     const latest = await loadLatestRequest(client || pool, freelancerUserId);
-    if (latest && String(latest.status) === "approved") {
+    if (latest && isPlatformApprovalCurrent(latest)) {
       return { mode: "kyc_approved", overrideReason: null };
     }
 
@@ -259,6 +262,9 @@ function assertImageFile(file, side) {
   }
 }
 
+const RECAPTURE_MESSAGE_AR =
+  "طلبت الإدارة إعادة تصوير الهوية. يرجى التقاط الصورة المطلوبة من جديد وإرسالها للمراجعة.";
+
 async function getFreelancerAccountActivationStatus(freelancerUserId) {
   const uid = Number(freelancerUserId);
   const ready = await schemaReady();
@@ -303,10 +309,18 @@ async function getFreelancerAccountActivationStatus(freelancerUserId) {
     };
   }
 
-  const latest = await loadLatestRequest(pool, uid);
-  const manual = await loadManualIdentityVerification(uid, pool);
-  const identity = resolveCanonicalIdentityState({ platformRow: latest, manualRow: manual });
-  const mapped = mapRequestRow(latest, { forAdmin: false });
+  const [latest, manual, recaptureRow] = await Promise.all([
+    loadLatestRequest(pool, uid),
+    loadManualIdentityVerification(uid, pool),
+    loadOpenRecaptureRequest(uid, pool),
+  ]);
+  const identity = resolveCanonicalIdentityState({ platformRow: latest, manualRow: manual, recaptureRow });
+  let mapped = mapRequestRow(latest, { forAdmin: false });
+  if (mapped && identity.recaptureRequired && latest && latest.invalidated_at) {
+    // Legacy clients read request.status: an invalidated approval is presented as needing
+    // resubmission (rejected) so pre-recapture app versions still show the upload form.
+    mapped = { ...mapped, status: "rejected", rejectionReason: RECAPTURE_MESSAGE_AR };
+  }
 
   let messageAr = "لم يتم توثيق الهوية بعد. يرجى رفع صورة الهوية من الأمام والخلف.";
   if (identity.verified && identity.source === "manual_admin") {
@@ -315,6 +329,8 @@ async function getFreelancerAccountActivationStatus(freelancerUserId) {
     messageAr = "تم توثيق هويتك.";
   } else if (identity.status === "pending_review") {
     messageAr = "طلب توثيق الهوية قيد المراجعة من قبل الإدارة.";
+  } else if (identity.recaptureRequired) {
+    messageAr = RECAPTURE_MESSAGE_AR;
   } else if (identity.status === "rejected") {
     messageAr = "تم رفض طلب توثيق الهوية. يمكنك إعادة الإرسال بعد تصحيح المطلوب.";
   }
@@ -342,6 +358,16 @@ async function getFreelancerAccountActivationStatus(freelancerUserId) {
       verificationMethod: identity.verificationMethod,
       rejectionReason: identity.rejectionReason,
       resubmissionCount: identity.resubmissionCount,
+      recaptureRequired: Boolean(identity.recaptureRequired),
+      recapture: identity.recapture
+        ? {
+            ...identity.recapture,
+            reasonCode: identity.recapture.reasonCode,
+            preservedSide:
+              identity.recapture.sides === "front" ? "back" : identity.recapture.sides === "back" ? "front" : null,
+          }
+        : null,
+      historicallyApproved: Boolean(identity.historicallyApproved),
     },
     accountApproval: {
       status: activationStatus,
@@ -372,8 +398,8 @@ async function submitFreelancerAccountActivationRequest({
     });
   }
 
-  assertImageFile(idFrontFile, "front");
-  assertImageFile(idBackFile, "back");
+  if (idFrontFile) assertImageFile(idFrontFile, "front");
+  if (idBackFile) assertImageFile(idBackFile, "back");
 
   if (!termsAccepted) {
     throw createAppError("يجب الموافقة على شروط تفعيل الحساب.", 400, {
@@ -407,26 +433,55 @@ async function submitFreelancerAccountActivationRequest({
       });
     }
 
+    // Serialize against a concurrent recapture request / second submit for the same freelancer.
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('kyc_identity'), $1::int)`, [uid % 2147483647]);
+    const recapture = await loadOpenRecaptureRequest(uid, client);
+    const plan = planSubmissionSides({ recapture, hasFront: Boolean(idFrontFile), hasBack: Boolean(idBackFile) });
+    let sourceRow = null;
+    if (plan.reuseFront || plan.reuseBack) {
+      const { rows: srcRows } = await client.query(
+        `SELECT * FROM freelancer_account_activation_requests WHERE id = $1 AND freelancer_user_id = $2`,
+        [recapture.source_request_id, uid],
+      );
+      sourceRow = srcRows[0] || null;
+      const missing =
+        !sourceRow ||
+        (plan.reuseFront && !sourceRow.id_front_file_key) ||
+        (plan.reuseBack && !sourceRow.id_back_file_key);
+      if (missing) {
+        // Preserved side unavailable: both sides must be uploaded.
+        assertImageFile(idFrontFile, "front");
+        assertImageFile(idBackFile, "back");
+        plan.reuseFront = false;
+        plan.reuseBack = false;
+      }
+    }
+
     const latest = await loadLatestRequest(client, uid);
     const resubmissionCount =
       latest && String(latest.status) === "rejected"
         ? Number(latest.resubmission_count || 0) + 1
         : Number(latest?.resubmission_count || 0);
 
-    const front = await uploadKycIdBuffer({
-      buffer: idFrontFile.buffer,
-      mimetype: idFrontFile.mimetype,
-      originalname: idFrontFile.originalname,
-      userId: uid,
-      side: "front",
+    const reused = (side) => ({
+      fileKey: side === "front" ? sourceRow.id_front_file_key : sourceRow.id_back_file_key,
+      originalname: side === "front" ? sourceRow.id_front_original_name : sourceRow.id_back_original_name,
+      mimetype: side === "front" ? sourceRow.id_front_mime_type : sourceRow.id_back_mime_type,
+      bytes: side === "front" ? sourceRow.id_front_size_bytes : sourceRow.id_back_size_bytes,
+      storage: "reused",
     });
-    const back = await uploadKycIdBuffer({
-      buffer: idBackFile.buffer,
-      mimetype: idBackFile.mimetype,
-      originalname: idBackFile.originalname,
-      userId: uid,
-      side: "back",
-    });
+    const uploadSide = async (file, side) => {
+      const clean = await sanitizeIdentityImage(file, side);
+      return uploadKycIdBuffer({
+        buffer: clean.buffer,
+        mimetype: clean.mimetype,
+        originalname: clean.originalname,
+        userId: uid,
+        side,
+      });
+    };
+    const front = plan.reuseFront ? reused("front") : await uploadSide(idFrontFile, "front");
+    const back = plan.reuseBack ? reused("back") : await uploadSide(idBackFile, "back");
 
     const now = new Date();
     const version = String(termsVersion || ACCOUNT_ACTIVATION_KYC_TERMS_VERSION).slice(0, 64);
@@ -438,12 +493,14 @@ async function submitFreelancerAccountActivationRequest({
          id_front_mime_type, id_back_mime_type,
          id_front_size_bytes, id_back_size_bytes,
          terms_accepted_at, terms_version, terms_snapshot,
-         submitted_at, resubmission_count, metadata
+         submitted_at, resubmission_count, metadata,
+         recapture_request_id, front_reused_from_request_id, back_reused_from_request_id
        ) VALUES (
          $1, 'pending_review',
          $2, $3, $4, $5, $6, $7, $8, $9,
          $10::timestamptz, $11, $12,
-         $10::timestamptz, $13, $14::jsonb
+         $10::timestamptz, $13, $14::jsonb,
+         $15, $16, $17
        )
        RETURNING *`,
       [
@@ -463,14 +520,28 @@ async function submitFreelancerAccountActivationRequest({
         JSON.stringify({
           frontStorage: front.storage,
           backStorage: back.storage,
+          ...(recapture ? { recaptureSides: String(recapture.requested_sides) } : {}),
         }),
+        recapture ? recapture.id : null,
+        plan.reuseFront ? sourceRow.id : null,
+        plan.reuseBack ? sourceRow.id : null,
       ],
     );
 
-    await setSubscriptionActivationStatus(client, {
-      freelancerUserId: uid,
-      activationStatus: "company_pending",
-    });
+    if (recapture) {
+      await client.query(
+        `UPDATE freelancer_identity_recapture_requests
+            SET submitted_request_id = $2, updated_at = NOW()
+          WHERE id = $1`,
+        [recapture.id, rows[0].id],
+      );
+    } else {
+      // Recapture resubmissions never touch account approval / membership state.
+      await setSubscriptionActivationStatus(client, {
+        freelancerUserId: uid,
+        activationStatus: "company_pending",
+      });
+    }
 
     await client.query("COMMIT");
     // Staff push (admin + super_admin) only after the request is committed; never blocks the submit.
@@ -479,6 +550,7 @@ async function submitFreelancerAccountActivationRequest({
         requestId: rows[0].id,
         freelancerUserId: uid,
         resubmission: Boolean(latest),
+        recapture: Boolean(recapture),
       });
     } catch (notifyErr) {
       // eslint-disable-next-line no-console
@@ -486,7 +558,10 @@ async function submitFreelancerAccountActivationRequest({
     }
     return {
       request: mapRequestRow(rows[0], { forAdmin: false }),
-      activationStatus: "company_pending",
+      activationStatus: recapture ? null : "company_pending",
+      recapture: recapture
+        ? { id: String(recapture.id), sides: String(recapture.requested_sides), reusedFront: plan.reuseFront, reusedBack: plan.reuseBack }
+        : null,
       messageAr: "تم استلام طلب تفعيل حسابك وسيتم مراجعته من قبل الإدارة.",
     };
   } catch (err) {
@@ -502,6 +577,24 @@ async function submitFreelancerAccountActivationRequest({
 }
 
 const KYC_STATUSES = ["pending_review", "approved", "rejected"];
+const KYC_SECTIONS = [...KYC_STATUSES, "recapture_required"];
+
+/**
+ * Which sides a submission must upload. Without an open recapture both are required. With one,
+ * only the requested side(s) are required; the other is reused server-side from the source
+ * request (never trusted from the client). Older clients that send both sides are accepted.
+ */
+function planSubmissionSides({ recapture = null, hasFront = false, hasBack = false } = {}) {
+  const sides = recapture ? String(recapture.requested_sides || "both") : "both";
+  const needFront = sides === "both" || sides === "front";
+  const needBack = sides === "both" || sides === "back";
+  if (needFront && !hasFront) assertImageFile(null, "front");
+  if (needBack && !hasBack) assertImageFile(null, "back");
+  if (!recapture) {
+    return { sides, reuseFront: false, reuseBack: false };
+  }
+  return { sides, reuseFront: !needFront && !hasFront, reuseBack: !needBack && !hasBack };
+}
 
 function parseDateParam(value) {
   if (!value) return null;
@@ -533,7 +626,7 @@ async function listActivationRequestsForAdmin({
       total: 0,
       page: 1,
       limit: 20,
-      counts: { pending_review: 0, approved: 0, rejected: 0, all: 0 },
+      counts: { pending_review: 0, approved: 0, rejected: 0, recapture_required: 0, all: 0 },
     };
   }
   const lim = Math.min(Math.max(Number(limit) || 20, 1), 100);
@@ -542,8 +635,14 @@ async function listActivationRequestsForAdmin({
   const where = [];
   const params = [];
 
-  const st = status && KYC_STATUSES.includes(String(status)) ? String(status) : null;
-  if (st) {
+  const st = status && KYC_SECTIONS.includes(String(status)) ? String(status) : null;
+  if (st === "recapture_required") {
+    where.push(`r.invalidated_at IS NOT NULL
+      AND EXISTS (SELECT 1 FROM freelancer_identity_recapture_requests rr
+                   WHERE rr.id = r.invalidation_recapture_id AND rr.status = 'open')`);
+  } else if (st === "approved") {
+    where.push(`r.status = 'approved' AND r.invalidated_at IS NULL`);
+  } else if (st) {
     params.push(st);
     where.push(`r.status = $${params.length}`);
   }
@@ -597,15 +696,17 @@ async function listActivationRequestsForAdmin({
     params,
   );
   const statusCounts = await pool.query(
-    `SELECT status, COUNT(*)::int AS c
+    `SELECT CASE WHEN status = 'approved' AND invalidated_at IS NOT NULL THEN 'invalidated' ELSE status END AS status,
+            COUNT(*)::int AS c
        FROM freelancer_account_activation_requests
-      GROUP BY status`,
+      GROUP BY 1`,
   );
-  const counts = { pending_review: 0, approved: 0, rejected: 0, all: 0 };
+  const counts = { pending_review: 0, approved: 0, rejected: 0, recapture_required: 0, all: 0 };
   for (const row of statusCounts.rows) {
     if (row.status in counts) counts[row.status] = Number(row.c || 0);
     counts.all += Number(row.c || 0);
   }
+  counts.recapture_required = await countOpenRecaptureRows();
   // Staff who have reviewed at least one request (reviewer filter options; names only).
   const reviewerRes = await pool.query(
     `SELECT DISTINCT r.reviewed_by_user_id AS id,
@@ -624,7 +725,8 @@ async function listActivationRequestsForAdmin({
             u.email AS freelancer_email,
             u.account_id AS freelancer_account_id,
             NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.father_name, u.family_name)), '') AS freelancer_name,
-            NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS reviewer_name
+            NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS reviewer_name,
+            EXISTS (SELECT 1 FROM freelancer_identity_recapture_requests rro WHERE rro.id = r.invalidation_recapture_id AND rro.status = 'open') AS recapture_open
        FROM freelancer_account_activation_requests r
        JOIN users u ON u.id = r.freelancer_user_id
        LEFT JOIN users rv ON rv.id = r.reviewed_by_user_id
@@ -638,6 +740,9 @@ async function listActivationRequestsForAdmin({
     schemaReady: true,
     items: rows.map((row) => ({
       ...mapRequestRow(row, { forAdmin: true }),
+      invalidatedAt: row.invalidated_at || null,
+      recaptureOpen: Boolean(row.recapture_open),
+      recaptureRequestId: row.recapture_request_id != null ? String(row.recapture_request_id) : null,
       freelancerEmail: row.freelancer_email || null,
       freelancerName: row.freelancer_name || null,
       freelancerAccountId: row.freelancer_account_id != null ? String(row.freelancer_account_id) : null,
@@ -650,6 +755,21 @@ async function listActivationRequestsForAdmin({
     counts,
     reviewers,
   };
+}
+
+async function countOpenRecaptureRows() {
+  try {
+    const { rows } = await pool.query(
+      `SELECT COUNT(*)::int AS c
+         FROM freelancer_account_activation_requests r
+         JOIN freelancer_identity_recapture_requests rr ON rr.id = r.invalidation_recapture_id
+        WHERE r.invalidated_at IS NOT NULL AND rr.status = 'open'`,
+    );
+    return Number(rows[0]?.c || 0);
+  } catch (err) {
+    if (isMissingSchema(err)) return 0;
+    throw err;
+  }
 }
 
 /**
@@ -725,7 +845,8 @@ async function getActivationRequestForAdmin(requestId) {
 
   // Earlier submissions of the same freelancer (metadata only, as retained).
   const { rows: history } = await pool.query(
-    `SELECT r.id, r.status, r.submitted_at, r.reviewed_at, r.rejection_reason,
+    `SELECT r.id, r.status, r.submitted_at, r.reviewed_at, r.rejection_reason, r.invalidated_at,
+            EXISTS (SELECT 1 FROM freelancer_identity_recapture_requests rro WHERE rro.id = r.invalidation_recapture_id AND rro.status = 'open') AS recapture_open,
             NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS reviewer_name
        FROM freelancer_account_activation_requests r
        LEFT JOIN users rv ON rv.id = r.reviewed_by_user_id
@@ -744,11 +865,41 @@ async function getActivationRequestForAdmin(requestId) {
     [id],
   );
 
+  let recaptures = [];
+  try {
+    const { rows: rc } = await pool.query(
+      `SELECT rr.*, NULLIF(TRIM(CONCAT_WS(' ', a.first_name, a.family_name)), '') AS actor_name
+         FROM freelancer_identity_recapture_requests rr
+         LEFT JOIN users a ON a.id = rr.requested_by_user_id
+        WHERE rr.freelancer_user_id = $1
+        ORDER BY rr.created_at DESC, rr.id DESC
+        LIMIT 10`,
+      [row.freelancer_user_id],
+    );
+    recaptures = rc.map(mapRecaptureRow);
+  } catch (err) {
+    if (!isMissingSchema(err)) throw err;
+  }
+  const openRecapture = recaptures.find((x) => x.status === "open") || null;
+
   return {
     request: {
       ...mapRequestRow(row, { forAdmin: true }),
       reviewerName: row.reviewer_name || null,
+      invalidatedAt: row.invalidated_at || null,
+      recaptureOpen: Boolean(
+        openRecapture && row.invalidated_at && String(openRecapture.id) === String(row.invalidation_recapture_id),
+      ),
+      recaptureRequestId: row.recapture_request_id != null ? String(row.recapture_request_id) : null,
+      frontReusedFromRequestId:
+        row.front_reused_from_request_id != null ? String(row.front_reused_from_request_id) : null,
+      backReusedFromRequestId:
+        row.back_reused_from_request_id != null ? String(row.back_reused_from_request_id) : null,
+      currentlyApproved: isPlatformApprovalCurrent(row),
+      canRequestRecapture: isPlatformApprovalCurrent(row) && !openRecapture,
     },
+    recaptures,
+    openRecapture,
     freelancer: {
       id: String(row.freelancer_user_id),
       email: row.freelancer_email || null,
@@ -765,6 +916,8 @@ async function getActivationRequestForAdmin(requestId) {
       reviewedAt: h.reviewed_at || null,
       rejectionReason: h.rejection_reason || null,
       reviewerName: h.reviewer_name || null,
+      invalidatedAt: h.invalidated_at || null,
+      recaptureOpen: Boolean(h.recapture_open),
     })),
     nextPendingId: next[0] ? String(next[0].id) : null,
     files: {
@@ -856,6 +1009,15 @@ async function approveActivationRequest({ requestId, actorUserId, adminNotes = n
         RETURNING *`,
       [row.id, actor, adminNotes ? String(adminNotes).trim().slice(0, 2000) || null : null],
     );
+
+    if (row.recapture_request_id != null) {
+      await client.query(
+        `UPDATE freelancer_identity_recapture_requests
+            SET status = 'completed', completed_request_id = $2, completed_at = NOW(), updated_at = NOW()
+          WHERE id = $1 AND status = 'open'`,
+        [row.recapture_request_id, row.id],
+      );
+    }
 
     const subscriptionsService = require("./subscriptionsService");
     const activation = await subscriptionsService.activateAccountAfterKycApproval({
@@ -1079,7 +1241,32 @@ async function prepareAdminKycFileDownload({ requestId, side }) {
   };
 }
 
+function mapRecaptureRow(r) {
+  return {
+    id: String(r.id),
+    freelancerUserId: String(r.freelancer_user_id),
+    sourceRequestId: r.source_request_id != null ? String(r.source_request_id) : null,
+    sides: r.requested_sides,
+    reasonCode: r.reason_code,
+    notes: r.notes || null,
+    requestedByUserId: r.requested_by_user_id != null ? String(r.requested_by_user_id) : null,
+    requestedByName: r.actor_name || null,
+    requestedByRole: r.requested_by_role || null,
+    previousEffectiveStatus: r.previous_effective_status || null,
+    previousEffectiveSource: r.previous_effective_source || null,
+    manualVerificationRevoked: Boolean(r.manual_verification_revoked),
+    status: r.status,
+    submittedRequestId: r.submitted_request_id != null ? String(r.submitted_request_id) : null,
+    completedRequestId: r.completed_request_id != null ? String(r.completed_request_id) : null,
+    createdAt: r.created_at,
+    completedAt: r.completed_at || null,
+  };
+}
+
 module.exports = {
+  mapRecaptureRow,
+  planSubmissionSides,
+  loadLatestRequest,
   schemaReady,
   clearSchemaCache,
   mapRequestRow,

@@ -237,7 +237,7 @@ async function summarizeApprovedExport() {
     `SELECT COUNT(*)::int AS total,
             COUNT(*) FILTER (WHERE id_front_file_key IS NULL OR id_back_file_key IS NULL)::int AS missing
        FROM freelancer_account_activation_requests
-      WHERE status = 'approved'`,
+      WHERE status = 'approved' AND invalidated_at IS NULL`,
   );
   const total = rows[0]?.total || 0;
   const missing = rows[0]?.missing || 0;
@@ -250,12 +250,21 @@ async function loadApprovedPage(afterId) {
             (id_front_file_key IS NOT NULL) AS has_front,
             (id_back_file_key IS NOT NULL) AS has_back
        FROM freelancer_account_activation_requests
-      WHERE status = 'approved' AND id > $1
+      WHERE status = 'approved' AND invalidated_at IS NULL AND id > $1
       ORDER BY id ASC
       LIMIT $2`,
     [afterId, PAGE_SIZE],
   );
   return rows;
+}
+
+async function isStillExportable(requestId) {
+  const { rows } = await pool.query(
+    `SELECT 1 FROM freelancer_account_activation_requests
+      WHERE id = $1 AND status = 'approved' AND invalidated_at IS NULL`,
+    [requestId],
+  );
+  return rows.length > 0;
 }
 
 async function buildCombinedForRequest(requestId, generatedAt) {
@@ -274,7 +283,7 @@ async function buildApprovedIdentityImage({ requestId, actorUserId, roleNames, c
   assertExportPermission(roleNames);
   const id = Number(requestId);
   const { rows } = await pool.query(
-    `SELECT id, freelancer_user_id, status, id_front_file_key, id_back_file_key
+    `SELECT id, freelancer_user_id, status, invalidated_at, id_front_file_key, id_back_file_key
        FROM freelancer_account_activation_requests WHERE id = $1`,
     [id],
   );
@@ -285,7 +294,7 @@ async function buildApprovedIdentityImage({ requestId, actorUserId, roleNames, c
       publicCode: "ACCOUNT_ACTIVATION_REQUEST_NOT_FOUND",
     });
   }
-  if (row.status !== "approved") {
+  if (row.status !== "approved" || row.invalidated_at) {
     throw createAppError("Only approved identities can be downloaded.", 409, {
       exposeToClient: true,
       publicCode: "KYC_EXPORT_NOT_APPROVED",
@@ -430,6 +439,7 @@ function buildReport(job) {
     `Approved requests found: ${job.total}`,
     `Images exported: ${job.exported}`,
     `Failed records: ${job.failed.length}`,
+    `Skipped (approval invalidated by recapture during export): ${job.skippedInvalidated || 0}`,
     `Outcome: ${job.failed.length ? "INCOMPLETE — see failed records below" : "COMPLETE"}`,
     "",
   ];
@@ -533,6 +543,13 @@ async function streamApprovedExport({ token, res, onClose }) {
           return;
         }
         try {
+          // Eligibility re-check at stream time: an approval invalidated by a recapture request
+          // after this ticket was issued (or after the page was read) is never exported.
+          if (!(await isStillExportable(row.id))) {
+            job.skippedInvalidated = (job.skippedInvalidated || 0) + 1;
+            job.processed += 1;
+            return;
+          }
           const jpg = await buildCombinedForRequest(row.id, generatedAt);
           if (aborted) return;
           archive.append(jpg, { name: identityFileName(row.id), date: generatedAt });

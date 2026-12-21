@@ -20,6 +20,7 @@ import {
   getApprovedIdentityExportProgressRequest,
   approvedIdentityExportDownloadUrl,
   fetchApprovedIdentityCombinedImageBlob,
+  requestIdentityRecaptureRequest,
 } from "../../services/api";
 import { isAdminStaffShell, staffIdentityRequestsPath } from "../../lib/staff/staffDashboardPaths";
 import { ADMIN_LIST_SEARCH_DEBOUNCE_MS } from "../../lib/staff/adminListLoad";
@@ -38,9 +39,104 @@ const KYC_STATUS_TONE = {
   rejected: "danger",
   draft: "neutral",
   cancelled: "inactive",
+  recapture_required: "pending",
+  invalidated: "inactive",
 };
 
-const SECTIONS = ["pending_review", "approved", "rejected", "all"];
+const SECTIONS = ["pending_review", "approved", "rejected", "recapture_required", "all"];
+const RECAPTURE_REASONS = ["blurry", "cropped", "glare", "incorrect_document", "approved_by_mistake", "expired", "other"];
+
+/** Effective status: an approval invalidated by a recapture request is no longer "approved". */
+function effectiveStatus(row) {
+  if (!row) return null;
+  if (row.status === "approved" && row.invalidatedAt) {
+    return row.recaptureOpen === false ? "invalidated" : "recapture_required";
+  }
+  return row.status;
+}
+
+/**
+ * Request identity recapture: sides + required reason + optional notes, consequences listed and an
+ * explicit acknowledgement before the current approval is invalidated. Single request only.
+ */
+function RecaptureDialog({ open, requestId, busy, onSubmit, onCancel, error }) {
+  const { t } = useTranslation();
+  const r = (k, p) => t(`activation.requests.center.recapture.${k}`, p);
+  const [sides, setSides] = useState("both");
+  const [reason, setReason] = useState("");
+  const [notes, setNotes] = useState("");
+  const [ack, setAck] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setSides("both");
+      setReason("");
+      setNotes("");
+      setAck(false);
+    }
+  }, [open]);
+  if (!open) return null;
+  const notesNeeded = reason === "other" && !notes.trim();
+  const canSubmit = Boolean(reason) && ack && !notesNeeded && !busy;
+  return (
+    <div className="oh-idc-modal" role="dialog" aria-modal="true" aria-labelledby="oh-idc-recapture-title" data-testid="identity-recapture-dialog">
+      <div className="oh-idc-modal__card oh-idc-modal__card--wide">
+        <h3 id="oh-idc-recapture-title">{r("title")}</h3>
+        <p className="oh-idc-muted" dir="auto">{r("subtitle", { id: requestId })}</p>
+        <fieldset className="oh-idc-fieldset">
+          <legend>{r("sidesLabel")}</legend>
+          {["front", "back", "both"].map((s) => (
+            <label key={s} className="oh-idc-radio">
+              <input type="radio" name="recapture-sides" value={s} checked={sides === s} onChange={() => setSides(s)} disabled={busy} data-testid={`recapture-side-${s}`} />
+              <span>{r(`sides.${s}`)}</span>
+            </label>
+          ))}
+        </fieldset>
+        <label className="oh-idc-field">
+          <span>{r("reasonLabel")}</span>
+          <select value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy} required data-testid="recapture-reason">
+            <option value="">{r("reasonPlaceholder")}</option>
+            {RECAPTURE_REASONS.map((x) => (
+              <option key={x} value={x}>{r(`reasons.${x}`)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="oh-idc-field">
+          <span>{reason === "other" ? r("notesRequired") : r("notesOptional")}</span>
+          <textarea rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} disabled={busy} data-testid="recapture-notes" />
+        </label>
+        <div className="oh-idc-consequences" role="note">
+          <strong>{r("consequencesTitle")}</strong>
+          <ul>
+            <li>{r("consequence1")}</li>
+            <li>{r("consequence2")}</li>
+            <li>{r("consequence3")}</li>
+            <li>{r("consequence4")}</li>
+            <li>{r("consequence5")}</li>
+          </ul>
+        </div>
+        <label className="oh-idc-check">
+          <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} disabled={busy} data-testid="recapture-ack" />
+          <span>{r("ack")}</span>
+        </label>
+        {error ? <p className="oh-idc-alert oh-idc-alert--error" role="alert">{error}</p> : null}
+        <div className="kyc-review-actions">
+          <button
+            type="button"
+            className="kyc-review-btn kyc-review-btn--reject"
+            disabled={!canSubmit}
+            onClick={() => onSubmit({ sides, reasonCode: reason, notes: notes.trim() || undefined, confirm: true })}
+            data-testid="recapture-submit"
+          >
+            {busy ? r("submitting") : r("submit")}
+          </button>
+          <button type="button" className="oh-account-btn-ghost" disabled={busy} onClick={onCancel}>
+            {t("activation.requests.center.cancel")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 const PAGE_SIZE = 20;
 const SCROLL_KEY = "oh.identityCenter.scrollY";
 
@@ -322,6 +418,32 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
   const request = payload?.request;
   const freelancer = payload?.freelancer;
   const pending = request?.status === "pending_review";
+  const effStatus = effectiveStatus(request);
+  const openRecapture = payload?.openRecapture || null;
+  const recaptures = payload?.recaptures || [];
+  const rc = (k, p) => t(`activation.requests.center.recapture.${k}`, p);
+  const [recaptureOpen, setRecaptureOpen] = useState(false);
+  const [recaptureError, setRecaptureError] = useState("");
+
+  const submitRecapture = async (body) => {
+    if (busy) return;
+    setBusy(true);
+    setRecaptureError("");
+    try {
+      await requestIdentityRecaptureRequest(id, body);
+      setRecaptureOpen(false);
+      setNotice(rc("done"));
+      await load();
+    } catch (err) {
+      const code = err?.response?.data?.code;
+      setRecaptureError(
+        code === "IDENTITY_RECAPTURE_ALREADY_OPEN" ? rc("errAlreadyOpen") : getSafeApiErrorMessage(err) || rc("errGeneric"),
+      );
+      if (err?.response?.status === 409) await load();
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const decide = async (kind) => {
     if (!pending || busy) return;
@@ -388,14 +510,14 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
 
   return (
     <div className="oh-idc-workspace" data-testid="identity-workspace">
-      <IdentitySectionNav listBase={listBase} active={request.status} />
+      <IdentitySectionNav listBase={listBase} active={effStatus} />
       <div className="oh-idc-workspace__bar">
         <button type="button" className="oh-account-btn-ghost" onClick={onBack} data-testid="identity-back">
           {t("activation.requests.backToList")}
         </button>
         <h2 className="oh-idc-workspace__title">
           {t("activation.requests.requestHeading", { id: request.id })}
-          <StatusBadge tone={KYC_STATUS_TONE[request.status] || "neutral"}>{statusLabel(request.status)}</StatusBadge>
+          <StatusBadge tone={KYC_STATUS_TONE[effStatus] || "neutral"}>{statusLabel(effStatus)}</StatusBadge>
         </h2>
         <div className="oh-idc-workspace__bar-actions">
           <button
@@ -407,7 +529,21 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
           >
             {c("print")}
           </button>
-          {request.status === "approved" ? <DownloadIdentityImageButton requestId={request.id} /> : null}
+          {effStatus === "approved" ? <DownloadIdentityImageButton requestId={request.id} /> : null}
+          {request.canRequestRecapture ? (
+            <button
+              type="button"
+              className="btn btn-secondary oh-idc-recapture-btn"
+              onClick={() => {
+                setRecaptureError("");
+                setRecaptureOpen(true);
+              }}
+              disabled={busy}
+              data-testid="identity-request-recapture"
+            >
+              {rc("action")}
+            </button>
+          ) : null}
           {nextPendingId ? (
             <button type="button" className="btn btn-secondary" onClick={() => onOpen(nextPendingId)} data-testid="identity-next">
               {c("nextPending")}
@@ -426,7 +562,7 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
             <InfoRow label={c("membershipId")}><span dir="ltr">{freelancer?.accountId || "—"}</span></InfoRow>
             <InfoRow label={c("requestRef")}><span dir="ltr">#{request.id}</span></InfoRow>
             <InfoRow label={c("accountStatus")}>{freelancer?.isActive === false ? c("accountInactive") : c("accountActive")}</InfoRow>
-            <InfoRow label={c("identityStatus")}>{statusLabel(request.status)}</InfoRow>
+            <InfoRow label={c("identityStatus")}>{statusLabel(effStatus)}</InfoRow>
             <InfoRow label={c("currentPlan")}>{freelancer?.plan?.title || c("noPlan")}</InfoRow>
             <InfoRow label={t("activation.requests.colSubmitted")}>{formatDate(request.submittedAt, locale)}</InfoRow>
             {request.resubmissionCount > 0 ? (
@@ -441,7 +577,43 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
               <InfoRow label={t("activation.requests.rejectionReason")}>{request.rejectionReason}</InfoRow>
             ) : null}
             {request.adminNotes ? <InfoRow label={t("activation.requests.adminNotes")}>{request.adminNotes}</InfoRow> : null}
+            {request.recaptureRequestId ? (
+              <InfoRow label={rc("revisionLabel")}>
+                {rc("revisionOf", { id: request.recaptureRequestId })}
+                {request.frontReusedFromRequestId ? <div className="oh-idc-muted">{rc("frontReused", { id: request.frontReusedFromRequestId })}</div> : null}
+                {request.backReusedFromRequestId ? <div className="oh-idc-muted">{rc("backReused", { id: request.backReusedFromRequestId })}</div> : null}
+              </InfoRow>
+            ) : null}
           </dl>
+          {openRecapture ? (
+            <div className="oh-idc-recapture-open" role="status" data-testid="identity-open-recapture">
+              <strong>{rc("openTitle")}</strong>
+              <p>
+                {rc(`sides.${openRecapture.sides}`)} · {rc(`reasons.${openRecapture.reasonCode}`)}
+              </p>
+              <p className="oh-idc-muted">
+                {rc("requestedByOn", { name: openRecapture.requestedByName || "—", date: formatDate(openRecapture.createdAt, locale) })}
+              </p>
+              {openRecapture.notes ? <p className="oh-idc-muted">{openRecapture.notes}</p> : null}
+              {openRecapture.manualVerificationRevoked ? <p className="oh-idc-muted">{rc("manualRevoked")}</p> : null}
+              <p className="oh-idc-muted">{openRecapture.submittedRequestId ? rc("awaitingReview", { id: openRecapture.submittedRequestId }) : rc("awaitingFreelancer")}</p>
+            </div>
+          ) : null}
+          {recaptures.length ? (
+            <>
+              <h4>{rc("historyTitle")}</h4>
+              <ul className="oh-idc-history" data-testid="identity-recapture-history">
+                {recaptures.map((x) => (
+                  <li key={x.id}>
+                    <span dir="ltr">R{x.id}</span>
+                    <StatusBadge tone={x.status === "open" ? "pending" : x.status === "completed" ? "success" : "inactive"}>{rc(`status.${x.status}`)}</StatusBadge>
+                    <span>{rc(`sides.${x.sides}`)} · {rc(`reasons.${x.reasonCode}`)}</span>
+                    <span className="oh-idc-muted">{x.requestedByName || "—"} · {formatDate(x.createdAt, locale, { dateOnly: true })}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
           <h4>{c("previousSubmissions")}</h4>
           {history.length === 0 ? (
             <p className="oh-idc-muted">{c("noPrevious")}</p>
@@ -450,7 +622,7 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
               {history.map((h) => (
                 <li key={h.id}>
                   <button type="button" className="oh-idc-linklike" onClick={() => onOpen(h.id)}>#{h.id}</button>
-                  <StatusBadge tone={KYC_STATUS_TONE[h.status] || "neutral"}>{statusLabel(h.status)}</StatusBadge>
+                  <StatusBadge tone={KYC_STATUS_TONE[effectiveStatus(h)] || "neutral"}>{statusLabel(effectiveStatus(h))}</StatusBadge>
                   <span className="oh-idc-muted">{formatDate(h.submittedAt, locale, { dateOnly: true })}</span>
                   {h.rejectionReason ? <span className="oh-idc-history__reason">{h.rejectionReason}</span> : null}
                 </li>
@@ -513,6 +685,14 @@ function RequestWorkspace({ id, onBack, onOpen, listBase }) {
       >
         <blockquote className="oh-idc-quote">{rejectionReason.trim()}</blockquote>
       </ConfirmDialog>
+      <RecaptureDialog
+        open={recaptureOpen}
+        requestId={request.id}
+        busy={busy}
+        error={recaptureError}
+        onSubmit={(body) => void submitRecapture(body)}
+        onCancel={() => setRecaptureOpen(false)}
+      />
     </div>
   );
 }
@@ -881,7 +1061,7 @@ function IdentityCenterList({ listBase }) {
   const showReviewed = filters.section !== "pending_review";
   const emptyKey = hasFilters
     ? "emptyFiltered"
-    : { pending_review: "emptyPending", approved: "emptyApproved", rejected: "emptyRejected", all: "emptyAll" }[filters.section];
+    : { pending_review: "emptyPending", approved: "emptyApproved", rejected: "emptyRejected", recapture_required: "emptyRecapture", all: "emptyAll" }[filters.section];
   const controlsDisabled = refreshing || rateLimited;
   const detailHref = (rid) => `${listBase}/${rid}${queryKey ? `?${queryKey}` : ""}`;
 
@@ -988,7 +1168,8 @@ function IdentityCenterList({ listBase }) {
                       </span>
                     </div>
                     <div className="oh-idc-row__badges">
-                      <StatusBadge tone={KYC_STATUS_TONE[row.status] || "neutral"}>{statusLabel(row.status)}</StatusBadge>
+                      <StatusBadge tone={KYC_STATUS_TONE[effectiveStatus(row)] || "neutral"}>{statusLabel(effectiveStatus(row))}</StatusBadge>
+                      {row.recaptureRequestId ? <span className="oh-idc-chip oh-idc-chip--resubmit">{c("recapture.revisionChip")}</span> : null}
                       {row.resubmissionCount > 0 ? (
                         <span className="oh-idc-chip oh-idc-chip--resubmit">{c("resubmitted", { count: row.resubmissionCount })}</span>
                       ) : null}
@@ -1006,7 +1187,7 @@ function IdentityCenterList({ listBase }) {
                     </div>
                     <span className="oh-idc-row__open">{t("activation.requests.view")}</span>
                   </Link>
-                  {row.status === "approved" ? (
+                  {effectiveStatus(row) === "approved" ? (
                     <div className="oh-idc-row__actions">
                       <DownloadIdentityImageButton requestId={row.id} compact />
                     </div>

@@ -10,6 +10,8 @@ import {
   submitFreelancerAccountActivationRequest,
 } from "../../services/api";
 import { invalidateFreelancerSessionCache } from "../../services/freelancerSessionCache";
+import GuidedIdCapture from "../../components/idCapture/GuidedIdCapture";
+import { composeA4Preview } from "../../lib/idCapture/compose.js";
 import "./shared/account-pages.css";
 
 function formatFileSize(bytes) {
@@ -33,6 +35,9 @@ function KycIdUploadCard({
   changeLabel,
   removeLabel,
   selectedLabel,
+  onCamera,
+  cameraLabel,
+  uploadInsteadLabel,
 }) {
   const inputRef = useRef(null);
   const generatedId = useId();
@@ -93,6 +98,11 @@ function KycIdUploadCard({
             </p>
             {file.size ? <p className="oh-kyc-upload__size">{formatFileSize(file.size)}</p> : null}
             <div className="oh-kyc-upload__actions">
+              {onCamera ? (
+                <button type="button" className="oh-kyc-upload__btn" disabled={disabled} onClick={onCamera}>
+                  {cameraLabel}
+                </button>
+              ) : null}
               <button type="button" className="oh-kyc-upload__btn" disabled={disabled} onClick={openPicker}>
                 {changeLabel}
               </button>
@@ -106,6 +116,30 @@ function KycIdUploadCard({
               </button>
             </div>
           </div>
+        </div>
+      ) : onCamera ? (
+        <div className="oh-kyc-upload__choices">
+          <button
+            type="button"
+            className="oh-account-btn-primary oh-kyc-upload__camera"
+            disabled={disabled}
+            onClick={onCamera}
+            data-testid={`${inputId}-camera`}
+          >
+            {cameraLabel}
+          </button>
+          <button
+            type="button"
+            className="oh-kyc-upload__btn oh-kyc-upload__btn--ghost"
+            disabled={disabled}
+            onClick={openPicker}
+            aria-describedby={`${inputId}-hint`}
+          >
+            {uploadInsteadLabel}
+          </button>
+          <span className="oh-kyc-upload__hint" id={`${inputId}-hint`}>
+            {hint}
+          </span>
         </div>
       ) : (
         <button
@@ -148,18 +182,34 @@ export default function FreelancerActivateAccountPage() {
   const [idFront, setIdFront] = useState(null);
   const [idBack, setIdBack] = useState(null);
   const [agreed, setAgreed] = useState(false);
+  const [cameraSide, setCameraSide] = useState(null);
+  const [a4Url, setA4Url] = useState(null);
+  const [a4Busy, setA4Busy] = useState(false);
+  const k = (key, p) => t(`freelancerDashboard.activateAccount.kyc.${key}`, p);
 
+  // Combined preview is generated on demand only; dropped whenever a side changes or on leave.
+  useEffect(() => {
+    setA4Url(null);
+  }, [idFront, idBack]);
+  useEffect(() => () => a4Url && URL.revokeObjectURL(a4Url), [a4Url]);
+
+  // Only the latest status request may update the page: a slow earlier request that fails late
+  // must never replace a newer successful result (and discard captured, unsent images).
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError("");
     try {
       const res = await getFreelancerAccountActivationRequest();
+      if (seq !== loadSeq.current) return;
       setStatus(res?.data ?? null);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       setError(err?.response?.data?.message || t("freelancerDashboard.activateAccount.loadError"));
       setStatus(null);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [t]);
 
@@ -179,6 +229,11 @@ export default function FreelancerActivateAccountPage() {
     || Boolean(identity?.canResubmit ?? status?.canResubmit);
   const accountApproved = Boolean(status?.accountApproval?.approved ?? status?.isCompanyApproved);
   const membershipCountdownStarted = Boolean(status?.membership?.countdownStarted);
+  const recapture = identity?.recaptureRequired ? identity?.recapture || null : null;
+  const recaptureSides = recapture?.sides || "both";
+  const needFront = !recapture || recaptureSides === "front" || recaptureSides === "both";
+  const needBack = !recapture || recaptureSides === "back" || recaptureSides === "both";
+  const filesReady = (!needFront || Boolean(idFront)) && (!needBack || Boolean(idBack));
   const membershipWaitingFirstOrder =
     accountApproved
     && !membershipCountdownStarted
@@ -187,7 +242,7 @@ export default function FreelancerActivateAccountPage() {
 
   const handleSubmit = async () => {
     if (busy || !canSubmit) return;
-    if (!idFront || !idBack) {
+    if (!filesReady) {
       toast.error(t("freelancerDashboard.activateAccount.kyc.filesRequired"));
       return;
     }
@@ -198,8 +253,9 @@ export default function FreelancerActivateAccountPage() {
     setBusy(true);
     try {
       await submitFreelancerAccountActivationRequest({
-        idFront,
-        idBack,
+        // Only the requested side(s) are sent; the server keeps the preserved side itself.
+        idFront: needFront ? idFront : null,
+        idBack: needBack ? idBack : null,
         termsAccepted: true,
         termsVersion: status?.termsVersion,
       });
@@ -215,6 +271,41 @@ export default function FreelancerActivateAccountPage() {
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onCaptured = (file) => {
+    const sideDone = cameraSide;
+    if (sideDone === "front") setIdFront(file);
+    else setIdBack(file);
+    // Guided flow: front → confirm → back → confirm (never auto-submits).
+    if (sideDone === "front" && needBack && !idBack) setCameraSide("back");
+    else setCameraSide(null);
+  };
+
+  const buildA4 = async () => {
+    setA4Busy(true);
+    const urls = [];
+    try {
+      const fu = needFront && idFront ? URL.createObjectURL(idFront) : null;
+      const bu = needBack && idBack ? URL.createObjectURL(idBack) : null;
+      if (fu) urls.push(fu);
+      if (bu) urls.push(bu);
+      const canvas = await composeA4Preview({
+        frontUrl: fu,
+        backUrl: bu,
+        labels: {
+          front: needFront ? t("freelancerDashboard.activateAccount.kyc.idFrontSide") : k("preservedSlot"),
+          back: needBack ? t("freelancerDashboard.activateAccount.kyc.idBackSide") : k("preservedSlot"),
+        },
+      });
+      const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+      if (blob) setA4Url(URL.createObjectURL(blob));
+    } catch {
+      toast.error(k("previewFailed"));
+    } finally {
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      setA4Busy(false);
     }
   };
 
@@ -308,11 +399,31 @@ export default function FreelancerActivateAccountPage() {
         ) : (
           <>
             {/* Status badge instead of repeating the page title; upload hint shown once. */}
-            <p className={`oh-kyc-status oh-kyc-status--${isRejected ? "rejected" : "missing"}`} role="status">
-              {isRejected
-                ? t("freelancerDashboard.activateAccount.kyc.rejectedTitle")
-                : t("freelancerDashboard.activateAccount.kyc.notVerifiedYet")}
+            <p className={`oh-kyc-status oh-kyc-status--${recapture || isRejected ? "rejected" : "missing"}`} role="status">
+              {recapture
+                ? k("recaptureTitle")
+                : isRejected
+                  ? t("freelancerDashboard.activateAccount.kyc.rejectedTitle")
+                  : t("freelancerDashboard.activateAccount.kyc.notVerifiedYet")}
             </p>
+            {recapture ? (
+              <div className="oh-kyc-recapture" role="status" data-testid="kyc-recapture-banner">
+                <p style={{ margin: 0 }}>{k("recaptureBody")}</p>
+                <p style={{ margin: "6px 0 0" }}>
+                  <strong>{k("recaptureSidesLabel")}</strong> {k(`recaptureSides.${recaptureSides}`)}
+                </p>
+                {recapture.reasonCode ? (
+                  <p style={{ margin: "6px 0 0" }}>
+                    <strong>{k("recaptureReasonLabel")}</strong> {k(`recaptureReasons.${recapture.reasonCode}`)}
+                  </p>
+                ) : null}
+                {recaptureSides !== "both" ? (
+                  <p style={{ margin: "6px 0 0" }}>
+                    {k("preservedSide", { side: recaptureSides === "front" ? k("sideBackName") : k("sideFrontName") })}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
             <p className="oh-account-value" style={{ marginBottom: 8, color: "#4b5563" }}>
               {t("freelancerDashboard.activateAccount.kyc.uploadHint")}
             </p>
@@ -320,7 +431,7 @@ export default function FreelancerActivateAccountPage() {
               {t("freelancerDashboard.activateAccount.kyc.notImmediate")}
             </p>
 
-            {isRejected && status?.request?.rejectionReason ? (
+            {isRejected && !recapture && status?.request?.rejectionReason ? (
               <div
                 className="oh-account-error"
                 style={{ marginBottom: 16, padding: 12, borderRadius: 8 }}
@@ -332,7 +443,11 @@ export default function FreelancerActivateAccountPage() {
             ) : null}
 
             <div className="oh-kyc-upload-grid">
+              {needFront ? (
               <KycIdUploadCard
+                onCamera={() => setCameraSide("front")}
+                cameraLabel={k("captureWithCamera")}
+                uploadInsteadLabel={k("uploadInstead")}
                 id="kyc-id-front"
                 label={t("freelancerDashboard.activateAccount.kyc.idFront")}
                 sideLabel={t("freelancerDashboard.activateAccount.kyc.idFrontSide")}
@@ -346,7 +461,12 @@ export default function FreelancerActivateAccountPage() {
                 removeLabel={t("freelancerDashboard.activateAccount.kyc.removeImage")}
                 selectedLabel={t("freelancerDashboard.activateAccount.kyc.imageSelected")}
               />
+              ) : null}
+              {needBack ? (
               <KycIdUploadCard
+                onCamera={() => setCameraSide("back")}
+                cameraLabel={k("captureWithCamera")}
+                uploadInsteadLabel={k("uploadInstead")}
                 id="kyc-id-back"
                 label={t("freelancerDashboard.activateAccount.kyc.idBack")}
                 sideLabel={t("freelancerDashboard.activateAccount.kyc.idBackSide")}
@@ -360,7 +480,23 @@ export default function FreelancerActivateAccountPage() {
                 removeLabel={t("freelancerDashboard.activateAccount.kyc.removeImage")}
                 selectedLabel={t("freelancerDashboard.activateAccount.kyc.imageSelected")}
               />
+              ) : null}
             </div>
+            <p className="oh-kyc-privacy">{k("cameraPrivacy")}</p>
+
+            {idFront && idBack ? (
+              <div className="oh-kyc-a4">
+                <button type="button" className="oh-account-btn-ghost" onClick={() => void buildA4()} disabled={a4Busy || busy} data-testid="kyc-a4-preview">
+                  {a4Busy ? k("previewBuilding") : k("combinedPreview")}
+                </button>
+                {a4Url ? (
+                  <figure className="oh-kyc-a4__figure">
+                    <img src={a4Url} alt={k("combinedPreview")} className="oh-kyc-a4__img" />
+                    <figcaption className="oh-account-value" style={{ color: "#6b7280", fontSize: 13 }}>{k("combinedPreviewHint")}</figcaption>
+                  </figure>
+                ) : null}
+              </div>
+            ) : null}
 
             <FreelancerActivationPolicyPanel />
 
@@ -378,18 +514,35 @@ export default function FreelancerActivateAccountPage() {
               type="button"
               className="oh-account-btn-primary"
               style={{ marginTop: 16 }}
-              disabled={busy || !canSubmit || !idFront || !idBack || !agreed}
+              disabled={busy || !canSubmit || !filesReady || !agreed}
               onClick={() => void handleSubmit()}
             >
               {busy
                 ? t("freelancerDashboard.activateAccount.activating")
-                : isRejected
+                : recapture
+                  ? k("recaptureSubmitCta")
+                  : isRejected
                   ? t("freelancerDashboard.activateAccount.kyc.resubmitCta")
                   : t("freelancerDashboard.activateAccount.kyc.submitCta")}
             </button>
           </>
         )}
       </section>
+      {cameraSide ? (
+        <GuidedIdCapture
+          key={cameraSide}
+          side={cameraSide}
+          t={t}
+          dir={dir}
+          onConfirm={onCaptured}
+          onCancel={() => setCameraSide(null)}
+          onFallback={() => {
+            const sideToUpload = cameraSide;
+            setCameraSide(null);
+            document.getElementById(sideToUpload === "front" ? "kyc-id-front" : "kyc-id-back")?.click();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

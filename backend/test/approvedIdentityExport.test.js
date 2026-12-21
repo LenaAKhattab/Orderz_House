@@ -59,7 +59,11 @@ function approvedResponder(rows = APPROVED) {
     if (/COUNT\(\*\)::int AS total/.test(sql)) {
       return { rows: [{ total: rows.length, missing: rows.filter((r) => !r.has_front || !r.has_back).length }] };
     }
-    if (/status = 'approved' AND id > \$1/.test(sql)) {
+    if (/WHERE id = \$1 AND status = 'approved' AND invalidated_at IS NULL/.test(sql)) {
+      const hit = rows.find((r) => Number(r.id) === Number(params[0]));
+      return { rows: hit && !hit.invalidatedLater ? [{ "?column?": 1 }] : [] };
+    }
+    if (/status = 'approved' AND invalidated_at IS NULL AND id > \$1/.test(sql)) {
       const after = Number(params[0]);
       const limit = Number(params[1]);
       return { rows: rows.filter((r) => r.id > after).slice(0, limit) };
@@ -315,5 +319,20 @@ describe("routes", () => {
       assert.ok(re.test(src), `${p} guarded`);
     }
     assert.ok(src.indexOf("approved-export/summary") < src.indexOf('"/freelancer-activation-requests/:id", ...guard'));
+  });
+});
+
+
+describe("recapture invalidation during export", () => {
+  it("re-checks eligibility per row: an approval invalidated after the ticket was issued is skipped", async () => {
+    const rows = APPROVED.map((r, i) => (i === 0 ? { ...r, invalidatedLater: true } : r));
+    responder = approvedResponder(rows);
+    const ticket = await exporter.createApprovedExportTicket({ actorUserId: 7, roleNames: ["admin"], password: "Correct-Horse-1" });
+    const res = fakeRes();
+    const done = new Promise((r) => res.on("end", r));
+    await exporter.streamApprovedExport({ token: ticket.token, res });
+    await done;
+    const names = zipEntryNames(res.body());
+    assert.ok(!names.includes(`Identity_${String(APPROVED[0].id).padStart(6, "0")}_individual.jpg`), "invalidated row not exported");
   });
 });

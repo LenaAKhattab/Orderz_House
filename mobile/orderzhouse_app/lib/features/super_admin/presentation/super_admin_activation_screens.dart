@@ -14,6 +14,7 @@ import '../data/super_admin_pantry_models.dart';
 import '../../../core/router/routes.dart';
 import 'super_admin_identity_center_screens.dart';
 import 'super_admin_identity_export.dart';
+import 'super_admin_identity_recapture.dart';
 import 'super_admin_action_dialogs.dart';
 import 'super_admin_queue_screens.dart';
 import 'super_admin_ui.dart';
@@ -81,6 +82,29 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
     }
   }
 
+  Future<void> _requestRecapture() async {
+    if (_promptOpen || ref.read(superAdminActivationBusyIdProvider) != null) return;
+    _promptOpen = true;
+    final payload = await showIdentityRecaptureDialog(context);
+    _promptOpen = false;
+    if (payload == null || !mounted) return;
+    try {
+      final started = await ref
+          .read(superAdminKycActivationDetailProvider(widget.requestId).notifier)
+          .requestRecapture(sides: payload.sides, reasonCode: payload.reasonCode, notes: payload.notes);
+      if (!started || !mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('تم طلب إعادة تصوير الهوية وإبلاغ المستقل.'))),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(superAdminActionErrorMessage(error))),
+      );
+      unawaited(ref.read(superAdminKycActivationDetailProvider(widget.requestId).notifier).refreshQuietly());
+    }
+  }
+
   Future<void> _print() async {
     if (_printing) return;
     setState(() => _printing = true);
@@ -117,19 +141,21 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
           final pending = canApproveKycActivationRequest(request);
           final hasFront = detail.hasFrontFile || request.hasFrontImage;
           final hasBack = detail.hasBackFile || request.hasBackImage;
+          final effective = request.effectiveStatus;
+          final open = detail.openRecapture;
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              IdentitySectionNavBar(active: request.status),
+              IdentitySectionNavBar(active: effective),
               const SizedBox(height: 12),
               _WorkspaceCard(
                 title: tr('مقدّم الطلب'),
                 trailing: SuperAdminStatusChip(
-                  label: kycStatusLabelAr(request.status),
-                  tone: request.status == 'approved'
+                  label: kycStatusLabelAr(effective),
+                  tone: effective == 'approved'
                       ? SuperAdminChipTone.success
-                      : request.status == 'rejected'
+                      : effective == 'rejected' || effective == 'invalidated'
                           ? SuperAdminChipTone.neutral
                           : SuperAdminChipTone.warning,
                 ),
@@ -142,7 +168,19 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
                     label: tr('حالة الحساب'),
                     value: freelancer?.isActive == false ? tr('غير نشط') : tr('نشط'),
                   ),
-                  _DetailRow(label: tr('الحالة'), value: kycStatusLabelAr(request.status)),
+                  _DetailRow(label: tr('الحالة'), value: kycStatusLabelAr(effective)),
+                  if (request.recaptureRequestId != null)
+                    _DetailRow(
+                      label: tr('إرسال بعد إعادة التصوير'),
+                      value: [
+                        if (request.frontReusedFromRequestId != null)
+                          trf('الوجه الأمامي محفوظ من #{0}', [request.frontReusedFromRequestId!]),
+                        if (request.backReusedFromRequestId != null)
+                          trf('الوجه الخلفي محفوظ من #{0}', [request.backReusedFromRequestId!]),
+                        if (request.frontReusedFromRequestId == null && request.backReusedFromRequestId == null)
+                          tr('الوجهان جديدان'),
+                      ].join('\n'),
+                    ),
                   _DetailRow(label: tr('الباقة الحالية'), value: freelancer?.planTitle ?? tr('لا توجد باقة')),
                   _DetailRow(label: tr('تاريخ الإرسال'), value: formatSuperAdminDate(request.submittedAt)),
                   if (request.resubmissionCount > 0)
@@ -185,7 +223,7 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
                       isLoading: _printing,
                       onPressed: _printing ? null : _print,
                     ),
-                  if (hasFront && hasBack && request.status == 'approved') ...[
+                  if (hasFront && hasBack && request.isExportable) ...[
                     const SizedBox(height: 10),
                     DownloadIdentityImageButton(requestId: widget.requestId),
                   ],
@@ -206,6 +244,42 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
                   outlined: true,
                   isLoading: busy,
                   onPressed: busyId != null ? null : _reject,
+                ),
+              ],
+              if (open != null) ...[
+                const SizedBox(height: 12),
+                IdentityOpenRecapturePanel(recapture: open),
+              ],
+              if (request.canRequestRecapture) ...[
+                const SizedBox(height: 16),
+                OhButton(
+                  key: Key('sa-recapture-kyc-${widget.requestId}'),
+                  label: tr('طلب إعادة تصوير الهوية'),
+                  outlined: true,
+                  isLoading: busy,
+                  onPressed: busyId != null ? null : _requestRecapture,
+                ),
+              ],
+              if (detail.recaptures.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _WorkspaceCard(
+                  title: tr('سجل طلبات إعادة التصوير'),
+                  children: [
+                    for (final r in detail.recaptures)
+                      ListTile(
+                        key: Key('sa-kyc-recapture-${r.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(
+                          '${identityRecaptureSideLabel(r.sides)} · ${identityRecaptureReasonLabel(r.reasonCode)}',
+                        ),
+                        subtitle: Text([
+                          '${formatSuperAdminDate(r.createdAt)} · ${r.requestedByName ?? '—'}',
+                          r.isOpen ? tr('مفتوح') : tr('مكتمل'),
+                          if (r.notes != null) r.notes!,
+                        ].join('\n')),
+                      ),
+                  ],
                 ),
               ],
               if (detail.nextPendingId != null) ...[
@@ -229,7 +303,7 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
                       key: Key('sa-kyc-history-${h.id}'),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
-                      title: Text('#${h.id} · ${kycStatusLabelAr(h.status)}'),
+                      title: Text('#${h.id} · ${kycStatusLabelAr(h.effectiveStatus)}'),
                       subtitle: Text([
                         formatSuperAdminDate(h.submittedAt),
                         if (h.reviewerName != null) '${tr('راجعه')}: ${h.reviewerName}',

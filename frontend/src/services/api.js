@@ -1198,6 +1198,15 @@ export const recordSuperAdminFreelancerActivationPrintRequest = async (id, paylo
   return data;
 };
 
+/** Identity recapture (reverification) — admin + super_admin; explicit confirmation required. */
+export const requestIdentityRecaptureRequest = async (id, payload = {}) => {
+  const { data } = await api.post(
+    `/super-admin/freelancer-activation-requests/${encodeURIComponent(id)}/recapture`,
+    { ...payload, channel: "web" },
+  );
+  return data;
+};
+
 /* Approved identities archive export (ZIP of combined A4 JPGs). */
 export const getApprovedIdentityExportSummaryRequest = async () => {
   const { data } = await api.get("/super-admin/freelancer-activation-requests/approved-export/summary");

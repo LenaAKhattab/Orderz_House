@@ -45,6 +45,11 @@ router.post(
   controller.rejectActivationRequest,
 );
 router.post(
+  "/freelancer-activation-requests/:id/recapture",
+  ...guard,
+  controller.requestIdentityRecapture,
+);
+router.post(
   "/freelancer-activation-requests/:id/print-audit",
   ...guard,
   controller.recordIdentityPrint,

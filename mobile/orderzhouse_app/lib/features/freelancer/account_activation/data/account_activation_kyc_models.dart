@@ -60,8 +60,17 @@ class AccountActivationIdentity {
     this.canSubmit = false,
     this.canResubmit = false,
     this.hasPlatformDocuments = false,
+    this.recaptureRequired = false,
+    this.recaptureSides,
+    this.recaptureReasonCode,
   });
 
+  /// Admin-requested identity recapture (reverification). Legacy [status] stays 'rejected'.
+  final bool recaptureRequired;
+
+  /// 'front' | 'back' | 'both' when [recaptureRequired].
+  final String? recaptureSides;
+  final String? recaptureReasonCode;
   final String status;
   final bool verified;
   final String? source;
@@ -83,6 +92,10 @@ class AccountActivationIdentity {
       canResubmit: json['canResubmit'] == true || json['can_resubmit'] == true,
       hasPlatformDocuments:
           json['hasPlatformDocuments'] == true || json['has_platform_documents'] == true,
+      recaptureRequired: json['recaptureRequired'] == true,
+      recaptureSides: json['recapture'] is Map ? (json['recapture'] as Map)['sides']?.toString() : null,
+      recaptureReasonCode:
+          json['recapture'] is Map ? (json['recapture'] as Map)['reasonCode']?.toString() : null,
     );
   }
 }
@@ -129,6 +142,14 @@ class AccountActivationKycStatus {
   bool get isRejected =>
       identity.isRejected ||
       request?.isRejected == true;
+
+  bool get isRecapture => identity.recaptureRequired && !isIdentityVerified && !isPending;
+  String get recaptureSides => identity.recaptureSides ?? 'both';
+
+  /// Sides the freelancer must (re)capture. During a recapture only the requested side(s); the
+  /// server keeps the other side itself and never trusts the client about it.
+  bool get needsFront => !isRecapture || recaptureSides == 'front' || recaptureSides == 'both';
+  bool get needsBack => !isRecapture || recaptureSides == 'back' || recaptureSides == 'both';
 
   bool get showSubmitForm =>
       (identity.canSubmit || identity.canResubmit || canSubmit || canResubmit) &&
@@ -237,8 +258,10 @@ String? validateAccountActivationSubmit({
   required bool hasFront,
   required bool hasBack,
   required bool termsAccepted,
+  bool requireFront = true,
+  bool requireBack = true,
 }) {
-  if (!hasFront || !hasBack) return accountActivationKycFilesRequiredAr;
+  if ((requireFront && !hasFront) || (requireBack && !hasBack)) return accountActivationKycFilesRequiredAr;
   if (!termsAccepted) return accountActivationKycTermsRequiredAr;
   return null;
 }

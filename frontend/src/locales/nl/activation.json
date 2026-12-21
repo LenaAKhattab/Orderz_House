@@ -114,7 +114,9 @@
       "approved": "Goedgekeurd",
       "rejected": "Afgewezen",
       "draft": "Concept",
-      "cancelled": "Geannuleerd"
+      "cancelled": "Geannuleerd",
+      "recapture_required": "Wacht op nieuwe opname",
+      "invalidated": "Eerdere goedkeuring vervangen (opnieuw vastgelegd)"
     },
     "center": {
       "tabsAria": "Secties identiteitsaanvragen",
@@ -122,7 +124,8 @@
         "pending_review": "Wacht op beoordeling",
         "approved": "Goedgekeurde identiteiten",
         "rejected": "Afgewezen identiteiten",
-        "all": "Alle aanvragen"
+        "all": "Alle aanvragen",
+        "recapture_required": "Wacht op nieuwe opname"
       },
       "searchPlaceholder": "Zoek op naam, lidmaatschaps-ID of aanvraagnr.",
       "sortLabel": "Sortering",
@@ -220,6 +223,59 @@
         "downloadOne": "Identiteit als JPG downloaden",
         "downloadingOne": "Voorbereiden…",
         "downloadOneError": "Identiteitsafbeelding kon niet worden gedownload."
+      },
+      "emptyRecapture": "Geen identiteiten wachten op een nieuwe opname.",
+      "recapture": {
+        "action": "Nieuwe ID-opname aanvragen",
+        "title": "Nieuwe ID-opname aanvragen",
+        "subtitle": "Verificatieverzoek #{{id}}",
+        "sidesLabel": "Opnieuw vast te leggen zijde",
+        "reasonLabel": "Reden (verplicht)",
+        "reasonPlaceholder": "Kies een reden",
+        "notesOptional": "Interne notities (optioneel)",
+        "notesRequired": "Notities (verplicht bij “Andere reden”)",
+        "consequencesTitle": "Bij bevestiging:",
+        "consequence1": "De huidige goedkeuring vervalt (het historische record blijft bewaard).",
+        "consequence2": "De identiteit verdwijnt uit het archief, de JPG- en ZIP-export. Reeds gedownloade ZIP-bestanden kunnen niet worden ingetrokken.",
+        "consequence3": "Een bestaande handmatige verificatie wordt ingetrokken.",
+        "consequence4": "De freelancer krijgt een melding; uw notities worden niet getoond.",
+        "consequence5": "Abonnement, lidmaatschapsdata, saldo en opdrachten blijven ongewijzigd.",
+        "ack": "Ik begrijp dat dit de huidige verificatie ongeldig maakt.",
+        "submit": "Aanvraag bevestigen",
+        "submitting": "Verzenden…",
+        "done": "Aanvraag naar de freelancer verzonden.",
+        "errAlreadyOpen": "Er staat al een aanvraag open voor deze freelancer.",
+        "errGeneric": "Aanvraag kon niet worden verzonden.",
+        "openTitle": "Open aanvraag voor nieuwe opname",
+        "requestedByOn": "Door {{name}} op {{date}}",
+        "manualRevoked": "De handmatige verificatie is met deze aanvraag ingetrokken.",
+        "awaitingFreelancer": "Wachten op nieuwe foto's van de freelancer.",
+        "awaitingReview": "Nieuwe foto's ingediend — verzoek #{{id}} wacht op beoordeling.",
+        "historyTitle": "Geschiedenis nieuwe opnames",
+        "revisionLabel": "Nieuwe opname",
+        "revisionOf": "Nieuwe revisie voor aanvraag R{{id}}",
+        "frontReused": "Voorkant behouden uit verzoek #{{id}}",
+        "backReused": "Achterkant behouden uit verzoek #{{id}}",
+        "revisionChip": "Nieuwe opname",
+        "status": {
+          "open": "Openstaand",
+          "completed": "Voltooid",
+          "cancelled": "Geannuleerd"
+        },
+        "sides": {
+          "front": "Alleen voorkant",
+          "back": "Alleen achterkant",
+          "both": "Beide zijden"
+        },
+        "reasons": {
+          "blurry": "Afbeelding is onscherp",
+          "cropped": "Afbeelding is bijgesneden of onvolledig",
+          "glare": "Schittering of slechte verlichting",
+          "incorrect_document": "Onjuist document",
+          "approved_by_mistake": "Per ongeluk goedgekeurd",
+          "expired": "Document verlopen",
+          "other": "Andere reden"
+        }
       }
     }
   },

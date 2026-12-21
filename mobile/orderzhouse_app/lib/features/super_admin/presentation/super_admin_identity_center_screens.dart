@@ -27,6 +27,8 @@ String identityCenterSectionLabel(String section) {
       return tr('الهويات المقبولة');
     case 'rejected':
       return tr('الهويات المرفوضة');
+    case 'recapture_required':
+      return tr('بانتظار إعادة التصوير');
     case 'all':
       return tr('كل الطلبات');
     default:
@@ -41,6 +43,8 @@ String _emptyLabel(String section, bool filtered) {
       return tr('لا توجد هويات مقبولة بعد.');
     case 'rejected':
       return tr('لا توجد هويات مرفوضة.');
+    case 'recapture_required':
+      return tr('لا توجد هويات بانتظار إعادة التصوير.');
     case 'all':
       return tr('لا توجد طلبات توثيق بعد.');
     default:
@@ -64,6 +68,7 @@ SuperAdminChipTone _toneFor(String? status) {
     case 'approved':
       return SuperAdminChipTone.success;
     case 'rejected':
+    case 'invalidated':
       return SuperAdminChipTone.neutral;
     default:
       return SuperAdminChipTone.warning;
@@ -264,6 +269,8 @@ class _SectionCounters extends StatelessWidget {
         return AppColors.success;
       case 'rejected':
         return AppColors.error;
+      case 'recapture_required':
+        return const Color(0xFF7C3AED);
       case 'all':
         return AppColors.primary;
       default:
@@ -351,10 +358,13 @@ class IdentityRequestCard extends StatelessWidget {
       key: Key('sa-kyc-queue-${item.id}'),
       title: item.freelancerName ?? item.freelancerEmail ?? tr('مستقل'),
       subtitle: lines.join('\n'),
-      chip: SuperAdminStatusChip(label: kycStatusLabelAr(item.status), tone: _toneFor(item.status)),
+      chip: SuperAdminStatusChip(
+        label: kycStatusLabelAr(item.effectiveStatus),
+        tone: _toneFor(item.effectiveStatus),
+      ),
       onTap: () => context.push(AppRoutes.superAdminActivationKycPath(item.id)),
     );
-    if ((item.status ?? '').trim().toLowerCase() != 'approved') return card;
+    if (!item.isExportable) return card;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

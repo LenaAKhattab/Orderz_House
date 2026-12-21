@@ -114,7 +114,9 @@
       "approved": "Aprobată",
       "rejected": "Respinsă",
       "draft": "Ciornă",
-      "cancelled": "Anulată"
+      "cancelled": "Anulată",
+      "recapture_required": "În așteptarea refotografierii",
+      "invalidated": "Aprobare anterioară înlocuită (refotografiată)"
     },
     "center": {
       "tabsAria": "Secțiuni cereri de identitate",
@@ -122,7 +124,8 @@
         "pending_review": "În așteptarea verificării",
         "approved": "Identități aprobate",
         "rejected": "Identități respinse",
-        "all": "Toate cererile"
+        "all": "Toate cererile",
+        "recapture_required": "În așteptarea refotografierii"
       },
       "searchPlaceholder": "Caută după nume, ID de membru sau nr. cerere",
       "sortLabel": "Sortare",
@@ -220,6 +223,59 @@
         "downloadOne": "Descarcă identitatea JPG",
         "downloadingOne": "Se pregătește…",
         "downloadOneError": "Imaginea identității nu a putut fi descărcată."
+      },
+      "emptyRecapture": "Nicio identitate nu așteaptă refotografierea.",
+      "recapture": {
+        "action": "Solicită refotografierea actului",
+        "title": "Solicită refotografierea actului",
+        "subtitle": "Cererea de verificare #{{id}}",
+        "sidesLabel": "Fața de refotografiat",
+        "reasonLabel": "Motiv (obligatoriu)",
+        "reasonPlaceholder": "Alege un motiv",
+        "notesOptional": "Note interne (opțional)",
+        "notesRequired": "Note (obligatorii pentru „Alt motiv”)",
+        "consequencesTitle": "La confirmare:",
+        "consequence1": "Aprobarea curentă este invalidată (înregistrarea istorică se păstrează).",
+        "consequence2": "Identitatea iese din arhivă, din exportul JPG și ZIP. Fișierele ZIP descărcate deja nu pot fi revocate.",
+        "consequence3": "Orice verificare manuală existentă este revocată.",
+        "consequence4": "Freelancerul este notificat; notele tale nu sunt afișate.",
+        "consequence5": "Abonamentul, datele de membru, soldul și comenzile nu sunt afectate.",
+        "ack": "Înțeleg că aceasta invalidează verificarea curentă.",
+        "submit": "Confirmă solicitarea",
+        "submitting": "Se trimite…",
+        "done": "Solicitarea a fost trimisă freelancerului.",
+        "errAlreadyOpen": "Există deja o solicitare deschisă pentru acest freelancer.",
+        "errGeneric": "Solicitarea nu a putut fi trimisă.",
+        "openTitle": "Solicitare de refotografiere deschisă",
+        "requestedByOn": "De {{name}} la {{date}}",
+        "manualRevoked": "Verificarea manuală a fost revocată prin această solicitare.",
+        "awaitingFreelancer": "Se așteaptă fotografii noi de la freelancer.",
+        "awaitingReview": "Fotografii noi trimise — cererea #{{id}} așteaptă verificarea.",
+        "historyTitle": "Istoric refotografieri",
+        "revisionLabel": "Refotografiere",
+        "revisionOf": "Revizie nouă pentru solicitarea R{{id}}",
+        "frontReused": "Fața păstrată din cererea #{{id}}",
+        "backReused": "Verso păstrat din cererea #{{id}}",
+        "revisionChip": "Refotografiere",
+        "status": {
+          "open": "Deschisă",
+          "completed": "Finalizată",
+          "cancelled": "Anulată"
+        },
+        "sides": {
+          "front": "Doar fața",
+          "back": "Doar verso",
+          "both": "Ambele fețe"
+        },
+        "reasons": {
+          "blurry": "Imaginea este neclară",
+          "cropped": "Imaginea este decupată sau incompletă",
+          "glare": "Reflexie sau iluminare slabă",
+          "incorrect_document": "Document incorect",
+          "approved_by_mistake": "Aprobat din greșeală",
+          "expired": "Document expirat",
+          "other": "Alt motiv"
+        }
       }
     }
   },

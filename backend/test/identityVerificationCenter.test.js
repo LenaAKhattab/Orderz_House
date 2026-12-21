@@ -35,7 +35,7 @@ describe("list — server-side filters, sorting, counters", () => {
     responder = (sql) => {
       const s = schemaOk(sql);
       if (s) return s;
-      if (/GROUP BY status/.test(sql)) {
+      if (/GROUP BY (status|1)/.test(sql)) {
         return { rows: [{ status: "pending_review", c: 4 }, { status: "approved", c: 9 }, { status: "rejected", c: 2 }] };
       }
       if (/COUNT\(\*\)::int AS c/.test(sql)) return { rows: [{ c: 1 }] };
@@ -63,7 +63,7 @@ describe("list — server-side filters, sorting, counters", () => {
     });
     const listCall = calls.find((c) => /LIMIT \$\d+ OFFSET \$\d+/.test(c.sql));
     assert.ok(listCall, "list query issued");
-    assert.match(listCall.sql, /r\.status = \$1/);
+    assert.match(listCall.sql, /r\.status = 'approved' AND r\.invalidated_at IS NULL/);
     assert.match(listCall.sql, /u\.account_id::text/);
     assert.match(listCall.sql, /OR r\.id = \$\d+/);
     assert.match(listCall.sql, /r\.reviewed_at >= /);
@@ -73,7 +73,7 @@ describe("list — server-side filters, sorting, counters", () => {
     assert.ok(listCall.params.includes(18), "numeric request id searched");
     assert.deepEqual(listCall.params.slice(-2), [10, 10], "limit + offset for page 2");
     assert.doesNotMatch(listCall.sql, /file_key\s*AS|id_number/i);
-    assert.deepEqual(out.counts, { pending_review: 4, approved: 9, rejected: 2, all: 15 });
+    assert.deepEqual(out.counts, { pending_review: 4, approved: 9, rejected: 2, recapture_required: 1, all: 15 });
     assert.equal(out.sort, "oldest");
     assert.equal(out.items[0].freelancerAccountId, "ABC123");
     assert.equal(out.items[0].reviewerName, "Rana Admin");
