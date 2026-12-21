@@ -190,6 +190,59 @@ class SuperAdminApi {
     );
   }
 
+  /// Approved identities archive: counts for the bulk export confirmation.
+  Future<ApprovedIdentityExportSummary> fetchApprovedIdentityExportSummary() async {
+    final response = await _dio.get<dynamic>(
+      '/super-admin/freelancer-activation-requests/approved-export/summary',
+    );
+    final data = (response.data is Map ? response.data['data'] : null) ?? const {};
+    return ApprovedIdentityExportSummary.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  /// Password re-authentication → single-use, 5-minute download ticket.
+  Future<String> createApprovedIdentityExportTicket(String password) async {
+    final response = await _dio.post<dynamic>(
+      '/super-admin/freelancer-activation-requests/approved-export/tickets',
+      data: {'password': password, 'channel': 'android'},
+    );
+    final data = response.data is Map ? response.data['data'] : null;
+    final token = data is Map ? data['token']?.toString() : null;
+    if (token == null || token.isEmpty) throw StateError('missing ticket');
+    return token;
+  }
+
+  /// Streams the ZIP into an app-private file (no identity bytes held in memory).
+  Future<void> downloadApprovedIdentityExport({
+    required String token,
+    required String savePath,
+    void Function(int received, int total)? onReceiveProgress,
+  }) async {
+    await _dio.download(
+      '/super-admin/freelancer-activation-requests/approved-export/download/${Uri.encodeComponent(token)}',
+      savePath,
+      onReceiveProgress: onReceiveProgress,
+      options: Options(receiveTimeout: const Duration(minutes: 15)),
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchApprovedIdentityExportProgress() async {
+    final response = await _dio.get<dynamic>(
+      '/super-admin/freelancer-activation-requests/approved-export/progress',
+    );
+    final data = response.data is Map ? response.data['data'] : null;
+    return data is Map ? Map<String, dynamic>.from(data) : const {};
+  }
+
+  /// Combined front/back A4 JPG of one approved request (authenticated, in memory).
+  Future<List<int>> fetchApprovedIdentityImageBytes(String requestId) async {
+    final response = await _dio.get<List<int>>(
+      '/super-admin/freelancer-activation-requests/$requestId/combined-image',
+      queryParameters: const {'channel': 'android'},
+      options: Options(responseType: ResponseType.bytes, receiveTimeout: const Duration(seconds: 90)),
+    );
+    return response.data ?? const [];
+  }
+
   Future<void> rejectKycActivationRequest({
     required String requestId,
     required String rejectionReason,
@@ -368,4 +421,22 @@ class SuperAdminEndpointUnavailable implements Exception {
 
   @override
   String toString() => message;
+}
+
+
+class ApprovedIdentityExportSummary {
+  const ApprovedIdentityExportSummary({required this.total, required this.exportable, required this.missingSides});
+
+  factory ApprovedIdentityExportSummary.fromJson(Map<String, dynamic> json) {
+    int n(Object? v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
+    return ApprovedIdentityExportSummary(
+      total: n(json['total']),
+      exportable: n(json['exportable']),
+      missingSides: n(json['missingSides']),
+    );
+  }
+
+  final int total;
+  final int exportable;
+  final int missingSides;
 }

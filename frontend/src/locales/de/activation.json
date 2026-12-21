@@ -197,7 +197,30 @@
       "decisionApproved": "Identität bestätigt und zu den bestätigten Identitäten verschoben.",
       "decisionRejected": "Identität abgelehnt und zu den abgelehnten Identitäten verschoben.",
       "alreadyReviewed": "Ein anderes Teammitglied hat diese Anfrage bereits geprüft.",
-      "reviewedByOn": "Geprüft von {{name}} am {{date}}"
+      "reviewedByOn": "Geprüft von {{name}} am {{date}}",
+      "export": {
+        "title": "Archiv genehmigter Identitäten",
+        "hint": "Ein JPG pro genehmigter Identität (beide Seiten auf einer A4-Seite) in einer ZIP-Datei.",
+        "button": "Alle genehmigten Identitäten herunterladen (ZIP)",
+        "confirmTitle": "Download genehmigter Identitäten bestätigen",
+        "counting": "Datensätze werden gezählt…",
+        "confirmBody": "{{total}} genehmigte Identitäten (alle Seiten) werden in eine ZIP-Datei exportiert.",
+        "missingWarning": "{{count}} Datensatz/Datensätze ohne eine Ausweisseite werden im Exportbericht als fehlgeschlagen aufgeführt.",
+        "security": "Zur Datensicherheit bitte Passwort eingeben. Der Download-Link gilt einmalig für 5 Minuten; der Export wird protokolliert.",
+        "passwordLabel": "Passwort",
+        "confirm": "Bestätigen und herunterladen",
+        "starting": "Wird gestartet…",
+        "wrongPassword": "Falsches Passwort.",
+        "inProgress": "Ein Export läuft bereits. Bitte warten.",
+        "startError": "Export konnte nicht gestartet werden. Bitte erneut versuchen.",
+        "summaryError": "Datensätze konnten nicht gezählt werden.",
+        "progress": "Vorbereitung: {{processed}} von {{total}}",
+        "doneComplete": "Export abgeschlossen: {{exported}} Bilder.",
+        "donePartial": "Export teilweise abgeschlossen: {{exported}} Bilder, {{failed}} fehlgeschlagen (siehe EXPORT_REPORT.txt):",
+        "downloadOne": "Ausweis als JPG herunterladen",
+        "downloadingOne": "Wird vorbereitet…",
+        "downloadOneError": "Ausweisbild konnte nicht geladen werden."
+      }
     }
   },
   "trial": {

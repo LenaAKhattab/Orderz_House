@@ -197,7 +197,30 @@
       "decisionApproved": "Identitate aprobată și mutată la identități aprobate.",
       "decisionRejected": "Identitate respinsă și mutată la identități respinse.",
       "alreadyReviewed": "Un alt membru al echipei a verificat deja această cerere.",
-      "reviewedByOn": "Verificat de {{name}} la {{date}}"
+      "reviewedByOn": "Verificat de {{name}} la {{date}}",
+      "export": {
+        "title": "Arhiva identităților aprobate",
+        "hint": "Un JPG per identitate aprobată (ambele fețe pe o pagină A4) într-un fișier ZIP.",
+        "button": "Descarcă toate identitățile aprobate (ZIP)",
+        "confirmTitle": "Confirmă descărcarea identităților aprobate",
+        "counting": "Se numără înregistrările…",
+        "confirmBody": "{{total}} identități aprobate (toate paginile) vor fi exportate într-un singur fișier ZIP.",
+        "missingWarning": "{{count}} înregistrare/înregistrări nu au una dintre fețe și vor fi listate ca eșuate în raportul de export.",
+        "security": "Pentru securitatea datelor, introdu parola. Linkul de descărcare funcționează o singură dată, 5 minute, iar exportul este jurnalizat.",
+        "passwordLabel": "Parolă",
+        "confirm": "Confirmă și descarcă",
+        "starting": "Se pornește…",
+        "wrongPassword": "Parolă incorectă.",
+        "inProgress": "Un export este deja în curs. Te rugăm să aștepți.",
+        "startError": "Exportul nu a putut porni. Încearcă din nou.",
+        "summaryError": "Înregistrările nu au putut fi numărate.",
+        "progress": "Se pregătește: {{processed}} din {{total}}",
+        "doneComplete": "Export finalizat: {{exported}} imagini.",
+        "donePartial": "Export parțial: {{exported}} imagini, {{failed}} eșuate (în EXPORT_REPORT.txt):",
+        "downloadOne": "Descarcă identitatea JPG",
+        "downloadingOne": "Se pregătește…",
+        "downloadOneError": "Imaginea identității nu a putut fi descărcată."
+      }
     }
   },
   "trial": {

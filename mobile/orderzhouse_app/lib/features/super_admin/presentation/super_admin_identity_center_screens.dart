@@ -17,6 +17,7 @@ import '../data/super_admin_identity_center.dart';
 import '../data/super_admin_kyc_models.dart';
 import '../data/super_admin_models.dart';
 import '../data/super_admin_pantry_models.dart';
+import 'super_admin_identity_export.dart';
 import 'super_admin_queue_screens.dart';
 import 'super_admin_ui.dart';
 
@@ -110,6 +111,10 @@ class _SuperAdminIdentityCenterScreenState extends ConsumerState<SuperAdminIdent
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionCounters(state: current, loaded: async.hasValue, onSelect: notifier.setSection),
+        if (current.section == 'approved') ...[
+          const SizedBox(height: 12),
+          const ApprovedIdentitiesExportCard(),
+        ],
         const SizedBox(height: 12),
         Row(
           children: [
@@ -342,12 +347,23 @@ class IdentityRequestCard extends StatelessWidget {
         '${tr('راجعه')}: ${item.reviewerName ?? '—'} · ${formatSuperAdminDate(item.reviewedAt)}',
       if (item.resubmissionCount > 0) trf('أُعيد الإرسال ×{0}', [item.resubmissionCount]),
     ];
-    return SuperAdminQueueCard(
+    final card = SuperAdminQueueCard(
       key: Key('sa-kyc-queue-${item.id}'),
       title: item.freelancerName ?? item.freelancerEmail ?? tr('مستقل'),
       subtitle: lines.join('\n'),
       chip: SuperAdminStatusChip(label: kycStatusLabelAr(item.status), tone: _toneFor(item.status)),
       onTap: () => context.push(AppRoutes.superAdminActivationKycPath(item.id)),
+    );
+    if ((item.status ?? '').trim().toLowerCase() != 'approved') return card;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card,
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: DownloadIdentityImageButton(requestId: item.id, compact: true),
+        ),
+      ],
     );
   }
 }
