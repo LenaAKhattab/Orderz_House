@@ -1181,9 +1181,19 @@ export const getSuperAdminFreelancerActivationRequestRequest = async (id) => {
   return data;
 };
 
-export const approveSuperAdminFreelancerActivationRequestRequest = async (id) => {
+export const approveSuperAdminFreelancerActivationRequestRequest = async (id, payload = {}) => {
   const { data } = await api.post(
     `/super-admin/freelancer-activation-requests/${encodeURIComponent(id)}/approve`,
+    payload,
+  );
+  return data;
+};
+
+/** Audit-only: records that staff opened the identity print dialog (no document content sent). */
+export const recordSuperAdminFreelancerActivationPrintRequest = async (id, payload = {}) => {
+  const { data } = await api.post(
+    `/super-admin/freelancer-activation-requests/${encodeURIComponent(id)}/print-audit`,
+    payload,
   );
   return data;
 };

@@ -54,6 +54,8 @@ class SuperAdminKycActivationItem {
     this.hasFrontImage = false,
     this.hasBackImage = false,
     this.resubmissionCount = 0,
+    this.freelancerAccountId,
+    this.reviewerName,
   });
 
   final String id;
@@ -67,6 +69,8 @@ class SuperAdminKycActivationItem {
   final bool hasFrontImage;
   final bool hasBackImage;
   final int resubmissionCount;
+  final String? freelancerAccountId;
+  final String? reviewerName;
 
   bool get isPendingReview => (status ?? '').trim().toLowerCase() == 'pending_review';
 
@@ -83,6 +87,38 @@ class SuperAdminKycActivationItem {
       hasFrontImage: json['hasFrontImage'] == true || json['has_front_image'] == true,
       hasBackImage: json['hasBackImage'] == true || json['has_back_image'] == true,
       resubmissionCount: readInt(json, 'resubmissionCount', 'resubmission_count') ?? 0,
+      freelancerAccountId: _nullIfEmpty(readString(json, 'freelancerAccountId', 'freelancer_account_id')),
+      reviewerName: _nullIfEmpty(readString(json, 'reviewerName', 'reviewer_name')),
+    );
+  }
+}
+
+/// Earlier submission of the same freelancer (metadata only, as retained by the server).
+class SuperAdminKycHistoryEntry {
+  const SuperAdminKycHistoryEntry({
+    required this.id,
+    this.status,
+    this.submittedAt,
+    this.reviewedAt,
+    this.rejectionReason,
+    this.reviewerName,
+  });
+
+  final String id;
+  final String? status;
+  final String? submittedAt;
+  final String? reviewedAt;
+  final String? rejectionReason;
+  final String? reviewerName;
+
+  factory SuperAdminKycHistoryEntry.fromJson(Map<String, dynamic> json) {
+    return SuperAdminKycHistoryEntry(
+      id: readString(json, 'id', 'id'),
+      status: _nullIfEmpty(readString(json, 'status', 'status')),
+      submittedAt: _nullIfEmpty(readString(json, 'submittedAt', 'submitted_at')),
+      reviewedAt: _nullIfEmpty(readString(json, 'reviewedAt', 'reviewed_at')),
+      rejectionReason: _nullIfEmpty(readString(json, 'rejectionReason', 'rejection_reason')),
+      reviewerName: _nullIfEmpty(readString(json, 'reviewerName', 'reviewer_name')),
     );
   }
 }
@@ -93,12 +129,19 @@ class SuperAdminKycActivationDetail {
     this.freelancer,
     this.hasFrontFile = false,
     this.hasBackFile = false,
+    this.history = const [],
+    this.nextPendingId,
   });
 
   final SuperAdminKycActivationRequest request;
   final SuperAdminKycFreelancerInfo? freelancer;
   final bool hasFrontFile;
   final bool hasBackFile;
+  final List<SuperAdminKycHistoryEntry> history;
+  final String? nextPendingId;
+
+  bool get hasBothSides =>
+      (hasFrontFile || request.hasFrontImage) && (hasBackFile || request.hasBackImage);
 
   factory SuperAdminKycActivationDetail.fromJson(Map<String, dynamic> json) {
     final requestRaw = json['request'];
@@ -116,6 +159,13 @@ class SuperAdminKycActivationDetail {
           : null,
       hasFrontFile: files?['front'] != null,
       hasBackFile: files?['back'] != null,
+      history: (json['history'] is List)
+          ? (json['history'] as List)
+              .whereType<Map>()
+              .map((e) => SuperAdminKycHistoryEntry.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+          : const [],
+      nextPendingId: _nullIfEmpty(readString(json, 'nextPendingId', 'next_pending_id')),
     );
   }
 }
@@ -134,6 +184,7 @@ class SuperAdminKycActivationRequest {
     this.hasFrontImage = false,
     this.hasBackImage = false,
     this.resubmissionCount = 0,
+    this.reviewerName,
   });
 
   final String id;
@@ -148,6 +199,7 @@ class SuperAdminKycActivationRequest {
   final bool hasFrontImage;
   final bool hasBackImage;
   final int resubmissionCount;
+  final String? reviewerName;
 
   bool get isPendingReview => (status ?? '').trim().toLowerCase() == 'pending_review';
 
@@ -165,6 +217,7 @@ class SuperAdminKycActivationRequest {
       hasFrontImage: json['hasFrontImage'] == true || json['has_front_image'] == true,
       hasBackImage: json['hasBackImage'] == true || json['has_back_image'] == true,
       resubmissionCount: readInt(json, 'resubmissionCount', 'resubmission_count') ?? 0,
+      reviewerName: _nullIfEmpty(readString(json, 'reviewerName', 'reviewer_name')),
     );
   }
 }
@@ -175,19 +228,29 @@ class SuperAdminKycFreelancerInfo {
     this.email,
     this.name,
     this.phone,
+    this.accountId,
+    this.isActive = true,
+    this.planTitle,
   });
 
   final String id;
   final String? email;
   final String? name;
   final String? phone;
+  final String? accountId;
+  final bool isActive;
+  final String? planTitle;
 
   factory SuperAdminKycFreelancerInfo.fromJson(Map<String, dynamic> json) {
+    final plan = json['plan'];
     return SuperAdminKycFreelancerInfo(
       id: readString(json, 'id', 'id'),
       email: _nullIfEmpty(readString(json, 'email', 'email')),
       name: _nullIfEmpty(readString(json, 'name', 'name')),
       phone: _nullIfEmpty(readString(json, 'phone', 'phone')),
+      accountId: _nullIfEmpty(readString(json, 'accountId', 'account_id')),
+      isActive: json['isActive'] != false && json['is_active'] != false,
+      planTitle: plan is Map ? _nullIfEmpty(plan['title']?.toString()) : null,
     );
   }
 }
@@ -207,11 +270,46 @@ class SuperAdminKycListResult {
     required this.schemaReady,
     required this.items,
     this.total = 0,
+    this.counts = const SuperAdminKycCounts(),
   });
 
   final bool schemaReady;
   final List<SuperAdminKycActivationItem> items;
   final int total;
+  final SuperAdminKycCounts counts;
+}
+
+/// Real per-status counters from the server (unfiltered inventory).
+class SuperAdminKycCounts {
+  const SuperAdminKycCounts({this.pending = 0, this.approved = 0, this.rejected = 0, this.all = 0});
+
+  final int pending;
+  final int approved;
+  final int rejected;
+  final int all;
+
+  int forSection(String section) {
+    switch (section) {
+      case 'approved':
+        return approved;
+      case 'rejected':
+        return rejected;
+      case 'all':
+        return all;
+      default:
+        return pending;
+    }
+  }
+
+  factory SuperAdminKycCounts.fromJson(Map<String, dynamic> json) {
+    int n(String k) => readInt(json, k, k) ?? 0;
+    return SuperAdminKycCounts(
+      pending: n('pending_review'),
+      approved: n('approved'),
+      rejected: n('rejected'),
+      all: n('all'),
+    );
+  }
 }
 
 /// Identity queue screen state — KYC only (does not wait for subscription API).
@@ -239,7 +337,15 @@ SuperAdminKycListResult parseKycActivationList(dynamic body) {
   final list = extractList(data, nestedKey: 'items');
   final items = list.map(SuperAdminKycActivationItem.fromJson).toList();
   final total = readInt(data, 'total', 'total') ?? items.length;
-  return SuperAdminKycListResult(schemaReady: schemaReady, items: items, total: total);
+  final countsRaw = data['counts'];
+  return SuperAdminKycListResult(
+    schemaReady: schemaReady,
+    items: items,
+    total: total,
+    counts: countsRaw is Map
+        ? SuperAdminKycCounts.fromJson(Map<String, dynamic>.from(countsRaw))
+        : const SuperAdminKycCounts(),
+  );
 }
 
 Map<String, dynamic>? _unwrapData(dynamic body) {

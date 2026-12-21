@@ -12,6 +12,7 @@ import 'super_admin_article_models.dart';
 import 'super_admin_kyc_models.dart';
 import 'super_admin_models.dart';
 import 'super_admin_feedback_models.dart';
+import 'super_admin_identity_center.dart';
 import 'super_admin_package_models.dart';
 import 'super_admin_pantry_actions.dart';
 import 'super_admin_pantry_models.dart';
@@ -381,7 +382,7 @@ class SuperAdminKycActivationDetailNotifier
     state = await AsyncValue.guard(_load);
   }
 
-  Future<bool> approve() async {
+  Future<bool> approve({String? adminNotes}) async {
     final detail = state.valueOrNull;
     if (detail == null || !canApproveKycActivationRequest(detail.request)) {
       throw SuperAdminEndpointUnavailable(superAdminActionFailedAr);
@@ -389,12 +390,13 @@ class SuperAdminKycActivationDetailNotifier
     if (!_inFlight.tryStart('kyc:$arg')) return false;
     ref.read(superAdminActivationBusyIdProvider.notifier).state = 'kyc:$arg';
     try {
-      await ref.read(superAdminApiProvider).approveKycActivationRequest(arg);
+      await ref.read(superAdminApiProvider).approveKycActivationRequest(arg, adminNotes: adminNotes);
       try {
         await refreshQuietly();
         await ref.read(superAdminIdentityQueueProvider.notifier).refreshQuietly();
         await ref.read(superAdminActivationQueueProvider.notifier).refreshQuietly();
         unawaited(ref.read(superAdminActionCenterProvider.notifier).refreshQuietly());
+        unawaited(ref.read(superAdminIdentityCenterProvider.notifier).refreshQuietly());
       } catch (_) {}
       return true;
     } finally {
@@ -426,6 +428,7 @@ class SuperAdminKycActivationDetailNotifier
         await ref.read(superAdminIdentityQueueProvider.notifier).refreshQuietly();
         await ref.read(superAdminActivationQueueProvider.notifier).refreshQuietly();
         unawaited(ref.read(superAdminActionCenterProvider.notifier).refreshQuietly());
+        unawaited(ref.read(superAdminIdentityCenterProvider.notifier).refreshQuietly());
       } catch (_) {}
       return true;
     } finally {

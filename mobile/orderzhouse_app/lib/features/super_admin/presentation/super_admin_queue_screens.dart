@@ -12,54 +12,16 @@ import '../data/super_admin_kyc_models.dart';
 import '../data/super_admin_models.dart';
 import '../data/super_admin_pantry_models.dart';
 import 'super_admin_action_dialogs.dart';
+import 'super_admin_identity_center_screens.dart';
 import 'super_admin_ui.dart';
 import '../../../core/i18n/i18n.dart';
 
-class SuperAdminIdentityQueueScreen extends ConsumerWidget {
+/// Identity Verification Center (pending / approved / rejected / all, search, sort, paging).
+class SuperAdminIdentityQueueScreen extends StatelessWidget {
   const SuperAdminIdentityQueueScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final async = ref.watch(superAdminIdentityQueueProvider);
-    return SuperAdminQueueScaffold(
-      title: superAdminIdentityQueueTitleAr,
-      onRefresh: () => ref.read(superAdminIdentityQueueProvider.notifier).refresh(),
-      body: async.when(
-        loading: () => ListView(
-          physics: AlwaysScrollableScrollPhysics(),
-          children: [SizedBox(height: 120), OhLikeLoading()],
-        ),
-        error: (error, _) => SuperAdminQueueErrorOrEmpty(
-          isError: true,
-          message: superAdminLoadErrorMessage(error),
-          onRetry: () => ref.read(superAdminIdentityQueueProvider.notifier).refresh(),
-        ),
-        data: (snapshot) {
-          if (snapshot.loadFailed && snapshot.pendingItems.isEmpty) {
-            return SuperAdminQueueErrorOrEmpty(
-              isError: true,
-              message: tr('تعذّر تحميل طلبات التوثيق. حاول مرة أخرى.'),
-              onRetry: () => ref.read(superAdminIdentityQueueProvider.notifier).refresh(),
-            );
-          }
-          final kycItems = snapshot.pendingItems;
-          if (kycItems.isEmpty) {
-            return SuperAdminQueueErrorOrEmpty(
-              isError: false,
-              message: superAdminActivationEmptyAr,
-            );
-          }
-          return ListView.separated(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            itemCount: kycItems.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) => _KycQueueCard(item: kycItems[index]),
-          );
-        },
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SuperAdminIdentityCenterScreen();
 }
 
 class SuperAdminSubscriptionActivationQueueScreen extends ConsumerWidget {

@@ -110,9 +110,12 @@ describe("Web-Admin-List-Timeout-05 — page/hook contracts", () => {
 
   it("identity search depends on debouncedSearch not raw input for load", () => {
     const src = read("pages/dashboard/SuperAdminFreelancerActivationRequestsPage.jsx");
-    assert.match(src, /search: debouncedSearch/);
-    assert.match(src, /\[runListLoad, statusFilter, debouncedSearch\]/);
-    assert.doesNotMatch(src, /\[runListLoad, statusFilter, searchInput\]/);
+    // Identity Verification Center: the raw input is debounced into the URL `q` filter, and the
+    // load callback depends only on the URL query (filters survive returning from a request).
+    assert.match(src, /ADMIN_LIST_SEARCH_DEBOUNCE_MS/);
+    assert.match(src, /search: f\.q \|\| undefined/);
+    assert.match(src, /\}, \[runListLoad, queryKey\]\);/);
+    assert.doesNotMatch(src, /\[runListLoad, [^\]]*searchInput/);
   });
 
   it("articles/feedback pick up shared rateLimited / debounce", () => {

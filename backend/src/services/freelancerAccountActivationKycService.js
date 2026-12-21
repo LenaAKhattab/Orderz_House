@@ -501,16 +501,40 @@ async function submitFreelancerAccountActivationRequest({
   }
 }
 
+const KYC_STATUSES = ["pending_review", "approved", "rejected"];
+
+function parseDateParam(value) {
+  if (!value) return null;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/**
+ * Identity Verification Center — server-side filtered, paginated queue for admin + super_admin.
+ * Never loads documents; only metadata. Counters are real COUNT(*) per status (unfiltered by status,
+ * so the section tabs always show the true inventory).
+ */
 async function listActivationRequestsForAdmin({
   status = null,
   search = null,
   dateFrom = null,
   dateTo = null,
+  reviewedFrom = null,
+  reviewedTo = null,
+  reviewerId = null,
+  sort = "newest",
   page = 1,
   limit = 20,
 } = {}) {
   if (!(await schemaReady())) {
-    return { schemaReady: false, items: [], total: 0, page: 1, limit: 20 };
+    return {
+      schemaReady: false,
+      items: [],
+      total: 0,
+      page: 1,
+      limit: 20,
+      counts: { pending_review: 0, approved: 0, rejected: 0, all: 0 },
+    };
   }
   const lim = Math.min(Math.max(Number(limit) || 20, 1), 100);
   const pg = Math.max(Number(page) || 1, 1);
@@ -518,26 +542,52 @@ async function listActivationRequestsForAdmin({
   const where = [];
   const params = [];
 
-  if (status) {
-    params.push(String(status));
+  const st = status && KYC_STATUSES.includes(String(status)) ? String(status) : null;
+  if (st) {
+    params.push(st);
     where.push(`r.status = $${params.length}`);
   }
-  if (dateFrom) {
-    params.push(new Date(dateFrom));
+  const from = parseDateParam(dateFrom);
+  if (from) {
+    params.push(from);
     where.push(`r.submitted_at >= $${params.length}::timestamptz`);
   }
-  if (dateTo) {
-    params.push(new Date(dateTo));
+  const to = parseDateParam(dateTo);
+  if (to) {
+    params.push(to);
     where.push(`r.submitted_at <= $${params.length}::timestamptz`);
   }
-  if (search && String(search).trim()) {
-    params.push(`%${String(search).trim()}%`);
+  const rFrom = parseDateParam(reviewedFrom);
+  if (rFrom) {
+    params.push(rFrom);
+    where.push(`r.reviewed_at >= $${params.length}::timestamptz`);
+  }
+  const rTo = parseDateParam(reviewedTo);
+  if (rTo) {
+    params.push(rTo);
+    where.push(`r.reviewed_at <= $${params.length}::timestamptz`);
+  }
+  const reviewer = Number(reviewerId);
+  if (Number.isInteger(reviewer) && reviewer > 0) {
+    params.push(reviewer);
+    where.push(`r.reviewed_by_user_id = $${params.length}`);
+  }
+  const q = search != null ? String(search).trim().slice(0, 120) : "";
+  if (q) {
+    params.push(`%${q}%`);
+    const like = params.length;
+    const idClause = /^#?\d{1,12}$/.test(q) ? (() => {
+      params.push(Number(q.replace(/^#/, "")));
+      return ` OR r.id = $${params.length}`;
+    })() : "";
     where.push(
-      `(u.email ILIKE $${params.length}
-        OR CONCAT_WS(' ', u.first_name, u.father_name, u.family_name) ILIKE $${params.length})`,
+      `(u.email ILIKE $${like}
+        OR CONCAT_WS(' ', u.first_name, u.father_name, u.family_name) ILIKE $${like}
+        OR COALESCE(u.account_id::text, '') ILIKE $${like}${idClause})`,
     );
   }
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  const order = String(sort) === "oldest" ? "ASC" : "DESC";
 
   const countRes = await pool.query(
     `SELECT COUNT(*)::int AS c
@@ -546,18 +596,40 @@ async function listActivationRequestsForAdmin({
       ${whereSql}`,
     params,
   );
+  const statusCounts = await pool.query(
+    `SELECT status, COUNT(*)::int AS c
+       FROM freelancer_account_activation_requests
+      GROUP BY status`,
+  );
+  const counts = { pending_review: 0, approved: 0, rejected: 0, all: 0 };
+  for (const row of statusCounts.rows) {
+    if (row.status in counts) counts[row.status] = Number(row.c || 0);
+    counts.all += Number(row.c || 0);
+  }
+  // Staff who have reviewed at least one request (reviewer filter options; names only).
+  const reviewerRes = await pool.query(
+    `SELECT DISTINCT r.reviewed_by_user_id AS id,
+            NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS name
+       FROM freelancer_account_activation_requests r
+       JOIN users rv ON rv.id = r.reviewed_by_user_id
+      WHERE r.reviewed_by_user_id IS NOT NULL
+      ORDER BY name NULLS LAST
+      LIMIT 50`,
+  );
+  const reviewers = reviewerRes.rows.map((x) => ({ id: String(x.id), name: x.name || `#${x.id}` }));
+
   params.push(lim, offset);
   const { rows } = await pool.query(
     `SELECT r.*,
             u.email AS freelancer_email,
-            NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.father_name, u.family_name)), '') AS freelancer_name
+            u.account_id AS freelancer_account_id,
+            NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.father_name, u.family_name)), '') AS freelancer_name,
+            NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS reviewer_name
        FROM freelancer_account_activation_requests r
        JOIN users u ON u.id = r.freelancer_user_id
+       LEFT JOIN users rv ON rv.id = r.reviewed_by_user_id
       ${whereSql}
-      ORDER BY
-        CASE r.status WHEN 'pending_review' THEN 0 WHEN 'rejected' THEN 1 ELSE 2 END,
-        r.submitted_at DESC,
-        r.id DESC
+      ORDER BY r.submitted_at ${order}, r.id ${order}
       LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
@@ -568,10 +640,15 @@ async function listActivationRequestsForAdmin({
       ...mapRequestRow(row, { forAdmin: true }),
       freelancerEmail: row.freelancer_email || null,
       freelancerName: row.freelancer_name || null,
+      freelancerAccountId: row.freelancer_account_id != null ? String(row.freelancer_account_id) : null,
+      reviewerName: row.reviewer_name || null,
     })),
     total: Number(countRes.rows[0]?.c || 0),
     page: pg,
     limit: lim,
+    sort: order === "ASC" ? "oldest" : "newest",
+    counts,
+    reviewers,
   };
 }
 
@@ -605,10 +682,14 @@ async function getActivationRequestForAdmin(requestId) {
   const { rows } = await pool.query(
     `SELECT r.*,
             u.email AS freelancer_email,
+            u.account_id AS freelancer_account_id,
+            u.is_active AS freelancer_is_active,
             NULLIF(TRIM(CONCAT_WS(' ', u.first_name, u.father_name, u.family_name)), '') AS freelancer_name,
-            u.phone AS freelancer_phone
+            u.phone AS freelancer_phone,
+            NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS reviewer_name
        FROM freelancer_account_activation_requests r
        JOIN users u ON u.id = r.freelancer_user_id
+       LEFT JOIN users rv ON rv.id = r.reviewed_by_user_id
       WHERE r.id = $1`,
     [id],
   );
@@ -619,19 +700,117 @@ async function getActivationRequestForAdmin(requestId) {
       publicCode: ACCOUNT_ACTIVATION_KYC_ERROR_CODES.REQUEST_NOT_FOUND,
     });
   }
+
+  // Current plan (read-only context; identity approval never starts the membership countdown).
+  let plan = null;
+  try {
+    const { rows: subRows } = await pool.query(
+      `SELECT fs.activation_status, fs.status, p.name AS plan_name, p.title AS plan_title
+         FROM freelancer_subscriptions fs
+         LEFT JOIN plans p ON p.id = fs.plan_id
+        WHERE fs.freelancer_user_id = $1 AND fs.is_current = TRUE
+        ORDER BY fs.id DESC LIMIT 1`,
+      [row.freelancer_user_id],
+    );
+    if (subRows[0]) {
+      plan = {
+        title: subRows[0].plan_title || subRows[0].plan_name || null,
+        status: subRows[0].status || null,
+        activationStatus: subRows[0].activation_status || null,
+      };
+    }
+  } catch (err) {
+    if (!isMissingSchema(err)) throw err;
+  }
+
+  // Earlier submissions of the same freelancer (metadata only, as retained).
+  const { rows: history } = await pool.query(
+    `SELECT r.id, r.status, r.submitted_at, r.reviewed_at, r.rejection_reason,
+            NULLIF(TRIM(CONCAT_WS(' ', rv.first_name, rv.family_name)), '') AS reviewer_name
+       FROM freelancer_account_activation_requests r
+       LEFT JOIN users rv ON rv.id = r.reviewed_by_user_id
+      WHERE r.freelancer_user_id = $1 AND r.id <> $2
+      ORDER BY r.submitted_at DESC, r.id DESC
+      LIMIT 10`,
+    [row.freelancer_user_id, id],
+  );
+
+  // Oldest other pending request → "Next pending" action.
+  const { rows: next } = await pool.query(
+    `SELECT id FROM freelancer_account_activation_requests
+      WHERE status = 'pending_review' AND id <> $1
+      ORDER BY submitted_at ASC, id ASC
+      LIMIT 1`,
+    [id],
+  );
+
   return {
-    request: mapRequestRow(row, { forAdmin: true }),
+    request: {
+      ...mapRequestRow(row, { forAdmin: true }),
+      reviewerName: row.reviewer_name || null,
+    },
     freelancer: {
       id: String(row.freelancer_user_id),
       email: row.freelancer_email || null,
       name: row.freelancer_name || null,
       phone: row.freelancer_phone || null,
+      accountId: row.freelancer_account_id != null ? String(row.freelancer_account_id) : null,
+      isActive: row.freelancer_is_active !== false,
+      plan,
     },
+    history: history.map((h) => ({
+      id: String(h.id),
+      status: h.status,
+      submittedAt: h.submitted_at,
+      reviewedAt: h.reviewed_at || null,
+      rejectionReason: h.rejection_reason || null,
+      reviewerName: h.reviewer_name || null,
+    })),
+    nextPendingId: next[0] ? String(next[0].id) : null,
     files: {
       front: `/api/super-admin/freelancer-activation-requests/${id}/files/front`,
       back: `/api/super-admin/freelancer-activation-requests/${id}/files/back`,
     },
   };
+}
+
+/**
+ * Audit-only record that an authorized staff member opened the print dialog for a request's
+ * identity documents. Stores no document content; does not claim a physical print happened.
+ */
+async function recordIdentityPrintInitiated({ requestId, actorUserId, channel = "web" } = {}) {
+  const id = Number(requestId);
+  const { rows } = await pool.query(
+    `SELECT id, freelancer_user_id, status, id_front_file_key, id_back_file_key
+       FROM freelancer_account_activation_requests WHERE id = $1`,
+    [id],
+  );
+  const row = rows[0];
+  if (!row) {
+    throw createAppError("Activation request not found.", 404, {
+      exposeToClient: true,
+      publicCode: ACCOUNT_ACTIVATION_KYC_ERROR_CODES.REQUEST_NOT_FOUND,
+    });
+  }
+  if (!row.id_front_file_key || !row.id_back_file_key) {
+    throw createAppError("Both identity sides are required to print.", 409, {
+      exposeToClient: true,
+      publicCode: "KYC_PRINT_SIDES_MISSING",
+    });
+  }
+  const usersControl = require("./superAdminUsersControlService");
+  const audit = await usersControl.writeAudit({
+    actorAdminId: actorUserId,
+    targetUserId: row.freelancer_user_id,
+    action: "kyc_identity_print_initiated",
+    reason: "identity print dialog opened",
+    metadata: {
+      kycRequestId: String(row.id),
+      requestStatus: row.status,
+      channel: channel === "android" ? "android" : "web",
+    },
+  });
+  return { recorded: true, auditId: audit.id, at: audit.createdAt };
 }
 
 async function loadRequestForUpdate(client, requestId) {
@@ -642,7 +821,7 @@ async function loadRequestForUpdate(client, requestId) {
   return rows[0] || null;
 }
 
-async function approveActivationRequest({ requestId, actorUserId } = {}) {
+async function approveActivationRequest({ requestId, actorUserId, adminNotes = null } = {}) {
   const actor = Number(actorUserId);
   const client = await pool.connect();
   try {
@@ -671,10 +850,11 @@ async function approveActivationRequest({ requestId, actorUserId } = {}) {
               reviewed_by_user_id = $2,
               reviewed_at = NOW(),
               rejection_reason = NULL,
+              admin_notes = COALESCE($3, admin_notes),
               updated_at = NOW()
         WHERE id = $1
         RETURNING *`,
-      [row.id, actor],
+      [row.id, actor, adminNotes ? String(adminNotes).trim().slice(0, 2000) || null : null],
     );
 
     const subscriptionsService = require("./subscriptionsService");
@@ -908,6 +1088,7 @@ module.exports = {
   listActivationRequestsForAdmin,
   countPendingReviewRequestsForAdmin,
   getActivationRequestForAdmin,
+  recordIdentityPrintInitiated,
   approveActivationRequest,
   rejectActivationRequest,
   prepareAdminKycFileDownload,

@@ -150,11 +150,16 @@ class SuperAdminApi {
     String? status = 'pending_review',
     int page = 1,
     int limit = 20,
+    String? search,
+    String? sort,
   }) async {
+    final q = search?.trim();
     final response = await _dio.get<dynamic>(
       '/super-admin/freelancer-activation-requests',
       queryParameters: {
         if (status != null && status.isNotEmpty) 'status': status,
+        if (q != null && q.isNotEmpty) 'search': q,
+        if (sort != null && sort.isNotEmpty) 'sort': sort,
         'page': page,
         'limit': limit,
       },
@@ -169,9 +174,19 @@ class SuperAdminApi {
     return response.data;
   }
 
-  Future<void> approveKycActivationRequest(String requestId) async {
+  Future<void> approveKycActivationRequest(String requestId, {String? adminNotes}) async {
+    final note = adminNotes?.trim();
     await _dio.post<dynamic>(
       '/super-admin/freelancer-activation-requests/$requestId/approve',
+      data: {if (note != null && note.isNotEmpty) 'adminNotes': note},
+    );
+  }
+
+  /// Audit-only: records that staff opened the native print dialog. No document content is sent.
+  Future<void> recordKycPrintInitiated(String requestId) async {
+    await _dio.post<dynamic>(
+      '/super-admin/freelancer-activation-requests/$requestId/print-audit',
+      data: const {'channel': 'android'},
     );
   }
 
