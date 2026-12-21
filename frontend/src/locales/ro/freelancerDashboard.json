@@ -1243,7 +1243,37 @@
       "goDashboard": "Mergeți la panoul de control",
       "goArticles": "Articole din piață",
       "policyTitle": "Condiții pentru primirea și livrarea comenzilor și licitațiilor",
-      "policyReadTerms": "Citiți termenii de utilizare compleți"
+      "policyReadTerms": "Citiți termenii de utilizare compleți",
+      "captureWithCamera": "Fotografiază cu camera",
+      "uploadInstead": "sau încarcă o fotografie de pe dispozitiv",
+      "cameraPrivacy": "Fotografia este procesată doar pe dispozitivul tău și este trimisă doar când apeși Trimite.",
+      "combinedPreview": "Previzualizează ambele fețe (A4)",
+      "combinedPreviewHint": "Previzualizare temporară doar pe dispozitivul tău — nu se salvează.",
+      "previewBuilding": "Se creează previzualizarea…",
+      "previewFailed": "Previzualizarea nu a putut fi creată.",
+      "preservedSlot": "Păstrat din trimiterea anterioară",
+      "recaptureTitle": "Este necesară refotografierea actului",
+      "recaptureBody": "Echipa noastră ți-a cerut să refaci fotografia actului. Fotografiază din nou fața solicitată și trimite-o spre verificare. Abonamentul, soldul și comenzile nu sunt afectate.",
+      "recaptureSidesLabel": "Solicitat:",
+      "recaptureReasonLabel": "Motiv:",
+      "preservedSide": "Fotografia anterioară a feței {{side}} este păstrată automat — nu trebuie reîncărcată.",
+      "sideFrontName": "față",
+      "sideBackName": "verso",
+      "recaptureSubmitCta": "Trimite fotografia actualizată",
+      "recaptureSides": {
+        "front": "Doar fața",
+        "back": "Doar verso",
+        "both": "Ambele fețe"
+      },
+      "recaptureReasons": {
+        "blurry": "Imaginea este neclară",
+        "cropped": "Imaginea este decupată sau incompletă",
+        "glare": "Reflexie sau iluminare slabă",
+        "incorrect_document": "Document incorect",
+        "approved_by_mistake": "Aprobat din greșeală",
+        "expired": "Document expirat",
+        "other": "Alt motiv"
+      }
     }
   },
   "onboardingPanel": {
@@ -1274,6 +1304,47 @@
       "expired": "Expirată",
       "cancelled": "Anulată",
       "unknown": "Indisponibilă"
+    }
+  },
+  "idCapture": {
+    "title": "Fotografiază {{side}}",
+    "sideFront": "Fața actului",
+    "sideBack": "Verso actului",
+    "cancel": "Anulează",
+    "torchOn": "Lanternă pornită",
+    "torchOff": "Lanternă oprită",
+    "retry": "Încearcă din nou",
+    "useUpload": "Încarcă o fotografie",
+    "autoCapture": "Captură automată",
+    "captureNow": "Fotografiază acum",
+    "manualHint": "Poți fotografia manual oricând",
+    "reviewDetected": "Marginile au fost detectate automat. Verifică colțurile și confirmă.",
+    "reviewManual": "Marginile nu au fost detectate precis. Trage cele patru colțuri la marginile actului.",
+    "adjustCorners": "Ajustează colțurile",
+    "processedPreview": "Previzualizare decupată și corectată",
+    "retake": "Refă fotografia",
+    "rotate": "Rotește",
+    "confirm": "Folosește fotografia",
+    "cornerLabel": "Colțul {{n}}",
+    "guidance": {
+      "starting": "Se pornește camera…",
+      "no_document": "Plasează actul în cadru",
+      "move_closer": "Apropie telefonul",
+      "move_farther": "Depărtează puțin telefonul",
+      "corners_hidden": "Păstrează toate cele patru colțuri vizibile",
+      "improve_lighting": "Îmbunătățește lumina",
+      "too_bright": "Lumina este prea puternică",
+      "avoid_glare": "Evită reflexiile",
+      "blurry": "Imagine neclară — ține nemișcat",
+      "hold_steady": "Ține nemișcat",
+      "ready": "Gata — se fotografiază"
+    },
+    "error": {
+      "unsupported": "Browserul nu suportă camera. Poți încărca o fotografie.",
+      "denied": "Permisiunea camerei a fost refuzată. Permite camera sau încarcă o fotografie.",
+      "nocamera": "Nu a fost găsită nicio cameră. Poți încărca o fotografie.",
+      "failed": "Camera nu a putut fi pornită.",
+      "process": "Fotografia nu a putut fi procesată. Refă fotografia."
     }
   }
 }

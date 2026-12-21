@@ -21,20 +21,23 @@ class AccountActivationKycApi {
   }
 
   Future<AccountActivationKycStatus> submit({
-    required File idFront,
-    required File idBack,
+    required File? idFront,
+    required File? idBack,
     required bool termsAccepted,
     String? termsVersion,
   }) async {
     final form = FormData.fromMap({
-      'idFront': await MultipartFile.fromFile(
-        idFront.path,
-        filename: _fileName(idFront, fallback: 'id-front.jpg'),
-      ),
-      'idBack': await MultipartFile.fromFile(
-        idBack.path,
-        filename: _fileName(idBack, fallback: 'id-back.jpg'),
-      ),
+      // During an identity recapture only the requested side is sent; the server keeps the other.
+      if (idFront != null)
+        'idFront': await MultipartFile.fromFile(
+          idFront.path,
+          filename: _fileName(idFront, fallback: 'id-front.jpg'),
+        ),
+      if (idBack != null)
+        'idBack': await MultipartFile.fromFile(
+          idBack.path,
+          filename: _fileName(idBack, fallback: 'id-back.jpg'),
+        ),
       'termsAccepted': termsAccepted ? 'true' : 'false',
       if (termsVersion != null && termsVersion.trim().isNotEmpty) 'termsVersion': termsVersion.trim(),
     });

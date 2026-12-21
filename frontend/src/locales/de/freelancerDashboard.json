@@ -1210,7 +1210,37 @@
       "goDashboard": "Zum Dashboard",
       "goArticles": "Marktplatz-Artikel",
       "policyTitle": "Bedingungen für die Annahme und Lieferung von Aufträgen und Ausschreibungen",
-      "policyReadTerms": "Vollständige Nutzungsbedingungen lesen"
+      "policyReadTerms": "Vollständige Nutzungsbedingungen lesen",
+      "captureWithCamera": "Mit Kamera aufnehmen",
+      "uploadInstead": "oder Foto vom Gerät hochladen",
+      "cameraPrivacy": "Das Foto wird nur auf Ihrem Gerät verarbeitet und erst beim Absenden übertragen.",
+      "combinedPreview": "Beide Seiten zusammen anzeigen (A4)",
+      "combinedPreviewHint": "Temporäre Vorschau nur auf Ihrem Gerät — wird nicht gespeichert.",
+      "previewBuilding": "Vorschau wird erstellt…",
+      "previewFailed": "Vorschau konnte nicht erstellt werden.",
+      "preservedSlot": "Aus vorheriger Einreichung übernommen",
+      "recaptureTitle": "Neue Ausweisaufnahme erforderlich",
+      "recaptureBody": "Unser Team bittet Sie, Ihr Ausweisfoto neu aufzunehmen. Nehmen Sie die angeforderte Seite erneut auf und senden Sie sie zur Prüfung. Abonnement, Guthaben und Aufträge sind nicht betroffen.",
+      "recaptureSidesLabel": "Angefordert:",
+      "recaptureReasonLabel": "Grund:",
+      "preservedSide": "Ihr bisheriges Foto der {{side}} wird automatisch übernommen — kein erneuter Upload nötig.",
+      "sideFrontName": "Vorderseite",
+      "sideBackName": "Rückseite",
+      "recaptureSubmitCta": "Aktualisiertes Foto senden",
+      "recaptureSides": {
+        "front": "Nur Vorderseite",
+        "back": "Nur Rückseite",
+        "both": "Beide Seiten"
+      },
+      "recaptureReasons": {
+        "blurry": "Bild ist unscharf",
+        "cropped": "Bild ist abgeschnitten oder unvollständig",
+        "glare": "Spiegelung oder schlechte Beleuchtung",
+        "incorrect_document": "Falsches Dokument",
+        "approved_by_mistake": "Versehentlich genehmigt",
+        "expired": "Dokument abgelaufen",
+        "other": "Anderer Grund"
+      }
     }
   },
   "onboardingPanel": {
@@ -1241,6 +1271,47 @@
       "expired": "Abgelaufen",
       "cancelled": "Storniert",
       "unknown": "Nicht verfügbar"
+    }
+  },
+  "idCapture": {
+    "title": "{{side}} aufnehmen",
+    "sideFront": "Ausweis-Vorderseite",
+    "sideBack": "Ausweis-Rückseite",
+    "cancel": "Abbrechen",
+    "torchOn": "Licht an",
+    "torchOff": "Licht aus",
+    "retry": "Erneut versuchen",
+    "useUpload": "Stattdessen Foto hochladen",
+    "autoCapture": "Automatisch aufnehmen",
+    "captureNow": "Jetzt aufnehmen",
+    "manualHint": "Sie können jederzeit manuell aufnehmen",
+    "reviewDetected": "Die Ränder wurden automatisch erkannt. Prüfen Sie die Ecken und bestätigen Sie.",
+    "reviewManual": "Ränder nicht genau erkannt. Ziehen Sie die vier Ecken an die Ausweisränder.",
+    "adjustCorners": "Ecken anpassen",
+    "processedPreview": "Zugeschnittene, entzerrte Vorschau",
+    "retake": "Neu aufnehmen",
+    "rotate": "Drehen",
+    "confirm": "Foto verwenden",
+    "cornerLabel": "Ecke {{n}}",
+    "guidance": {
+      "starting": "Kamera wird gestartet…",
+      "no_document": "Ausweis in den Rahmen legen",
+      "move_closer": "Näher heran",
+      "move_farther": "Etwas weiter weg",
+      "corners_hidden": "Alle vier Ecken sichtbar halten",
+      "improve_lighting": "Beleuchtung verbessern",
+      "too_bright": "Zu hell",
+      "avoid_glare": "Spiegelungen vermeiden",
+      "blurry": "Unscharf — ruhig halten",
+      "hold_steady": "Ruhig halten",
+      "ready": "Bereit — Aufnahme"
+    },
+    "error": {
+      "unsupported": "Dieser Browser unterstützt keine Kamera. Laden Sie stattdessen ein Foto hoch.",
+      "denied": "Kamerazugriff verweigert. Erlauben Sie die Kamera oder laden Sie ein Foto hoch.",
+      "nocamera": "Keine Kamera gefunden. Laden Sie stattdessen ein Foto hoch.",
+      "failed": "Kamera konnte nicht gestartet werden.",
+      "process": "Foto konnte nicht verarbeitet werden. Bitte erneut aufnehmen."
     }
   }
 }

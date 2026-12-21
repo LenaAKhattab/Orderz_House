@@ -52,8 +52,7 @@ async function loadLatestPlatformKycRequest(freelancerUserId, client = null) {
   const runner = client || pool;
   try {
     const { rows } = await runner.query(
-      `SELECT id, status, submitted_at, reviewed_at, rejection_reason,
-              resubmission_count, id_front_file_key, id_back_file_key
+      `SELECT *
          FROM freelancer_account_activation_requests
         WHERE freelancer_user_id = $1
         ORDER BY created_at DESC, id DESC
@@ -65,6 +64,34 @@ async function loadLatestPlatformKycRequest(freelancerUserId, client = null) {
     if (err?.code === "42P01" || err?.code === "42703") return null;
     throw err;
   }
+}
+
+/**
+ * Open administrative recapture request (identity reverification), if any.
+ * Tolerates the table not existing yet (pre-migration 222).
+ */
+async function loadOpenRecaptureRequest(freelancerUserId, client = null) {
+  const runner = client || pool;
+  try {
+    const { rows } = await runner.query(
+      `SELECT id, freelancer_user_id, source_request_id, requested_sides, reason_code,
+              status, submitted_request_id, created_at
+         FROM freelancer_identity_recapture_requests
+        WHERE freelancer_user_id = $1 AND status = 'open'
+        ORDER BY id DESC
+        LIMIT 1`,
+      [Number(freelancerUserId)],
+    );
+    return rows[0] || null;
+  } catch (err) {
+    if (err?.code === "42P01" || err?.code === "42703") return null;
+    throw err;
+  }
+}
+
+/** A historical platform approval invalidated by a recapture request no longer counts. */
+function isPlatformApprovalCurrent(row) {
+  return Boolean(row) && String(row.status) === "approved" && !row.invalidated_at;
 }
 
 function isManualIdentityApproved(row) {
@@ -87,11 +114,18 @@ function isManualIdentityApproved(row) {
  *   canResubmit: boolean,
  * }}
  */
-function resolveCanonicalIdentityState({ platformRow = null, manualRow = null } = {}) {
+function resolveCanonicalIdentityState({ platformRow = null, manualRow = null, recaptureRow = null } = {}) {
   const platformStatus = platformRow ? String(platformRow.status || "none") : "none";
   const manualApproved = isManualIdentityApproved(manualRow);
-  const platformApproved = platformStatus === "approved";
+  const platformInvalidated = Boolean(platformRow?.invalidated_at);
+  const platformApproved = isPlatformApprovalCurrent(platformRow);
   const verified = platformApproved || manualApproved;
+  const openRecapture = recaptureRow && String(recaptureRow.status || "open") === "open" ? recaptureRow : null;
+  // Reverification required: an authorized recapture request is open (or the latest approval was
+  // invalidated) and nothing currently verifies the identity. Reported to clients with the legacy
+  // 'rejected' status so app versions that predate recapture still offer resubmission.
+  const recaptureRequired =
+    !verified && platformStatus !== "pending_review" && (Boolean(openRecapture) || platformInvalidated);
 
   let status = "none";
   let source = null;
@@ -103,7 +137,7 @@ function resolveCanonicalIdentityState({ platformRow = null, manualRow = null } 
     source = "platform";
   } else if (platformStatus === "pending_review") {
     status = "pending_review";
-  } else if (platformStatus === "rejected") {
+  } else if (recaptureRequired || platformStatus === "rejected") {
     status = "rejected";
   }
 
@@ -111,6 +145,7 @@ function resolveCanonicalIdentityState({ platformRow = null, manualRow = null } 
   const rejected = status === "rejected";
   const canSubmit = !verified && !pending;
   const canResubmit = !verified && !pending && (rejected || !platformRow);
+  const recaptureSides = openRecapture ? String(openRecapture.requested_sides || "both") : null;
 
   return {
     verified,
@@ -132,15 +167,29 @@ function resolveCanonicalIdentityState({ platformRow = null, manualRow = null } 
     rejectionReason:
       !verified && platformStatus === "rejected" ? platformRow?.rejection_reason || null : null,
     resubmissionCount: Number(platformRow?.resubmission_count || 0),
+    recaptureRequired,
+    recapture: recaptureRequired && openRecapture
+      ? {
+          id: String(openRecapture.id),
+          sides: recaptureSides,
+          reasonCode: openRecapture.reason_code || "other",
+          requestedAt: openRecapture.created_at || null,
+          sourceRequestId:
+            openRecapture.source_request_id != null ? String(openRecapture.source_request_id) : null,
+        }
+      : null,
+    // Historical approval (kept for audit/UI) is distinct from current verification.
+    historicallyApproved: platformInvalidated && platformStatus === "approved",
   };
 }
 
 async function getCanonicalIdentityState(freelancerUserId, { client = null } = {}) {
-  const [platformRow, manualRow] = await Promise.all([
+  const [platformRow, manualRow, recaptureRow] = await Promise.all([
     loadLatestPlatformKycRequest(freelancerUserId, client),
     loadManualIdentityVerification(freelancerUserId, client),
+    loadOpenRecaptureRequest(freelancerUserId, client),
   ]);
-  return resolveCanonicalIdentityState({ platformRow, manualRow });
+  return resolveCanonicalIdentityState({ platformRow, manualRow, recaptureRow });
 }
 
 module.exports = {
@@ -149,6 +198,8 @@ module.exports = {
   loadManualIdentityVerification,
   loadLatestPlatformKycRequest,
   isManualIdentityApproved,
+  isPlatformApprovalCurrent,
+  loadOpenRecaptureRequest,
   resolveCanonicalIdentityState,
   getCanonicalIdentityState,
 };

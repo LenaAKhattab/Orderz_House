@@ -405,6 +405,33 @@ class SuperAdminKycActivationDetailNotifier
     }
   }
 
+  Future<bool> requestRecapture({
+    required String sides,
+    required String reasonCode,
+    String? notes,
+  }) async {
+    final detail = state.valueOrNull;
+    if (detail == null || !detail.request.canRequestRecapture) {
+      throw SuperAdminEndpointUnavailable(superAdminActionFailedAr);
+    }
+    if (!_inFlight.tryStart('kyc:$arg')) return false;
+    ref.read(superAdminActivationBusyIdProvider.notifier).state = 'kyc:$arg';
+    try {
+      await ref
+          .read(superAdminApiProvider)
+          .requestIdentityRecapture(arg, sides: sides, reasonCode: reasonCode, notes: notes);
+      try {
+        await refreshQuietly();
+        unawaited(ref.read(superAdminIdentityCenterProvider.notifier).refreshQuietly());
+        unawaited(ref.read(superAdminActionCenterProvider.notifier).refreshQuietly());
+      } catch (_) {}
+      return true;
+    } finally {
+      _inFlight.end();
+      ref.read(superAdminActivationBusyIdProvider.notifier).state = null;
+    }
+  }
+
   Future<bool> reject({
     required String rejectionReason,
     String? adminNotes,

@@ -114,7 +114,9 @@
       "approved": "Genehmigt",
       "rejected": "Abgelehnt",
       "draft": "Entwurf",
-      "cancelled": "Storniert"
+      "cancelled": "Storniert",
+      "recapture_required": "Neuaufnahme ausstehend",
+      "invalidated": "Frühere Genehmigung ersetzt (neu aufgenommen)"
     },
     "center": {
       "tabsAria": "Bereiche der Identitätsanfragen",
@@ -122,7 +124,8 @@
         "pending_review": "Prüfung ausstehend",
         "approved": "Bestätigte Identitäten",
         "rejected": "Abgelehnte Identitäten",
-        "all": "Alle Anfragen"
+        "all": "Alle Anfragen",
+        "recapture_required": "Neuaufnahme ausstehend"
       },
       "searchPlaceholder": "Nach Name, Mitglieds-ID oder Anfrage-Nr. suchen",
       "sortLabel": "Sortierung",
@@ -220,6 +223,59 @@
         "downloadOne": "Ausweis als JPG herunterladen",
         "downloadingOne": "Wird vorbereitet…",
         "downloadOneError": "Ausweisbild konnte nicht geladen werden."
+      },
+      "emptyRecapture": "Keine Identitäten warten auf Neuaufnahme.",
+      "recapture": {
+        "action": "Neue Ausweisaufnahme anfordern",
+        "title": "Neue Ausweisaufnahme anfordern",
+        "subtitle": "Prüfungsanfrage #{{id}}",
+        "sidesLabel": "Neu aufzunehmende Seite",
+        "reasonLabel": "Grund (erforderlich)",
+        "reasonPlaceholder": "Grund wählen",
+        "notesOptional": "Interne Notizen (optional)",
+        "notesRequired": "Notizen (bei „Anderer Grund“ erforderlich)",
+        "consequencesTitle": "Bei Bestätigung:",
+        "consequence1": "Die aktuelle Genehmigung wird ungültig (der historische Eintrag bleibt erhalten).",
+        "consequence2": "Die Identität verlässt das Archiv, den JPG- und ZIP-Export. Bereits heruntergeladene ZIP-Dateien können nicht widerrufen werden.",
+        "consequence3": "Eine bestehende manuelle Verifizierung wird widerrufen.",
+        "consequence4": "Der Freelancer wird benachrichtigt; Ihre Notizen werden nicht angezeigt.",
+        "consequence5": "Abonnement, Mitgliedschaftsdaten, Guthaben und Aufträge bleiben unverändert.",
+        "ack": "Ich verstehe, dass dies die aktuelle Verifizierung ungültig macht.",
+        "submit": "Neuaufnahme bestätigen",
+        "submitting": "Wird gesendet…",
+        "done": "Anfrage an den Freelancer gesendet.",
+        "errAlreadyOpen": "Für diesen Freelancer ist bereits eine Anfrage offen.",
+        "errGeneric": "Anfrage konnte nicht gesendet werden.",
+        "openTitle": "Offene Neuaufnahme-Anfrage",
+        "requestedByOn": "Von {{name}} am {{date}}",
+        "manualRevoked": "Die manuelle Verifizierung wurde mit dieser Anfrage widerrufen.",
+        "awaitingFreelancer": "Warten auf neue Fotos vom Freelancer.",
+        "awaitingReview": "Neue Fotos eingereicht — Anfrage #{{id}} wartet auf Prüfung.",
+        "historyTitle": "Verlauf der Neuaufnahmen",
+        "revisionLabel": "Neuaufnahme",
+        "revisionOf": "Neue Revision zur Neuaufnahme-Anfrage R{{id}}",
+        "frontReused": "Vorderseite aus Anfrage #{{id}} übernommen",
+        "backReused": "Rückseite aus Anfrage #{{id}} übernommen",
+        "revisionChip": "Neuaufnahme",
+        "status": {
+          "open": "Offen",
+          "completed": "Abgeschlossen",
+          "cancelled": "Storniert"
+        },
+        "sides": {
+          "front": "Nur Vorderseite",
+          "back": "Nur Rückseite",
+          "both": "Beide Seiten"
+        },
+        "reasons": {
+          "blurry": "Bild ist unscharf",
+          "cropped": "Bild ist abgeschnitten oder unvollständig",
+          "glare": "Spiegelung oder schlechte Beleuchtung",
+          "incorrect_document": "Falsches Dokument",
+          "approved_by_mistake": "Versehentlich genehmigt",
+          "expired": "Dokument abgelaufen",
+          "other": "Anderer Grund"
+        }
       }
     }
   },

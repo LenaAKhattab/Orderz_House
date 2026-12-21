@@ -17,8 +17,8 @@ class AccountActivationKycRepository {
   Future<AccountActivationKycStatus> fetchStatus() => _api.fetchStatus();
 
   Future<AccountActivationKycStatus> submit({
-    required File idFront,
-    required File idBack,
+    required File? idFront,
+    required File? idBack,
     required bool termsAccepted,
     String? termsVersion,
   }) {

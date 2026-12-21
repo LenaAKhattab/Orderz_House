@@ -10,6 +10,25 @@ import '../data/account_activation_kyc_models.dart';
 import '../data/identity_image_picker.dart';
 import 'account_activation_kyc_controller.dart';
 import '../../../../core/i18n/i18n.dart';
+import '../../../identity_capture/data/id_capture_processing.dart';
+import '../../../identity_capture/presentation/guided_id_capture_screen.dart';
+
+String _recaptureReasonAr(String? code) => switch (code) {
+      'blurry' => tr('الصورة غير واضحة'),
+      'cropped' => tr('الصورة مقصوصة أو غير مكتملة'),
+      'glare' => tr('انعكاس ضوء أو إضاءة سيئة'),
+      'incorrect_document' => tr('وثيقة غير صحيحة'),
+      'approved_by_mistake' => tr('تم الاعتماد بالخطأ'),
+      'expired' => tr('الوثيقة منتهية الصلاحية'),
+      'other' => tr('سبب آخر'),
+      _ => '',
+    };
+
+String _recaptureSidesAr(String sides) => switch (sides) {
+      'front' => tr('الوجه الأمامي فقط'),
+      'back' => tr('الوجه الخلفي فقط'),
+      _ => tr('الوجهان معاً'),
+    };
 
 class AccountActivationKycScreen extends ConsumerStatefulWidget {
   const AccountActivationKycScreen({super.key});
@@ -26,6 +45,81 @@ class _AccountActivationKycScreenState extends ConsumerState<AccountActivationKy
   bool _termsAccepted = false;
   String? _pickError;
   bool _picking = false;
+  bool _composing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Remove any processed capture left behind by an interrupted earlier session.
+    IdCaptureTempStore.clearAll();
+  }
+
+  @override
+  void dispose() {
+    // Processed captures never outlive the identity screen.
+    IdCaptureTempStore.clearAll();
+    super.dispose();
+  }
+
+  Future<void> _capture(bool front, {bool chainBack = false}) async {
+    if (_picking) return;
+    final outcome = await GuidedIdCaptureScreen.open(context, front ? 'front' : 'back');
+    if (!mounted || outcome == null) return;
+    if (outcome.useUpload) {
+      await _pick(front);
+      return;
+    }
+    final file = outcome.file;
+    if (file == null) return;
+    setState(() {
+      if (front) {
+        IdCaptureTempStore.delete(_front);
+        _front = file;
+        _frontName = tr('صورة ملتقطة بالكاميرا');
+      } else {
+        IdCaptureTempStore.delete(_back);
+        _back = file;
+        _backName = tr('صورة ملتقطة بالكاميرا');
+      }
+      _pickError = null;
+    });
+    // Guided flow: front → confirm → back → confirm (never auto-submits).
+    final status = ref.read(accountActivationKycControllerProvider).status;
+    if (front && chainBack && (status?.needsBack ?? true) && _back == null && mounted) {
+      await _capture(false);
+    }
+  }
+
+  Future<void> _showA4Preview(bool needsFront, bool needsBack) async {
+    if (_composing) return;
+    setState(() => _composing = true);
+    try {
+      final bytes = await composeA4Preview(
+        front: needsFront && _front != null ? await _front!.readAsBytes() : null,
+        back: needsBack && _back != null ? await _back!.readAsBytes() : null,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(tr('معاينة الوجهين معاً (A4)')),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Image.memory(bytes, key: const ValueKey('kyc-a4-image')),
+              const SizedBox(height: 8),
+              Text(tr('معاينة مؤقتة على جهازك فقط — لا يتم حفظها.'),
+                  style: const TextStyle(color: AppColors.textMuted, fontSize: 12)),
+            ]),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('إغلاق')))],
+        ),
+      );
+    } catch (_) {
+      if (mounted) setState(() => _pickError = tr('تعذر إنشاء المعاينة.'));
+    } finally {
+      if (mounted) setState(() => _composing = false);
+    }
+  }
 
   Future<void> _pick(bool front) async {
     if (_picking) return;
@@ -63,6 +157,8 @@ class _AccountActivationKycScreenState extends ConsumerState<AccountActivationKy
         );
     if (!mounted) return;
     if (ok) {
+      await IdCaptureTempStore.clearAll();
+      if (!mounted) return;
       setState(() {
         _front = null;
         _back = null;
@@ -116,6 +212,19 @@ class _AccountActivationKycScreenState extends ConsumerState<AccountActivationKy
                 body: status.messageAr == null
                     ? tr('طلبك قيد المراجعة من قبل الإدارة.')
                     : localizeServerText(status.messageAr!, fallback: tr('طلبك قيد المراجعة من قبل الإدارة.')),
+              ) else if (status.isRecapture) _StatusCard(
+                tone: _Tone.warning,
+                title: tr('مطلوب إعادة تصوير الهوية'),
+                body: [
+                  tr('طلبت الإدارة إعادة تصوير الهوية. التقط الصورة المطلوبة من جديد وأرسلها للمراجعة. لن يتأثر اشتراكك أو رصيدك أو طلباتك.'),
+                  '${tr('المطلوب:')} ${_recaptureSidesAr(status.recaptureSides)}',
+                  if (_recaptureReasonAr(status.identity.recaptureReasonCode).isNotEmpty)
+                    '${tr('السبب:')} ${_recaptureReasonAr(status.identity.recaptureReasonCode)}',
+                  if (status.recaptureSides == 'front')
+                    tr('سيتم الاحتفاظ بصورة الوجه الخلفي السابقة تلقائياً — لا حاجة لرفعها مجدداً.'),
+                  if (status.recaptureSides == 'back')
+                    tr('سيتم الاحتفاظ بصورة الوجه الأمامي السابقة تلقائياً — لا حاجة لرفعها مجدداً.'),
+                ].join('\n'),
               ) else if (status.isRejected) _StatusCard(
                 tone: _Tone.error,
                 title: accountActivationKycRejectedHeadlineAr,
@@ -141,17 +250,40 @@ class _AccountActivationKycScreenState extends ConsumerState<AccountActivationKy
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _FilePickerRow(
-                        label: tr('صورة الهوية — الأمام'),
-                        fileName: _frontName,
-                        onPick: pickBusy ? null : () => _pick(true),
+                      if (status.needsFront)
+                        _FilePickerRow(
+                          key: const ValueKey('kyc-front-row'),
+                          label: tr('صورة الهوية — الأمام'),
+                          fileName: _frontName,
+                          preview: _front,
+                          onCapture: pickBusy ? null : () => _capture(true, chainBack: true),
+                          onPick: pickBusy ? null : () => _pick(true),
+                        ),
+                      if (status.needsFront && status.needsBack) const SizedBox(height: 12),
+                      if (status.needsBack)
+                        _FilePickerRow(
+                          key: const ValueKey('kyc-back-row'),
+                          label: tr('صورة الهوية — الخلف'),
+                          fileName: _backName,
+                          preview: _back,
+                          onCapture: pickBusy ? null : () => _capture(false),
+                          onPick: pickBusy ? null : () => _pick(false),
+                        ),
+                      const SizedBox(height: 8),
+                      Text(
+                        tr('تتم معالجة الصورة على جهازك فقط، ولا تُرسل إلا عند الضغط على إرسال.'),
+                        style: const TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.4),
                       ),
-                      const SizedBox(height: 12),
-                      _FilePickerRow(
-                        label: tr('صورة الهوية — الخلف'),
-                        fileName: _backName,
-                        onPick: pickBusy ? null : () => _pick(false),
-                      ),
+                      // Only when both sides are on this device: a preserved server-side image is never shown blank.
+                      if (_front != null && _back != null) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const ValueKey('kyc-a4-preview'),
+                          onPressed: _composing ? null : () => _showA4Preview(status.needsFront, status.needsBack),
+                          icon: const Icon(Icons.description_outlined),
+                          label: Text(_composing ? tr('جارٍ إنشاء المعاينة…') : tr('معاينة الوجهين معاً (A4)')),
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       Text(
                         accountActivationKycTermsSnapshotAr,
@@ -186,7 +318,9 @@ class _AccountActivationKycScreenState extends ConsumerState<AccountActivationKy
                       ],
                       const SizedBox(height: 12),
                       OhButton(
-                        label: status.isRejected
+                        label: status.isRecapture
+                            ? tr('إرسال الصورة المحدّثة')
+                            : status.isRejected
                             ? accountActivationKycResubmitCtaAr
                             : tr('إرسال طلب التفعيل'),
                         isLoading: ui.submitting,
@@ -256,17 +390,23 @@ class _StatusCard extends StatelessWidget {
 
 class _FilePickerRow extends StatelessWidget {
   const _FilePickerRow({
+    super.key,
     required this.label,
     required this.fileName,
     required this.onPick,
+    this.onCapture,
+    this.preview,
   });
 
   final String label;
   final String? fileName;
   final VoidCallback? onPick;
+  final VoidCallback? onCapture;
+  final File? preview;
 
   @override
   Widget build(BuildContext context) {
+    final filled = fileName?.trim().isNotEmpty == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -276,11 +416,25 @@ class _FilePickerRow extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textInk),
         ),
         const SizedBox(height: 6),
+        if (preview != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: Image.file(preview!, height: 150, fit: BoxFit.contain, cacheWidth: 900, gaplessPlayback: true),
+          ),
+          const SizedBox(height: 6),
+        ],
+        if (onCapture != null || preview == null)
+          FilledButton.icon(
+            onPressed: onCapture,
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: Text(filled ? tr('إعادة التصوير') : tr('التقاط بالكاميرا')),
+          ),
+        const SizedBox(height: 6),
         OutlinedButton.icon(
           onPressed: onPick,
           icon: const Icon(Icons.image_outlined),
           label: Text(
-            fileName?.trim().isNotEmpty == true ? fileName! : tr('اختيار صورة'),
+            filled ? fileName! : tr('أو رفع صورة من الجهاز'),
             overflow: TextOverflow.ellipsis,
           ),
         ),

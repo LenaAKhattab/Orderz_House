@@ -73,10 +73,15 @@ class AccountActivationKycController extends StateNotifier<AccountActivationKycU
     required File? idBack,
     required bool termsAccepted,
   }) async {
+    final current = state.status;
+    final requireFront = current?.needsFront ?? true;
+    final requireBack = current?.needsBack ?? true;
     final validation = validateAccountActivationSubmit(
       hasFront: idFront != null,
       hasBack: idBack != null,
       termsAccepted: termsAccepted,
+      requireFront: requireFront,
+      requireBack: requireBack,
     );
     if (validation != null) {
       state = state.copyWith(localValidationError: validation);
@@ -87,8 +92,8 @@ class AccountActivationKycController extends StateNotifier<AccountActivationKycU
     state = state.copyWith(submitting: true, clearError: true, clearLocalValidation: true);
     try {
       final status = await _ref.read(accountActivationKycRepositoryProvider).submit(
-            idFront: idFront!,
-            idBack: idBack!,
+            idFront: requireFront ? idFront : null,
+            idBack: requireBack ? idBack : null,
             termsAccepted: true,
             termsVersion: state.status?.termsVersion,
           );

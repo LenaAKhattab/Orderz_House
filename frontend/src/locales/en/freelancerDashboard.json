@@ -1210,7 +1210,37 @@
       "goDashboard": "Go to dashboard",
       "goArticles": "Marketplace articles",
       "policyTitle": "Terms for receiving and delivering orders and tenders",
-      "policyReadTerms": "Read the full terms of use"
+      "policyReadTerms": "Read the full terms of use",
+      "captureWithCamera": "Capture with camera",
+      "uploadInstead": "or upload a photo from this device",
+      "cameraPrivacy": "The photo is processed on your device only and is sent only when you press Submit.",
+      "combinedPreview": "Preview both sides together (A4)",
+      "combinedPreviewHint": "Temporary preview on your device only — not saved.",
+      "previewBuilding": "Building preview…",
+      "previewFailed": "The preview could not be created.",
+      "preservedSlot": "Kept from the previous submission",
+      "recaptureTitle": "Identity recapture required",
+      "recaptureBody": "Our team asked you to retake your ID photo. Capture the requested side again and submit it for review. Your subscription, balance and orders are not affected.",
+      "recaptureSidesLabel": "Requested:",
+      "recaptureReasonLabel": "Reason:",
+      "preservedSide": "Your previous {{side}} photo is kept automatically — no need to upload it again.",
+      "sideFrontName": "front",
+      "sideBackName": "back",
+      "recaptureSubmitCta": "Submit updated photo",
+      "recaptureSides": {
+        "front": "Front side only",
+        "back": "Back side only",
+        "both": "Both sides"
+      },
+      "recaptureReasons": {
+        "blurry": "Image is blurry",
+        "cropped": "Image is cropped or incomplete",
+        "glare": "Glare or poor lighting",
+        "incorrect_document": "Incorrect document",
+        "approved_by_mistake": "Approved by mistake",
+        "expired": "Document expired",
+        "other": "Other reason"
+      }
     }
   },
   "onboardingPanel": {
@@ -1241,6 +1271,47 @@
       "expired": "Expired",
       "cancelled": "Cancelled",
       "unknown": "Unavailable"
+    }
+  },
+  "idCapture": {
+    "title": "Capture {{side}}",
+    "sideFront": "ID front",
+    "sideBack": "ID back",
+    "cancel": "Cancel",
+    "torchOn": "Torch on",
+    "torchOff": "Torch off",
+    "retry": "Try again",
+    "useUpload": "Upload a photo instead",
+    "autoCapture": "Auto-capture",
+    "captureNow": "Capture now",
+    "manualHint": "You can capture manually at any time",
+    "reviewDetected": "The ID edges were detected automatically. Check the corners, then confirm.",
+    "reviewManual": "Edges could not be detected precisely. Drag the four corners to the ID edges.",
+    "adjustCorners": "Adjust corners",
+    "processedPreview": "Cropped and corrected preview",
+    "retake": "Retake",
+    "rotate": "Rotate",
+    "confirm": "Use this photo",
+    "cornerLabel": "Corner {{n}}",
+    "guidance": {
+      "starting": "Starting camera…",
+      "no_document": "Place the ID inside the frame",
+      "move_closer": "Move closer",
+      "move_farther": "Move farther away",
+      "corners_hidden": "Keep all four corners visible",
+      "improve_lighting": "Improve the lighting",
+      "too_bright": "Lighting is too bright",
+      "avoid_glare": "Avoid glare",
+      "blurry": "Image is blurry — hold steady",
+      "hold_steady": "Hold steady",
+      "ready": "Ready — capturing"
+    },
+    "error": {
+      "unsupported": "This browser does not support the camera. You can upload a photo instead.",
+      "denied": "Camera permission was denied. Allow the camera in your browser settings or upload a photo.",
+      "nocamera": "No camera was found. You can upload a photo instead.",
+      "failed": "The camera could not be started.",
+      "process": "The photo could not be processed. Please retake it."
     }
   }
 }

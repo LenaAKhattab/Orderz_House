@@ -114,7 +114,9 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "draft": "Draft",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "recapture_required": "Awaiting recapture",
+      "invalidated": "Superseded approval (recaptured)"
     },
     "center": {
       "tabsAria": "Identity request sections",
@@ -122,7 +124,8 @@
         "pending_review": "Pending review",
         "approved": "Approved identities",
         "rejected": "Rejected identities",
-        "all": "All requests"
+        "all": "All requests",
+        "recapture_required": "Awaiting recapture"
       },
       "searchPlaceholder": "Search by name, membership ID or request #",
       "sortLabel": "Sort",
@@ -220,6 +223,59 @@
         "downloadOne": "Download identity JPG",
         "downloadingOne": "Preparing…",
         "downloadOneError": "Could not download the identity image."
+      },
+      "emptyRecapture": "No identities are awaiting recapture.",
+      "recapture": {
+        "action": "Request identity recapture",
+        "title": "Request identity recapture",
+        "subtitle": "Verification request #{{id}}",
+        "sidesLabel": "Side to retake",
+        "reasonLabel": "Reason (required)",
+        "reasonPlaceholder": "Choose a reason",
+        "notesOptional": "Internal notes (optional)",
+        "notesRequired": "Notes (required for “Other reason”)",
+        "consequencesTitle": "When you confirm:",
+        "consequence1": "The current identity approval is invalidated (the historical approval record is kept).",
+        "consequence2": "The identity leaves the approved archive, the individual JPG export and the ZIP export. ZIP files already downloaded cannot be revoked.",
+        "consequence3": "Any existing manual staff verification for this freelancer is revoked.",
+        "consequence4": "The freelancer is notified to retake the photo; your notes are not shown.",
+        "consequence5": "Subscription, membership dates, balance and assigned orders are not affected.",
+        "ack": "I understand this invalidates the current verification of this identity.",
+        "submit": "Confirm recapture request",
+        "submitting": "Sending…",
+        "done": "The recapture request was sent to the freelancer.",
+        "errAlreadyOpen": "A recapture request is already open for this freelancer.",
+        "errGeneric": "The recapture request could not be sent.",
+        "openTitle": "Open recapture request",
+        "requestedByOn": "By {{name}} on {{date}}",
+        "manualRevoked": "Manual staff verification was revoked with this request.",
+        "awaitingFreelancer": "Waiting for the freelancer to submit new photos.",
+        "awaitingReview": "New photos submitted — request #{{id}} awaits review.",
+        "historyTitle": "Recapture history",
+        "revisionLabel": "Recapture",
+        "revisionOf": "New revision for recapture request R{{id}}",
+        "frontReused": "Front kept from request #{{id}}",
+        "backReused": "Back kept from request #{{id}}",
+        "revisionChip": "Recapture",
+        "status": {
+          "open": "Open",
+          "completed": "Completed",
+          "cancelled": "Cancelled"
+        },
+        "sides": {
+          "front": "Front side only",
+          "back": "Back side only",
+          "both": "Both sides"
+        },
+        "reasons": {
+          "blurry": "Image is blurry",
+          "cropped": "Image is cropped or incomplete",
+          "glare": "Glare or poor lighting",
+          "incorrect_document": "Incorrect document",
+          "approved_by_mistake": "Approved by mistake",
+          "expired": "Document expired",
+          "other": "Other reason"
+        }
       }
     }
   },

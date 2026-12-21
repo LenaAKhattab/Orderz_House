@@ -36,6 +36,10 @@ String kycStatusLabelAr(String? status) {
       return tr('مسودة');
     case 'cancelled':
       return tr('ملغى');
+    case 'recapture_required':
+      return tr('بانتظار إعادة التصوير');
+    case 'invalidated':
+      return tr('اعتماد سابق مُستبدل');
     default:
       return status?.trim().isNotEmpty == true ? status!.trim() : '—';
   }
@@ -56,6 +60,8 @@ class SuperAdminKycActivationItem {
     this.resubmissionCount = 0,
     this.freelancerAccountId,
     this.reviewerName,
+    this.invalidatedAt,
+    this.recaptureOpen = false,
   });
 
   final String id;
@@ -71,8 +77,14 @@ class SuperAdminKycActivationItem {
   final int resubmissionCount;
   final String? freelancerAccountId;
   final String? reviewerName;
+  final String? invalidatedAt;
+  final bool recaptureOpen;
 
   bool get isPendingReview => (status ?? '').trim().toLowerCase() == 'pending_review';
+
+  /// Status shown to staff: an invalidated approval is never presented as approved.
+  String? get effectiveStatus => kycEffectiveStatus(status, invalidatedAt, recaptureOpen);
+  bool get isExportable => effectiveStatus == 'approved';
 
   factory SuperAdminKycActivationItem.fromJson(Map<String, dynamic> json) {
     return SuperAdminKycActivationItem(
@@ -89,6 +101,8 @@ class SuperAdminKycActivationItem {
       resubmissionCount: readInt(json, 'resubmissionCount', 'resubmission_count') ?? 0,
       freelancerAccountId: _nullIfEmpty(readString(json, 'freelancerAccountId', 'freelancer_account_id')),
       reviewerName: _nullIfEmpty(readString(json, 'reviewerName', 'reviewer_name')),
+      invalidatedAt: _nullIfEmpty(readString(json, 'invalidatedAt', 'invalidated_at')),
+      recaptureOpen: json['recaptureOpen'] == true || json['recapture_open'] == true,
     );
   }
 }
@@ -102,6 +116,8 @@ class SuperAdminKycHistoryEntry {
     this.reviewedAt,
     this.rejectionReason,
     this.reviewerName,
+    this.invalidatedAt,
+    this.recaptureOpen = false,
   });
 
   final String id;
@@ -110,6 +126,10 @@ class SuperAdminKycHistoryEntry {
   final String? reviewedAt;
   final String? rejectionReason;
   final String? reviewerName;
+  final String? invalidatedAt;
+  final bool recaptureOpen;
+
+  String? get effectiveStatus => kycEffectiveStatus(status, invalidatedAt, recaptureOpen);
 
   factory SuperAdminKycHistoryEntry.fromJson(Map<String, dynamic> json) {
     return SuperAdminKycHistoryEntry(
@@ -119,6 +139,8 @@ class SuperAdminKycHistoryEntry {
       reviewedAt: _nullIfEmpty(readString(json, 'reviewedAt', 'reviewed_at')),
       rejectionReason: _nullIfEmpty(readString(json, 'rejectionReason', 'rejection_reason')),
       reviewerName: _nullIfEmpty(readString(json, 'reviewerName', 'reviewer_name')),
+      invalidatedAt: _nullIfEmpty(readString(json, 'invalidatedAt', 'invalidated_at')),
+      recaptureOpen: json['recaptureOpen'] == true,
     );
   }
 }
@@ -131,6 +153,8 @@ class SuperAdminKycActivationDetail {
     this.hasBackFile = false,
     this.history = const [],
     this.nextPendingId,
+    this.openRecapture,
+    this.recaptures = const [],
   });
 
   final SuperAdminKycActivationRequest request;
@@ -139,6 +163,8 @@ class SuperAdminKycActivationDetail {
   final bool hasBackFile;
   final List<SuperAdminKycHistoryEntry> history;
   final String? nextPendingId;
+  final SuperAdminKycRecapture? openRecapture;
+  final List<SuperAdminKycRecapture> recaptures;
 
   bool get hasBothSides =>
       (hasFrontFile || request.hasFrontImage) && (hasBackFile || request.hasBackImage);
@@ -166,6 +192,15 @@ class SuperAdminKycActivationDetail {
               .toList()
           : const [],
       nextPendingId: _nullIfEmpty(readString(json, 'nextPendingId', 'next_pending_id')),
+      openRecapture: json['openRecapture'] is Map
+          ? SuperAdminKycRecapture.fromJson(Map<String, dynamic>.from(json['openRecapture'] as Map))
+          : null,
+      recaptures: (json['recaptures'] is List)
+          ? (json['recaptures'] as List)
+              .whereType<Map>()
+              .map((e) => SuperAdminKycRecapture.fromJson(Map<String, dynamic>.from(e)))
+              .toList()
+          : const [],
     );
   }
 }
@@ -185,6 +220,12 @@ class SuperAdminKycActivationRequest {
     this.hasBackImage = false,
     this.resubmissionCount = 0,
     this.reviewerName,
+    this.invalidatedAt,
+    this.recaptureOpen = false,
+    this.canRequestRecapture = false,
+    this.recaptureRequestId,
+    this.frontReusedFromRequestId,
+    this.backReusedFromRequestId,
   });
 
   final String id;
@@ -200,8 +241,16 @@ class SuperAdminKycActivationRequest {
   final bool hasBackImage;
   final int resubmissionCount;
   final String? reviewerName;
+  final String? invalidatedAt;
+  final bool recaptureOpen;
+  final bool canRequestRecapture;
+  final String? recaptureRequestId;
+  final String? frontReusedFromRequestId;
+  final String? backReusedFromRequestId;
 
   bool get isPendingReview => (status ?? '').trim().toLowerCase() == 'pending_review';
+  String? get effectiveStatus => kycEffectiveStatus(status, invalidatedAt, recaptureOpen);
+  bool get isExportable => effectiveStatus == 'approved';
 
   factory SuperAdminKycActivationRequest.fromJson(Map<String, dynamic> json) {
     return SuperAdminKycActivationRequest(
@@ -218,8 +267,126 @@ class SuperAdminKycActivationRequest {
       hasBackImage: json['hasBackImage'] == true || json['has_back_image'] == true,
       resubmissionCount: readInt(json, 'resubmissionCount', 'resubmission_count') ?? 0,
       reviewerName: _nullIfEmpty(readString(json, 'reviewerName', 'reviewer_name')),
+      invalidatedAt: _nullIfEmpty(readString(json, 'invalidatedAt', 'invalidated_at')),
+      recaptureOpen: json['recaptureOpen'] == true,
+      canRequestRecapture: json['canRequestRecapture'] == true,
+      recaptureRequestId: _nullIfEmpty(readString(json, 'recaptureRequestId', 'recapture_request_id')),
+      frontReusedFromRequestId:
+          _nullIfEmpty(readString(json, 'frontReusedFromRequestId', 'front_reused_from_request_id')),
+      backReusedFromRequestId:
+          _nullIfEmpty(readString(json, 'backReusedFromRequestId', 'back_reused_from_request_id')),
     );
   }
+}
+
+/// Recapture requested by staff for a previously approved identity.
+class SuperAdminKycRecapture {
+  const SuperAdminKycRecapture({
+    required this.id,
+    this.sides = 'both',
+    this.reasonCode,
+    this.notes,
+    this.status,
+    this.requestedByName,
+    this.createdAt,
+    this.completedAt,
+    this.sourceRequestId,
+    this.submittedRequestId,
+  });
+
+  final String id;
+  final String sides;
+  final String? reasonCode;
+  final String? notes;
+  final String? status;
+  final String? requestedByName;
+  final String? createdAt;
+  final String? completedAt;
+  final String? sourceRequestId;
+  final String? submittedRequestId;
+
+  bool get isOpen => (status ?? '') == 'open';
+
+  factory SuperAdminKycRecapture.fromJson(Map<String, dynamic> json) {
+    return SuperAdminKycRecapture(
+      id: readString(json, 'id', 'id'),
+      sides: _nullIfEmpty(readString(json, 'sides', 'requested_sides')) ?? 'both',
+      reasonCode: _nullIfEmpty(readString(json, 'reasonCode', 'reason_code')),
+      notes: _nullIfEmpty(readString(json, 'notes', 'notes')),
+      status: _nullIfEmpty(readString(json, 'status', 'status')),
+      requestedByName: _nullIfEmpty(readString(json, 'requestedByName', 'actor_name')),
+      createdAt: _nullIfEmpty(readString(json, 'createdAt', 'created_at')),
+      completedAt: _nullIfEmpty(readString(json, 'completedAt', 'completed_at')),
+      sourceRequestId: _nullIfEmpty(readString(json, 'sourceRequestId', 'source_request_id')),
+      submittedRequestId: _nullIfEmpty(readString(json, 'submittedRequestId', 'submitted_request_id')),
+    );
+  }
+}
+
+/// Mirrors the Web center: invalidated approvals are shown as awaiting recapture (or superseded).
+String? kycEffectiveStatus(String? status, String? invalidatedAt, bool recaptureOpen) {
+  final s = (status ?? '').trim().toLowerCase();
+  if (s == 'approved' && (invalidatedAt ?? '').isNotEmpty) {
+    return recaptureOpen ? 'recapture_required' : 'invalidated';
+  }
+  return status;
+}
+
+const identityRecaptureSides = <String>['front', 'back', 'both'];
+const identityRecaptureReasons = <String>[
+  'blurry',
+  'cropped',
+  'glare',
+  'incorrect_document',
+  'approved_by_mistake',
+  'expired',
+  'other',
+];
+
+String identityRecaptureSideLabel(String side) {
+  switch (side) {
+    case 'front':
+      return tr('الوجه الأمامي فقط');
+    case 'back':
+      return tr('الوجه الخلفي فقط');
+    default:
+      return tr('الوجهان معًا');
+  }
+}
+
+String identityRecaptureReasonLabel(String? code) {
+  switch (code) {
+    case 'blurry':
+      return tr('الصورة غير واضحة');
+    case 'cropped':
+      return tr('الوثيقة مقصوصة أو غير كاملة');
+    case 'glare':
+      return tr('انعكاس ضوء يخفي البيانات');
+    case 'incorrect_document':
+      return tr('وثيقة غير صحيحة');
+    case 'approved_by_mistake':
+      return tr('اعتُمدت بالخطأ');
+    case 'expired':
+      return tr('الوثيقة منتهية الصلاحية');
+    case 'other':
+      return tr('سبب آخر');
+    default:
+      return code ?? '—';
+  }
+}
+
+/// Returns an error message, or null when the recapture form is valid.
+String? validateIdentityRecaptureInput({
+  required String? sides,
+  required String? reasonCode,
+  required String notes,
+  required bool acknowledged,
+}) {
+  if (sides == null || !identityRecaptureSides.contains(sides)) return tr('اختر الوجه المطلوب إعادة تصويره.');
+  if (reasonCode == null || !identityRecaptureReasons.contains(reasonCode)) return tr('اختر سبب إعادة التصوير.');
+  if (reasonCode == 'other' && notes.trim().isEmpty) return tr('اكتب توضيحًا عند اختيار «سبب آخر».');
+  if (!acknowledged) return tr('يرجى تأكيد فهم نتائج هذا الإجراء.');
+  return null;
 }
 
 class SuperAdminKycFreelancerInfo {
@@ -281,9 +448,16 @@ class SuperAdminKycListResult {
 
 /// Real per-status counters from the server (unfiltered inventory).
 class SuperAdminKycCounts {
-  const SuperAdminKycCounts({this.pending = 0, this.approved = 0, this.rejected = 0, this.all = 0});
+  const SuperAdminKycCounts({
+    this.pending = 0,
+    this.approved = 0,
+    this.rejected = 0,
+    this.recaptureRequired = 0,
+    this.all = 0,
+  });
 
   final int pending;
+  final int recaptureRequired;
   final int approved;
   final int rejected;
   final int all;
@@ -294,6 +468,8 @@ class SuperAdminKycCounts {
         return approved;
       case 'rejected':
         return rejected;
+      case 'recapture_required':
+        return recaptureRequired;
       case 'all':
         return all;
       default:
@@ -307,6 +483,7 @@ class SuperAdminKycCounts {
       pending: n('pending_review'),
       approved: n('approved'),
       rejected: n('rejected'),
+      recaptureRequired: n('recapture_required'),
       all: n('all'),
     );
   }

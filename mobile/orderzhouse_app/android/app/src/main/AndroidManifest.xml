@@ -18,6 +18,18 @@
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:node="remove" />
+    <!-- Smart ID capture: camera only. Never the microphone (no video/audio recording) and no
+         shared storage; the camera is optional so devices without one keep the upload fallback. -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false"
+        tools:replace="android:required" />
     <application
         android:label="Orderz House"
         android:name="${applicationName}"
