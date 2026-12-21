@@ -36,6 +36,8 @@ class A2FakeSuperAdminApi extends SuperAdminApi {
     String? status = 'pending_review',
     int page = 1,
     int limit = 50,
+    String? search,
+    String? sort,
   }) async {
     return {
       'data': {
@@ -105,7 +107,7 @@ class A2FakeSuperAdminApi extends SuperAdminApi {
   }
 
   @override
-  Future<void> approveKycActivationRequest(String requestId) async {
+  Future<void> approveKycActivationRequest(String requestId, {String? adminNotes}) async {
     kycApproveCalls++;
     if (actionGate != null) await actionGate!.future;
     kycItems = kycItems.where((e) => '${e['id']}' != requestId).toList();
@@ -364,8 +366,12 @@ void main() {
     });
 
     test('activation screens do not expose public document URLs', () {
+      // Identity Verification Center: authenticated bytes are loaded once by a shared provider
+      // (inline preview, full-screen viewer and print) — still never a public URL.
       final src = File('lib/features/super_admin/presentation/super_admin_activation_screens.dart')
-          .readAsStringSync();
+              .readAsStringSync() +
+          File('lib/features/super_admin/presentation/super_admin_identity_center_screens.dart')
+              .readAsStringSync();
       expect(src, contains('fetchKycActivationFileBytes'));
       expect(src, contains('Image.memory'));
       expect(src, isNot(contains('http://')));

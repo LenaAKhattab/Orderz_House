@@ -28,9 +28,9 @@ describe("UI/UX Phase 4 — Super Admin", () => {
     }
   });
 
-  it("identity queue uses the shared table, status badges and the UI locale for dates", () => {
+  it("identity queue uses the responsive request list, status badges and the UI locale for dates", () => {
     const page = read("pages/dashboard/SuperAdminFreelancerActivationRequestsPage.jsx");
-    assert.match(page, /className="dash-ui-table /);
+    assert.match(page, /className="oh-idc-list"/);
     assert.match(page, /<StatusBadge tone=\{KYC_STATUS_TONE\[row\.status\]/);
     assert.match(page, /formatDate\(row\.submittedAt, locale\)/);
     assert.ok(!/<table style=/.test(page));

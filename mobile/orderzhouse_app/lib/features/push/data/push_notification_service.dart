@@ -14,6 +14,7 @@ import '../../notifications/data/notification_models.dart';
 import '../../notifications/navigation/notification_action_resolver.dart';
 import '../../notifications/presentation/unread_notifications_controller.dart';
 import '../../super_admin/data/super_admin_controllers.dart';
+import '../../super_admin/data/super_admin_identity_center.dart';
 import 'device_token_repository.dart';
 import '../navigation/push_pending_navigation.dart';
 import '../../../core/i18n/i18n.dart';
@@ -442,7 +443,10 @@ class PushNotificationService {
     final type = message.data['type']?.toString() ?? '';
     if (type.startsWith('staff.')) {
       _ref.invalidate(superAdminActionCenterProvider);
-      if (type.startsWith('staff.identity.')) _ref.invalidate(superAdminIdentityQueueProvider);
+      if (type.startsWith('staff.identity.')) {
+        _ref.invalidate(superAdminIdentityQueueProvider);
+        _ref.invalidate(superAdminIdentityCenterProvider);
+      }
       if (type.startsWith('staff.subscription.')) _ref.invalidate(superAdminActivationQueueProvider);
     }
   }

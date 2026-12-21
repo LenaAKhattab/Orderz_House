@@ -61,6 +61,8 @@ class FakeSuperAdminApi extends SuperAdminApi {
     String? status = 'pending_review',
     int page = 1,
     int limit = 50,
+    String? search,
+    String? sort,
   }) async =>
       {
         'data': {'schemaReady': true, 'items': [], 'total': 0},

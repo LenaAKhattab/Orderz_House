@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,11 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/oh_widgets.dart';
 import '../data/super_admin_actions.dart';
-import '../data/super_admin_api.dart';
 import '../data/super_admin_controllers.dart';
 import '../data/super_admin_kyc_models.dart';
 import '../data/super_admin_models.dart';
 import '../data/super_admin_pantry_models.dart';
+import '../../../core/router/routes.dart';
+import 'super_admin_identity_center_screens.dart';
 import 'super_admin_action_dialogs.dart';
 import 'super_admin_queue_screens.dart';
 import 'super_admin_ui.dart';
@@ -29,6 +30,7 @@ class SuperAdminActivationKycDetailScreen extends ConsumerStatefulWidget {
 
 class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdminActivationKycDetailScreen> {
   bool _promptOpen = false;
+  bool _printing = false;
 
   Future<void> _approve() async {
     if (_promptOpen || ref.read(superAdminActivationBusyIdProvider) != null) return;
@@ -48,6 +50,7 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(superAdminActionErrorMessage(error))),
       );
+      unawaited(ref.read(superAdminKycActivationDetailProvider(widget.requestId).notifier).refreshQuietly());
     }
   }
 
@@ -73,6 +76,17 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(superAdminActionErrorMessage(error))),
       );
+      unawaited(ref.read(superAdminKycActivationDetailProvider(widget.requestId).notifier).refreshQuietly());
+    }
+  }
+
+  Future<void> _print() async {
+    if (_printing) return;
+    setState(() => _printing = true);
+    try {
+      await printIdentityDocuments(context, ref, requestId: widget.requestId);
+    } finally {
+      if (mounted) setState(() => _printing = false);
     }
   }
 
@@ -100,52 +114,78 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
           final request = detail.request;
           final freelancer = detail.freelancer;
           final pending = canApproveKycActivationRequest(request);
+          final hasFront = detail.hasFrontFile || request.hasFrontImage;
+          final hasBack = detail.hasBackFile || request.hasBackImage;
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
-              _DetailRow(label: tr('المستقل'), value: freelancer?.name ?? '—'),
-              _DetailRow(label: tr('البريد'), value: freelancer?.email ?? '—'),
-              if (freelancer?.phone != null) _DetailRow(label: tr('الهاتف'), value: freelancer!.phone!),
-              _DetailRow(label: tr('الحالة'), value: kycStatusLabelAr(request.status)),
-              _DetailRow(label: tr('تاريخ الإرسال'), value: formatSuperAdminDate(request.submittedAt)),
-              if (request.reviewedAt != null)
-                _DetailRow(label: tr('تاريخ المراجعة'), value: formatSuperAdminDate(request.reviewedAt)),
-              if (request.termsAcceptedAt != null)
-                _DetailRow(
-                  label: tr('الموافقة على الشروط'),
-                  value: formatSuperAdminDate(request.termsAcceptedAt),
+              _WorkspaceCard(
+                title: tr('مقدّم الطلب'),
+                trailing: SuperAdminStatusChip(
+                  label: kycStatusLabelAr(request.status),
+                  tone: request.status == 'approved'
+                      ? SuperAdminChipTone.success
+                      : request.status == 'rejected'
+                          ? SuperAdminChipTone.neutral
+                          : SuperAdminChipTone.warning,
                 ),
-              if (request.termsVersion != null)
-                _DetailRow(label: tr('إصدار الشروط'), value: request.termsVersion!),
-              if (request.rejectionReason != null)
-                _DetailRow(label: tr('سبب الرفض السابق'), value: request.rejectionReason!),
-              if (request.adminNotes != null)
-                _DetailRow(label: tr('ملاحظات داخلية'), value: request.adminNotes!),
-              const SizedBox(height: 16),
-              if (detail.hasFrontFile || request.hasFrontImage)
-                SuperAdminKycSecureImage(
-                  requestId: widget.requestId,
-                  side: 'front',
-                  label: superAdminActivationIdFrontLabelAr,
-                ),
-              if (detail.hasBackFile || request.hasBackImage)
-                SuperAdminKycSecureImage(
-                  requestId: widget.requestId,
-                  side: 'back',
-                  label: superAdminActivationIdBackLabelAr,
-                ),
-              if (!detail.hasFrontFile &&
-                  !detail.hasBackFile &&
-                  !request.hasFrontImage &&
-                  !request.hasBackImage)
-                Text(
-                  superAdminActivationNoDocumentsAr,
-                  textAlign: TextAlign.start,
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
+                children: [
+                  _DetailRow(label: tr('المستقل'), value: freelancer?.name ?? '—'),
+                  _DetailRow(label: tr('البريد'), value: freelancer?.email ?? '—'),
+                  if (freelancer?.accountId != null) _DetailRow(label: tr('رقم العضوية'), value: freelancer!.accountId!),
+                  _DetailRow(label: tr('مرجع الطلب'), value: '#${request.id}'),
+                  _DetailRow(
+                    label: tr('حالة الحساب'),
+                    value: freelancer?.isActive == false ? tr('غير نشط') : tr('نشط'),
+                  ),
+                  _DetailRow(label: tr('الحالة'), value: kycStatusLabelAr(request.status)),
+                  _DetailRow(label: tr('الباقة الحالية'), value: freelancer?.planTitle ?? tr('لا توجد باقة')),
+                  _DetailRow(label: tr('تاريخ الإرسال'), value: formatSuperAdminDate(request.submittedAt)),
+                  if (request.resubmissionCount > 0)
+                    _DetailRow(label: tr('الإرسالات السابقة'), value: trf('أُعيد الإرسال ×{0}', [request.resubmissionCount])),
+                  if (request.reviewedAt != null)
+                    _DetailRow(label: tr('تاريخ المراجعة'), value: formatSuperAdminDate(request.reviewedAt)),
+                  if (request.reviewerName != null) _DetailRow(label: tr('راجعه'), value: request.reviewerName!),
+                  if (request.rejectionReason != null)
+                    _DetailRow(label: tr('سبب الرفض السابق'), value: request.rejectionReason!),
+                  if (request.adminNotes != null) _DetailRow(label: tr('ملاحظات داخلية'), value: request.adminNotes!),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _WorkspaceCard(
+                title: tr('وثائق الهوية'),
+                children: [
+                  if (hasFront)
+                    SuperAdminKycSecureImage(
+                      requestId: widget.requestId,
+                      side: 'front',
+                      label: superAdminActivationIdFrontLabelAr,
+                    ),
+                  if (hasBack)
+                    SuperAdminKycSecureImage(
+                      requestId: widget.requestId,
+                      side: 'back',
+                      label: superAdminActivationIdBackLabelAr,
+                    ),
+                  if (!hasFront && !hasBack)
+                    Text(
+                      superAdminActivationNoDocumentsAr,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                  if (hasFront && hasBack)
+                    OhButton(
+                      key: Key('sa-print-kyc-${widget.requestId}'),
+                      label: tr('طباعة الهوية'),
+                      outlined: true,
+                      isLoading: _printing,
+                      onPressed: _printing ? null : _print,
+                    ),
+                ],
+              ),
               if (pending) ...[
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 OhButton(
                   key: Key('sa-approve-kyc-${widget.requestId}'),
                   label: superAdminApproveActivationLabelAr,
@@ -161,9 +201,77 @@ class _SuperAdminActivationKycDetailScreenState extends ConsumerState<SuperAdmin
                   onPressed: busyId != null ? null : _reject,
                 ),
               ],
+              if (detail.nextPendingId != null) ...[
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  key: const Key('sa-kyc-next-pending'),
+                  onPressed: () =>
+                      context.pushReplacement(AppRoutes.superAdminActivationKycPath(detail.nextPendingId!)),
+                  icon: const Icon(Icons.skip_next),
+                  label: Text(tr('الطلب التالي بانتظار المراجعة')),
+                ),
+              ],
+              const SizedBox(height: 12),
+              _WorkspaceCard(
+                title: tr('الإرسالات السابقة'),
+                children: [
+                  if (detail.history.isEmpty)
+                    Text(tr('هذا أول إرسال.'), style: const TextStyle(color: AppColors.textMuted)),
+                  for (final h in detail.history)
+                    ListTile(
+                      key: Key('sa-kyc-history-${h.id}'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text('#${h.id} · ${kycStatusLabelAr(h.status)}'),
+                      subtitle: Text([
+                        formatSuperAdminDate(h.submittedAt),
+                        if (h.reviewerName != null) '${tr('راجعه')}: ${h.reviewerName}',
+                        if (h.rejectionReason != null) h.rejectionReason!,
+                      ].join('\n')),
+                      onTap: () => context.push(AppRoutes.superAdminActivationKycPath(h.id)),
+                    ),
+                ],
+              ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _WorkspaceCard extends StatelessWidget {
+  const _WorkspaceCard({required this.title, required this.children, this.trailing});
+
+  final String title;
+  final List<Widget> children;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.cardBorder),
+      ),
+      child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+              ),
+              ?trailing,
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
       ),
     );
   }
@@ -285,7 +393,7 @@ class _SuperAdminActivationSubscriptionDetailScreenState
   }
 }
 
-class SuperAdminKycSecureImage extends ConsumerStatefulWidget {
+class SuperAdminKycSecureImage extends ConsumerWidget {
   const SuperAdminKycSecureImage({
     super.key,
     required this.requestId,
@@ -298,95 +406,92 @@ class SuperAdminKycSecureImage extends ConsumerStatefulWidget {
   final String label;
 
   @override
-  ConsumerState<SuperAdminKycSecureImage> createState() => _SuperAdminKycSecureImageState();
-}
-
-class _SuperAdminKycSecureImageState extends ConsumerState<SuperAdminKycSecureImage> {
-  Uint8List? _bytes;
-  String? _error;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant SuperAdminKycSecureImage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.requestId != widget.requestId || oldWidget.side != widget.side) {
-      _load();
-    }
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _bytes = null;
-    });
-    try {
-      final raw = await ref.read(superAdminApiProvider).fetchKycActivationFileBytes(
-            requestId: widget.requestId,
-            side: widget.side,
-          );
-      if (!mounted) return;
-      if (raw.isEmpty) {
-        setState(() {
-          _loading = false;
-          _error = superAdminActivationImageLoadFailedAr;
-        });
-        return;
-      }
-      setState(() {
-        _bytes = Uint8List.fromList(raw);
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = superAdminActivationImageLoadFailedAr;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final key = (requestId: requestId, side: side);
+    final async = ref.watch(superAdminKycFileBytesProvider(key));
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            widget.label,
+            label,
             textAlign: TextAlign.start,
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
           ),
           const SizedBox(height: 8),
-          if (_loading)
-            const Padding(
+          async.when(
+            loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 24),
               child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_error != null)
-            Text(
-              _error!,
-              key: Key('sa-kyc-image-error-${widget.side}-${widget.requestId}'),
-              textAlign: TextAlign.start,
-              style: const TextStyle(color: AppColors.error),
-            )
-          else if (_bytes != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                _bytes!,
-                key: Key('sa-kyc-image-${widget.side}-${widget.requestId}'),
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
+            ),
+            error: (_, _) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    superAdminActivationImageLoadFailedAr,
+                    key: Key('sa-kyc-image-error-$side-$requestId'),
+                    textAlign: TextAlign.start,
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                ),
+                TextButton(
+                  key: Key('sa-kyc-image-retry-$side-$requestId'),
+                  onPressed: () => ref.invalidate(superAdminKycFileBytesProvider(key)),
+                  child: Text(tr('إعادة المحاولة')),
+                ),
+              ],
+            ),
+            data: (bytes) => Semantics(
+              button: true,
+              label: label,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => KycDocumentViewerScreen(bytes: bytes, label: label),
+                  ),
+                ),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 280),
+                        child: Center(
+                          child: Image.memory(
+                            bytes,
+                            key: Key('sa-kyc-image-$side-$requestId'),
+                            fit: BoxFit.contain,
+                            gaplessPlayback: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    PositionedDirectional(
+                      end: 8,
+                      bottom: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.zoom_in, color: Colors.white, size: 16),
+                            const SizedBox(width: 4),
+                            Text(tr('عرض بملء الشاشة'), style: const TextStyle(color: Colors.white, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+          ),
         ],
       ),
     );

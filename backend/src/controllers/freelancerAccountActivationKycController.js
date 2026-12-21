@@ -45,6 +45,10 @@ const listActivationRequests = async (req, res, next) => {
       search: req.query.search || null,
       dateFrom: req.query.dateFrom || null,
       dateTo: req.query.dateTo || null,
+      reviewedFrom: req.query.reviewedFrom || null,
+      reviewedTo: req.query.reviewedTo || null,
+      reviewerId: req.query.reviewerId || null,
+      sort: req.query.sort || "newest",
       page: req.query.page,
       limit: req.query.limit,
     });
@@ -68,6 +72,20 @@ const approveActivationRequest = async (req, res, next) => {
     const data = await service.approveActivationRequest({
       requestId: req.params.id,
       actorUserId: req.user.id,
+      adminNotes: req.body?.adminNotes,
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
+const recordIdentityPrint = async (req, res, next) => {
+  try {
+    const data = await service.recordIdentityPrintInitiated({
+      requestId: req.params.id,
+      actorUserId: req.user.id,
+      channel: req.body?.channel,
     });
     return res.status(200).json({ success: true, data });
   } catch (err) {
@@ -132,5 +150,6 @@ module.exports = {
   getActivationRequest,
   approveActivationRequest,
   rejectActivationRequest,
+  recordIdentityPrint,
   downloadActivationRequestFile,
 };

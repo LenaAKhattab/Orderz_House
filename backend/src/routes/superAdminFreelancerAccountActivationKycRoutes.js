@@ -18,6 +18,11 @@ router.post(
   ...guard,
   controller.rejectActivationRequest,
 );
+router.post(
+  "/freelancer-activation-requests/:id/print-audit",
+  ...guard,
+  controller.recordIdentityPrint,
+);
 router.get(
   "/freelancer-activation-requests/:id/files/:side",
   ...guard,
