@@ -320,6 +320,28 @@ class SuperAdminApi {
     return response.data;
   }
 
+  /// UCC 3.0 (Super Admin only): full user workspace payload — profile, executive status,
+  /// legacy record and resolved restriction state. Heavy history is fetched per section.
+  Future<dynamic> fetchUserWorkspace(String userId) async {
+    final response = await _dio.get<dynamic>('/super-admin/users/$userId');
+    return response.data;
+  }
+
+  /// UCC 3.0 (Super Admin only): one lazily loaded, server-paginated workspace section.
+  Future<dynamic> fetchUserWorkspaceSection(
+    String userId,
+    String section, {
+    int page = 1,
+    int pageSize = 10,
+    String? scope,
+  }) async {
+    final response = await _dio.get<dynamic>(
+      '/super-admin/users/$userId/workspace/$section',
+      queryParameters: {'page': page, 'pageSize': pageSize, 'scope': ?scope},
+    );
+    return response.data;
+  }
+
   /// Staff user operations (admin + super_admin): search by name, email, phone or account ID.
   Future<dynamic> searchUserOps({String? q, int limit = 30}) async {
     final response = await _dio.get<dynamic>(

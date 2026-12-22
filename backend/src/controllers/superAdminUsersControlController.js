@@ -1,4 +1,5 @@
 const service = require("../services/superAdminUsersControlService");
+const workspaceService = require("../services/superAdminUserWorkspaceService");
 
 function actorId(req) {
   return req.auth?.userId || req.user?.sub || req.user?.id;
@@ -35,13 +36,25 @@ async function getUserDetail(req, res, next) {
   }
 }
 
+async function getUserSection(req, res, next) {
+  try {
+    const data = await workspaceService.getUserSection(req.params.userId, req.params.section, req.query || {});
+    res.set("Cache-Control", "private, no-store");
+    return res.json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function patchAccount(req, res, next) {
   try {
+    // `reason` is audit metadata, not an account field: keep it out of the field allowlist check.
+    const { reason, ...patch } = req.body || {};
     const result = await service.patchAccount({
       actorAdminId: actorId(req),
       userId: req.params.userId,
-      patch: req.body || {},
-      reason: req.body?.reason,
+      patch,
+      reason,
       requestId: requestId(req),
     });
     return res.json({ success: true, data: result, message: "تم تحديث الحساب." });
@@ -123,6 +136,7 @@ module.exports = {
   getStats,
   listUsers,
   getUserDetail,
+  getUserSection,
   patchAccount,
   patchIdentity,
   patchMembership,

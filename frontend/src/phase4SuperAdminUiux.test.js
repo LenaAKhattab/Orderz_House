@@ -37,9 +37,15 @@ describe("UI/UX Phase 4 — Super Admin", () => {
   });
 
   it("user drawer never claims 'no restriction' before the check returns", () => {
+    // UCC 3.0: the restriction state arrives with the detail payload as an explicit
+    // ready | not_applicable | unavailable value (never an unresolved spinner), and
+    // "no active restrictions" is only shown for a confirmed `ready` result.
     const page = read("pages/dashboard/SuperAdminUsersPage.jsx");
-    assert.match(page, /const \[restrictionStatus, setRestrictionStatus\] = useState\("loading"\)/);
-    assert.match(page, /restrictionStatus === "ready" \?/);
+    const ws = read("pages/dashboard/superAdminUserWorkspace.jsx");
+    assert.match(page, /detail\?\.restrictions \|\| \{ status: "unavailable", summary: null \}/);
+    assert.match(ws, /restrictions\?\.status === "unavailable"/);
+    assert.match(ws, /current\?\.status === "ready" \?/);
+    assert.match(ws, /restrictions\?\.status === "ready"\s*\?\s*"success"/);
     for (const l of ["ar", "en"]) {
       const r = json(`locales/${l}/accountRestrictions.json`);
       assert.ok(r.checking && r.checkFailed, l);

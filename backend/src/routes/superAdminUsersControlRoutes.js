@@ -5,6 +5,7 @@ const { adminWriteLimiter } = require("../middleware/orderWriteRateLimiters");
 const controller = require("../controllers/superAdminUsersControlController");
 const {
   userIdParam,
+  userSectionValidators,
   listUsersValidators,
   patchAccountValidators,
   patchIdentityValidators,
@@ -21,6 +22,14 @@ const writeGuard = [...guard, adminWriteLimiter];
 router.get("/users/stats", ...guard, controller.getStats);
 router.get("/users", ...guard, listUsersValidators, validateRequest, controller.listUsers);
 router.get("/users/:userId", ...guard, userIdParam, validateRequest, controller.getUserDetail);
+// UCC 3.0: lazily loaded, server-paginated workspace sections (read-only, Super Admin only).
+router.get(
+  "/users/:userId/workspace/:section",
+  ...guard,
+  userSectionValidators,
+  validateRequest,
+  controller.getUserSection,
+);
 router.patch(
   "/users/:userId/account",
   ...writeGuard,

@@ -279,7 +279,13 @@
     "users.fields.status",
     "users.fields.statusLabel",
     "users.offline",
-    "users.roles.freelancer"
+    "users.roles.freelancer",
+    "users.ucc.links.behance",
+    "users.ucc.links.github",
+    "users.ucc.links.linkedin",
+    "users.ucc.links.portfolio",
+    "users.ucc.status.source.migration",
+    "users.ucc.work.budget"
   ],
   "nl": [
     "accountRestrictions.plans.columns.code",
@@ -581,7 +587,17 @@
     "users.fields.status",
     "users.fields.statusLabel",
     "users.roles.freelancer",
-    "users.tabs.freelancers"
+    "users.tabs.freelancers",
+    "users.ucc.links.behance",
+    "users.ucc.links.github",
+    "users.ucc.links.linkedin",
+    "users.ucc.links.portfolio",
+    "users.ucc.links.website",
+    "users.ucc.nav.training",
+    "users.ucc.quick.training",
+    "users.ucc.status.recapture.open",
+    "users.ucc.subs.start",
+    "users.ucc.work.budget"
   ],
   "ro": [
     "accountRestrictions.plans.sections.impact",
@@ -770,6 +786,10 @@
     "trainingOrders.settings.distributionSum",
     "trainingOrders.statusBar.marketplace",
     "users.roles.client",
-    "users.roles.freelancer"
+    "users.roles.freelancer",
+    "users.ucc.exec.restrictionsActive",
+    "users.ucc.links.behance",
+    "users.ucc.links.github",
+    "users.ucc.links.linkedin"
   ]
 }

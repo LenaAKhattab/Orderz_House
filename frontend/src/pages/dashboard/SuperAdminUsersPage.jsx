@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { MoreVertical, Search, X } from "lucide-react";
 import Button from "../../components/ui/Button";
 import DashboardShell from "../../components/dashboard/DashboardShell";
@@ -15,7 +15,6 @@ import {
   getSuperAdminUsersStatsRequest,
   listSuperAdminUsersRequest,
   getSuperAdminUserDetailRequest,
-  getSuperAdminUserAccountRestrictionsRequest,
   patchSuperAdminUserAccountRequest,
   patchSuperAdminUserIdentityRequest,
   patchSuperAdminUserMembershipRequest,
@@ -31,6 +30,23 @@ import { durationMonthsText, formatLocaleDate, formatLocaleDateTime } from "../.
 import { presentServerMessage } from "../../i18n/presentServerMessage";
 import "../../i18n/accountRestrictionsResources";
 import "./superAdminUsersPage.css";
+import "./superAdminUserWorkspace.css";
+import {
+  AuditSection,
+  ExecutiveSummary,
+  FinancialSection,
+  IdentityHistory,
+  PersonalSection,
+  RestrictionsSection,
+  SubscriptionHistory,
+  WorkSection,
+} from "./superAdminUserWorkspace";
+import {
+  IDENTITY_CENTER_PATH,
+  WORKSPACE_SECTION_LABELS,
+  fallbackSectionsForRole,
+  tOr,
+} from "./superAdminUserWorkspaceModel";
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 350;
@@ -57,15 +73,6 @@ const FILTER_TABS = [
     countKey: "pendingFinalTests",
     params: { hasPendingFinalTest: true },
   },
-];
-
-const DETAIL_TABS = [
-  { id: "overview", labelKey: "users.tabs.overview" },
-  { id: "identity", labelKey: "users.tabs.identity" },
-  { id: "plan", labelKey: "users.tabs.plan" },
-  { id: "courses", labelKey: "users.tabs.courses" },
-  { id: "activity", labelKey: "users.tabs.activity" },
-  { id: "audit", labelKey: "users.tabs.audit" },
 ];
 
 const IDENTITY_METHOD_OPTIONS = ["whatsapp", "in_person", "email", "company_docs", "other"];
@@ -429,44 +436,6 @@ function UserDetailDrawer({
   const [planId, setPlanId] = useState("");
   const [durationChoice, setDurationChoice] = useState("1");
   const [customMonths, setCustomMonths] = useState("1");
-  const [restrictionSummary, setRestrictionSummary] = useState(null);
-  /** "loading" | "ready" | "error" — never show "no active restriction" before the check returns. */
-  const [restrictionStatus, setRestrictionStatus] = useState("loading");
-
-  useEffect(() => {
-    if (!open) return;
-    setTab("overview");
-  }, [open, detail?.profile?.id]);
-
-  useEffect(() => {
-    const userId = detail?.profile?.id;
-    if (!open || !userId) {
-      setRestrictionSummary(null);
-      setRestrictionStatus("loading");
-      return undefined;
-    }
-    let cancelled = false;
-    setRestrictionSummary(null);
-    setRestrictionStatus("loading");
-    (async () => {
-      try {
-        const res = await getSuperAdminUserAccountRestrictionsRequest(userId);
-        if (!cancelled) {
-          setRestrictionSummary(res?.data || null);
-          setRestrictionStatus("ready");
-        }
-      } catch {
-        if (!cancelled) {
-          setRestrictionSummary(null);
-          setRestrictionStatus("error");
-        }
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [open, detail?.profile?.id]);
-
   useEffect(() => {
     const p = detail?.profile;
     if (!p) return;
@@ -495,7 +464,6 @@ function UserDetailDrawer({
   });
   const training = detail?.training;
   const activity = detail?.activity;
-  const auditEvents = detail?.auditEvents || [];
   const blockers = detail?.blockers || [];
   const orderReadiness = detail?.orderReadiness || null;
   const selectedDurationMonths = (() => {
@@ -503,74 +471,154 @@ function UserDetailDrawer({
     return Number.isInteger(raw) && raw >= 1 && raw <= 120 ? raw : null;
   })();
 
+  const sections =
+    (Array.isArray(detail?.workspaceSections) && detail.workspaceSections.length
+      ? detail.workspaceSections
+      : fallbackSectionsForRole(profile?.role)
+    ).filter((id) => WORKSPACE_SECTION_LABELS[id]);
+  const activeSection = sections.includes(tab) ? tab : "overview";
+  const restrictionState = detail?.restrictions || { status: "unavailable", summary: null };
+  const membershipText = subscription
+    ? subscription?.plan?.title || subscription?.plan?.name || t("users.assignedPlan")
+    : t("users.noPlan");
+  const latestKycPath = identity?.requestId
+    ? `${IDENTITY_CENTER_PATH}/${encodeURIComponent(identity.requestId)}`
+    : null;
+  const go = (id) => {
+    setTab(id);
+    const body = document.querySelector(".oh-ucc__main");
+    if (body) body.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const initials = (profile?.fullName || profile?.email || "?")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((x) => x[0])
+    .join("")
+    .toUpperCase();
+
   return (
-    <div className="oh-sa-users-drawer" role="dialog" aria-modal="true" aria-labelledby="oh-sa-users-drawer-title">
+    <div className="oh-sa-users-drawer oh-ucc" role="dialog" aria-modal="true" aria-labelledby="oh-sa-users-drawer-title">
       <button type="button" className="oh-sa-users-drawer__backdrop" aria-label={t("users.close")} onClick={onClose} />
-      <aside className="oh-sa-users-drawer__panel">
-        <header className="oh-sa-users-drawer__header">
-          <div>
-            <h2 id="oh-sa-users-drawer-title">{profile?.fullName || profile?.email || t("users.detailsFallback")}</h2>
-            {profile ? (
-              <p className="oh-sa-users-drawer__sub" dir="ltr">
-                {profile.email} · #{profile.id}
-              </p>
-            ) : null}
+      <div className="oh-ucc__panel" data-testid="ucc-workspace">
+        <header className="oh-ucc__header">
+          <div className="oh-ucc__identity">
+            {profile?.avatarUrl ? (
+              <img className="oh-ucc__avatar" src={profile.avatarUrl} alt="" referrerPolicy="no-referrer" />
+            ) : (
+              <span className="oh-ucc__avatar oh-ucc__avatar--initials" aria-hidden="true">
+                {initials}
+              </span>
+            )}
+            <div className="oh-ucc__title">
+              <h2 id="oh-sa-users-drawer-title">{profile?.fullName || profile?.email || t("users.detailsFallback")}</h2>
+              {profile ? (
+                <>
+                  <p className="oh-ucc__sub" dir="ltr">
+                    {profile.email} · #{profile.id}
+                    {profile.accountId ? ` · ${profile.accountId}` : ""}
+                  </p>
+                  <div className="oh-ucc__badges">
+                    <StatusBadge tone="neutral">{roleLabel(t, profile.role)}</StatusBadge>
+                    <StatusBadge tone={toneForAccount(profile.accountStatus)}>{accountLabel(t, profile.accountStatus)}</StatusBadge>
+                    <StatusBadge tone={profile.isOnline ? "success" : "neutral"}>
+                      {profile.isOnline ? t("users.online") : t("users.offline")}
+                    </StatusBadge>
+                    {profile.role === "freelancer" ? (
+                      <StatusBadge tone={toneForIdentity(identity?.status)}>{identityLabel(t, identity?.status)}</StatusBadge>
+                    ) : null}
+                  </div>
+                </>
+              ) : null}
+            </div>
           </div>
-          <button type="button" className="oh-sa-users-drawer__close" onClick={onClose} aria-label={t("users.close")}>
-            ×
+          <button type="button" className="oh-ucc__close" onClick={onClose} aria-label={t("users.close")}>
+            <X size={20} aria-hidden="true" />
           </button>
         </header>
 
-        <nav className="oh-sa-users-tabs" aria-label={t("users.sectionsAria")}>
-          {DETAIL_TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`oh-sa-users-tabs__btn${tab === item.id ? " is-active" : ""}`}
-              onClick={() => setTab(item.id)}
-            >
-              {t(item.labelKey)}
+        {profile && !loading && !error ? (
+          <div className="oh-ucc__quick" role="toolbar" aria-label={t("users.ucc.quick.title")}>
+            <button type="button" onClick={() => go("personal")} data-testid="ucc-quick-edit">
+              {t("users.ucc.quick.edit")}
             </button>
-          ))}
-        </nav>
+            <button
+              type="button"
+              className={profile.accountStatus === "active" ? "is-danger" : "is-primary"}
+              data-testid="ucc-quick-toggle"
+              onClick={() =>
+                onAction({
+                  kind: "account",
+                  title: profile.accountStatus === "active" ? t("users.actions.disableAccount") : t("users.actions.enableAccount"),
+                  danger: profile.accountStatus === "active",
+                  payload: { accountStatus: profile.accountStatus === "active" ? "inactive" : "active" },
+                })
+              }
+            >
+              {profile.accountStatus === "active" ? t("users.actions.disableAccount") : t("users.actions.enableAccount")}
+            </button>
+            {sections.includes("subscriptions") ? (
+              <button type="button" onClick={() => go("subscriptions")} data-testid="ucc-quick-plan">
+                {t("users.ucc.quick.plan")}
+              </button>
+            ) : null}
+            {sections.includes("identity") ? (
+              <button type="button" onClick={() => go("identity")} data-testid="ucc-quick-identity">
+                {t("users.ucc.quick.identity")}
+              </button>
+            ) : null}
+            {sections.includes("identity") && latestKycPath ? (
+              <Link to={latestKycPath} data-testid="ucc-quick-recapture">
+                {t("users.ucc.quick.recapture")}
+              </Link>
+            ) : null}
+            {sections.includes("restrictions") ? (
+              <button type="button" onClick={() => go("restrictions")} data-testid="ucc-quick-restrictions">
+                {t("users.ucc.quick.restrictions")}
+              </button>
+            ) : null}
+            {sections.includes("training") ? (
+              <button type="button" onClick={() => go("training")} data-testid="ucc-quick-training">
+                {t("users.ucc.quick.training")}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
-        <div className="oh-sa-users-drawer__body">
-          {loading ? <DashboardLoadingState label={t("users.loadingDetails")} /> : null}
-          {!loading && error ? <DashboardErrorState message={error} onRetry={onReload} /> : null}
-          {!loading && !error && profile ? (
-            <>
-              {tab === "overview" ? (
-                <div className="oh-sa-users-stack">
-                  <div className="oh-sa-users-kv">
-                    <div>
-                      <span>{t("users.fields.role")}</span>
-                      <strong>{roleLabel(t, profile.role)}</strong>
-                    </div>
-                    <div>
-                      <span>{t("users.fields.account")}</span>
-                      <StatusBadge tone={toneForAccount(profile.accountStatus)}>
-                        {accountLabel(t, profile.accountStatus)}
-                      </StatusBadge>
-                    </div>
-                    <div>
-                      <span>{t("users.fields.phone")}</span>
-                      <strong dir="ltr">{profile.phone || "—"}</strong>
-                    </div>
-                    <div>
-                      <span>{t("users.fields.whatsapp")}</span>
-                      <strong dir="ltr">{profile.whatsapp || "—"}</strong>
-                    </div>
-                    <div>
-                      <span>{t("users.fields.created")}</span>
-                      <strong>{formatLocaleDate(profile.createdAt, locale)}</strong>
-                    </div>
-                    <div>
-                      <span>{t("users.fields.lastSeen")}</span>
-                      <strong>{formatLocaleDateTime(profile.lastSeenAt, locale)}</strong>
-                    </div>
-                  </div>
+        <div className="oh-ucc__layout">
+          <nav className="oh-ucc__nav" aria-label={t("users.sectionsAria")}>
+            {(profile ? sections : []).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={`oh-ucc__nav-btn${activeSection === id ? " is-active" : ""}`}
+                aria-current={activeSection === id ? "page" : undefined}
+                data-testid={`ucc-nav-${id}`}
+                onClick={() => go(id)}
+              >
+                {t(WORKSPACE_SECTION_LABELS[id])}
+              </button>
+            ))}
+          </nav>
 
-                  {orderReadiness ? (
+          <main className="oh-ucc__main">
+            {loading ? <DashboardLoadingState label={t("users.loadingDetails")} /> : null}
+            {!loading && error ? <DashboardErrorState message={error} onRetry={onReload} /> : null}
+            {!loading && !error && profile ? (
+              <>
+                {activeSection === "overview" ? (
+                  <div className="oh-ucc-stack">
+                    <ExecutiveSummary
+                      detail={{ ...detail, restrictions: restrictionState }}
+                      schedule={schedule}
+                      identityLabelText={identityLabel(t, identity?.status)}
+                      accountLabelText={accountLabel(t, profile.accountStatus)}
+                      membershipText={membershipText}
+                    />
+                    <div className="oh-ucc-grid-2">
+                    {orderReadiness || blockers.length ? (
+                        <div className="oh-ucc-card">
+                          {orderReadiness ? (
                     <section className="oh-sa-users-gates" aria-label={t("users.eligibility.title")}>
                       <div className="oh-sa-users-gates__head">
                         <h3>{t("users.eligibility.title")}</h3>
@@ -606,63 +654,58 @@ function UserDetailDrawer({
                       <h3>{t("users.eligibility.blockers")}</h3>
                       <ul>
                         {blockers.map((b) => (
-                          <li key={`${b.code}-${b.message}`}>{localizeBlocker(t, b, orderReadiness.gates)}</li>
+                          <li key={`${b.code}-${b.message}`}>{localizeBlocker(t, b, orderReadiness?.gates)}</li>
                         ))}
                       </ul>
                     </div>
                   ) : null}
-
-                  <section className="oh-sa-users-gates" aria-label={t("accountRestrictions.drawerTitle")}>
-                    <div className="oh-sa-users-gates__head">
-                      <h3>{t("accountRestrictions.drawerTitle")}</h3>
-                      {restrictionStatus === "ready" ? (
-                        <StatusBadge tone={restrictionSummary?.hasActiveRestriction ? "warning" : "success"}>
-                          {restrictionSummary?.hasActiveRestriction
-                            ? t("accountRestrictions.activeHoldBadge")
-                            : t("accountRestrictions.noActive")}
-                        </StatusBadge>
-                      ) : (
-                        <StatusBadge tone={restrictionStatus === "error" ? "danger" : "neutral"}>
-                          <span role="status">
-                            {restrictionStatus === "error" ? t("accountRestrictions.checkFailed") : t("accountRestrictions.checking")}
-                          </span>
-                        </StatusBadge>
-                      )}
-                    </div>
-                    {restrictionSummary?.hasActiveRestriction ? (
-                      <ul>
-                        {(restrictionSummary.activeRestrictions || []).map((r) => (
-                          <li key={r.id}>
-                            {t("accountRestrictions.restrictionTypeLabel")} —{" "}
-                            {(r.scopes || []).includes("ALL_MARKETPLACE")
-                              ? t("accountRestrictions.scopesLabels.ALL_MARKETPLACE")
-                              : (r.scopes || [])
-                                  .map((s) => t(`accountRestrictions.scopesLabels.${s}`, s))
-                                  .join(", ")}
-                            {r.internalReason ? ` — ${r.internalReason}` : ""}
-                          </li>
-                        ))}
-                      </ul>
+                        </div>
                     ) : null}
-                    {restrictionStatus === "ready" ? (
-                      <div className="oh-sa-users-actions-row" style={{ marginTop: 10 }}>
-                        <Link
-                          className="btn btn-secondary"
-                          to={
-                            restrictionSummary?.hasActiveRestriction
-                              ? "/dashboard/super-admin/account-restrictions"
-                              : `/dashboard/super-admin/account-restrictions?add=1&userId=${encodeURIComponent(profile.id)}`
-                          }
-                        >
-                          {restrictionSummary?.hasActiveRestriction
-                            ? t("accountRestrictions.manage")
-                            : t("accountRestrictions.addFromUsers")}
-                        </Link>
+                    <div className="oh-ucc-card">
+                      <h3 className="oh-ucc-card__h">{t("users.ucc.overview.activity")}</h3>
+                      <div className="oh-ucc-kpis">
+                        <div>
+                          <span>{t("users.activity.asClient")}</span>
+                          <strong>{activity?.ordersAsClient ?? 0}</strong>
+                        </div>
+                        {profile.role === "freelancer" ? (
+                          <>
+                            <div>
+                              <span>{t("users.activity.asFreelancer")}</span>
+                              <strong>{activity?.ordersAsFreelancer ?? 0}</strong>
+                            </div>
+                            <div>
+                              <span>{t("users.activity.bids")}</span>
+                              <strong>{activity?.bids ?? 0}</strong>
+                            </div>
+                            <div>
+                              <span>{t("users.ucc.overview.training")}</span>
+                              <strong>
+                                {training?.completed ?? 0}/{training?.total ?? 0}
+                              </strong>
+                            </div>
+                          </>
+                        ) : null}
+                        <div>
+                          <span>{t("users.activity.lastSeen")}</span>
+                          <strong>{profile.lastSeenAt ? formatLocaleDateTime(profile.lastSeenAt, locale) : t("users.ucc.notRecorded")}</strong>
+                        </div>
                       </div>
-                    ) : null}
-                  </section>
+                    </div>
+                    </div>
+                  </div>
+                ) : null}
 
-                  <div className="oh-sa-users-form-grid">
+                {activeSection === "personal" ? (
+                  <div className="oh-ucc-stack">
+                    <PersonalSection
+                      detail={detail}
+                      roleLabelText={roleLabel(t, profile.role)}
+                      genderText={profile.gender ? tOr(t, `users.ucc.gender.${profile.gender}`, profile.gender) : null}
+                    />
+                    <div className="oh-ucc-card" data-testid="ucc-edit-account">
+                      <h3 className="oh-ucc-card__h">{t("users.ucc.personal.editCard")}</h3>
+                      <div className="oh-sa-users-form-grid">
                     <label className="oh-sa-users-field">
                       <span>{t("users.fields.firstName")}</span>
                       <input
@@ -734,11 +777,25 @@ function UserDetailDrawer({
                       {profile.accountStatus === "active" ? t("users.actions.disableAccount") : t("users.actions.enableAccount")}
                     </Button>
                   </div>
-                </div>
-              ) : null}
+                    </div>
+                  </div>
+                ) : null}
 
-              {tab === "identity" ? (
-                <div className="oh-sa-users-stack">
+                {activeSection === "identity" ? (
+                  <div className="oh-ucc-stack">
+                    <div className="oh-ucc-card" data-testid="ucc-identity-current">
+                      <div className="oh-ucc-card__head">
+                        <h3>{t("users.ucc.identity.current")}</h3>
+                        {latestKycPath ? (
+                          <Link className="oh-ucc-link-btn" to={latestKycPath}>
+                            {t("users.ucc.identity.printDownload")}
+                          </Link>
+                        ) : null}
+                      </div>
+                      {identity?.recaptureRequired ? (
+                        <p className="oh-ucc-alert">{t("users.ucc.identity.recaptureOpen")}</p>
+                      ) : null}
+                      <div className="oh-sa-users-stack">
                   <div className="oh-sa-users-kv">
                     <div>
                       <span>{t("users.fields.status")}</span>
@@ -908,10 +965,16 @@ function UserDetailDrawer({
                     </Button>
                   </div>
                 </div>
-              ) : null}
+                    </div>
+                    <IdentityHistory userId={profile.id} />
+                  </div>
+                ) : null}
 
-              {tab === "plan" ? (
-                <div className="oh-sa-users-stack">
+                {activeSection === "subscriptions" ? (
+                  <div className="oh-ucc-stack">
+                    <div className="oh-ucc-card" data-testid="ucc-subs-current">
+                      <h3 className="oh-ucc-card__h">{t("users.ucc.subs.currentTitle")}</h3>
+                      <div className="oh-sa-users-stack">
                   <div className="oh-sa-users-kv">
                     <div>
                       <span>{t("users.fields.currentPlan")}</span>
@@ -1068,10 +1131,23 @@ function UserDetailDrawer({
                     </Button>
                   </div>
                 </div>
-              ) : null}
+                    </div>
+                    <SubscriptionHistory userId={profile.id} />
+                  </div>
+                ) : null}
 
-              {tab === "courses" ? (
-                <div className="oh-sa-users-stack">
+                {activeSection === "orders" ? <WorkSection userId={profile.id} role={profile.role} activity={activity} /> : null}
+
+                {activeSection === "financial" ? (
+                  <div className="oh-ucc-stack">
+                    <FinancialSection userId={profile.id} role={profile.role} />
+                  </div>
+                ) : null}
+
+                {activeSection === "training" ? (
+                  <div className="oh-ucc-card" data-testid="ucc-training">
+                    <h3 className="oh-ucc-card__h">{t("users.ucc.nav.training")}</h3>
+                    <div className="oh-sa-users-stack">
                   <p className="oh-sa-users-muted">
                     {t("users.courseSummary", {
                       status: courseLabel(t, training?.status),
@@ -1202,51 +1278,21 @@ function UserDetailDrawer({
                     </div>
                   )}
                 </div>
-              ) : null}
+                  </div>
+                ) : null}
 
-              {tab === "activity" ? (
-                <div className="oh-sa-users-kv">
-                  <div>
-                    <span>{t("users.activity.asClient")}</span>
-                    <strong>{activity?.ordersAsClient ?? 0}</strong>
+                {activeSection === "restrictions" ? (
+                  <div className="oh-ucc-stack">
+                    <RestrictionsSection userId={profile.id} profileId={profile.id} />
                   </div>
-                  <div>
-                    <span>{t("users.activity.asFreelancer")}</span>
-                    <strong>{activity?.ordersAsFreelancer ?? 0}</strong>
-                  </div>
-                  <div>
-                    <span>{t("users.activity.bids")}</span>
-                    <strong>{activity?.bids ?? 0}</strong>
-                  </div>
-                  <div>
-                    <span>{t("users.activity.lastSeen")}</span>
-                    <strong>{formatLocaleDateTime(activity?.lastSeenAt || profile.lastSeenAt, locale)}</strong>
-                  </div>
-                </div>
-              ) : null}
+                ) : null}
 
-              {tab === "audit" ? (
-                auditEvents.length === 0 ? (
-                  <DashboardEmptyState title={t("users.audit.emptyTitle")} description={t("users.audit.emptyDescription")} />
-                ) : (
-                  <ul className="oh-sa-users-audit">
-                    {auditEvents.map((ev) => (
-                      <li key={ev.id}>
-                        <div className="oh-sa-users-audit__top">
-                          <strong>{ev.action}</strong>
-                          <span>{formatLocaleDateTime(ev.createdAt, locale)}</span>
-                        </div>
-                        <p>{ev.reason || "—"}</p>
-                        <span className="oh-sa-users-muted">{t("users.byActor", { name: ev.actorName || ev.actorAdminId || "—" })}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : null}
-            </>
-          ) : null}
+                {activeSection === "audit" ? <AuditSection userId={profile.id} /> : null}
+              </>
+            ) : null}
+          </main>
         </div>
-      </aside>
+      </div>
     </div>
   );
 }
@@ -1269,7 +1315,12 @@ export default function SuperAdminUsersPage() {
   const searchInputRef = useRef(null);
   const [selected, setSelected] = useState(() => new Set());
   const [plans, setPlans] = useState([]);
-  const [detailUserId, setDetailUserId] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Deep link: /dashboard/super-admin/users?userId=123 opens the workspace directly.
+  const [detailUserId, setDetailUserId] = useState(() => {
+    const raw = searchParams.get("userId");
+    return raw && /^\d+$/.test(raw) ? raw : null;
+  });
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
@@ -1407,6 +1458,11 @@ export default function SuperAdminUsersPage() {
 
   const closeDetail = () => {
     setDetailUserId(null);
+    if (searchParams.has("userId")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("userId");
+      setSearchParams(next, { replace: true });
+    }
     setDetail(null);
     setDetailError("");
   };
