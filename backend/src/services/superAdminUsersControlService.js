@@ -15,6 +15,7 @@ const {
 const subscriptionsService = require("./subscriptionsService");
 const freelancerAccountActivationKycService = require("./freelancerAccountActivationKycService");
 const notificationRealtimeHub = require("./notificationRealtimeHub");
+const workspaceService = require("./superAdminUserWorkspaceService");
 const {
   MANUAL_IDENTITY_METHODS,
   COURSE_COMPLETION_REASON_CODES,
@@ -1034,20 +1035,39 @@ async function getUserDetail(userId) {
   }
 
   const isFreelancer = row.role === ROLES.FREELANCER;
-  const subscription = isFreelancer ? sanitizeSubscription(await getCurrentSubscriptionSafe(uid)) : null;
-  const marketplacePlan = isFreelancer ? await getCanonicalMarketplacePlanSafe(uid) : null;
-  const eligibility = isFreelancer ? await getEligibilitySafe(uid) : null;
-  const kycRow = isFreelancer ? await loadLatestKycRequest(uid) : null;
-  const manualIdentity = isFreelancer ? await loadManualIdentityVerification(uid) : null;
+  const none = (v) => Promise.resolve(v);
+  // Independent canonical reads run in parallel (each is ~1 DB round trip to Neon).
+  // Heavy history (orders, ledger, full audit, identity revisions) is lazy-loaded
+  // per section via superAdminUserWorkspaceService.getUserSection.
+  const [
+    rawSubscription,
+    marketplacePlan,
+    eligibility,
+    kycRow,
+    manualIdentity,
+    courses,
+    requiredCourseId,
+    activity,
+    auditEvents,
+    workspace,
+  ] = await Promise.all([
+    isFreelancer ? getCurrentSubscriptionSafe(uid) : none(null),
+    isFreelancer ? getCanonicalMarketplacePlanSafe(uid) : none(null),
+    isFreelancer ? getEligibilitySafe(uid) : none(null),
+    isFreelancer ? loadLatestKycRequest(uid) : none(null),
+    isFreelancer ? loadManualIdentityVerification(uid) : none(null),
+    isFreelancer ? loadCoursesForUser(uid) : none([]),
+    isFreelancer ? loadRequiredTrainingCourseId() : none(null),
+    loadActivityCounts(uid),
+    loadAuditEvents(uid, 10),
+    workspaceService.getWorkspaceExtras(row),
+  ]);
+  const subscription = isFreelancer ? sanitizeSubscription(rawSubscription) : null;
   const identity = mapIdentityForAdmin(kycRow, manualIdentity);
-  const courses = isFreelancer ? await loadCoursesForUser(uid) : [];
-  const requiredCourseId = isFreelancer ? await loadRequiredTrainingCourseId() : null;
   const training = aggregateCoursesForAdmin(courses);
   const orderReadiness = isFreelancer
     ? buildOrderReadiness({ user: row, eligibility, identity, courses, requiredCourseId })
     : null;
-  const activity = await loadActivityCounts(uid);
-  const auditEvents = await loadAuditEvents(uid, 40);
   const blockers = buildBlockers({
     user: row,
     orderReadiness,
@@ -1066,7 +1086,12 @@ async function getUserDetail(userId) {
       termsAccepted: Boolean(row.terms_accepted),
       lastSeenAt: activity.lastSeenAt,
       isOnline: notificationRealtimeHub.isUserOnline(uid),
+      ...(workspace.extended || {}),
+      lastLoginRecorded: workspace.lastLoginRecorded,
     },
+    legacyProfile: workspace.legacy,
+    restrictions: workspace.restrictions,
+    workspaceSections: workspace.sections,
     subscription,
     marketplacePlan,
     eligibility: eligibility

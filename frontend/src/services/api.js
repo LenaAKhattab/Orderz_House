@@ -3002,7 +3002,8 @@ export const listSuperAdminUsersRequest = async (params = {}) => {
 };
 
 export const getSuperAdminUserDetailRequest = async (userId) => {
-  const { data } = await api.get(`/super-admin/users/${encodeURIComponent(userId)}`);
+  // Full workspace payload: independent reads run in parallel server-side; allow slow links.
+  const { data } = await api.get(`/super-admin/users/${encodeURIComponent(userId)}`, { timeout: 25000 });
   return data;
 };
 
@@ -3053,6 +3054,15 @@ export const revokeSuperAdminAccountRestrictionRequest = async (id, payload = {}
 
 export const extendSuperAdminAccountRestrictionRequest = async (id, payload) => {
   const { data } = await api.post(`/super-admin/account-restrictions/${encodeURIComponent(id)}/extend`, payload);
+  return data;
+};
+
+/** UCC 3.0: lazily loaded, server-paginated user workspace section (Super Admin only). */
+export const getSuperAdminUserSectionRequest = async (userId, section, params = {}) => {
+  const { data } = await api.get(
+    `/super-admin/users/${encodeURIComponent(userId)}/workspace/${encodeURIComponent(section)}`,
+    { params, timeout: 20000 },
+  );
   return data;
 };
 

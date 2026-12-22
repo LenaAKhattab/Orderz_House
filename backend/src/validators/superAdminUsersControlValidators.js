@@ -4,6 +4,16 @@ const userIdParam = [
   param("userId").isInt({ min: 1 }).withMessage("معرّف المستخدم غير صالح."),
 ];
 
+const userSectionValidators = [
+  ...userIdParam,
+  param("section")
+    .isIn(["orders", "offers", "bids", "deliveries", "subscriptions", "financial", "restrictions", "identity", "audit"])
+    .withMessage("قسم غير معروف."),
+  query("page").optional().isInt({ min: 1, max: 1000 }),
+  query("pageSize").optional().isInt({ min: 1, max: 50 }),
+  query("scope").optional().isIn(["client", "freelancer"]),
+];
+
 const listUsersValidators = [
   query("q").optional().isString().isLength({ max: 200 }),
   query("role").optional().isString().isLength({ max: 40 }),
@@ -106,6 +116,7 @@ const bulkActionsValidators = [
 ];
 
 module.exports = {
+  userSectionValidators,
   userIdParam,
   listUsersValidators,
   patchAccountValidators,

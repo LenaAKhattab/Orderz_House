@@ -11,6 +11,7 @@ import '../data/super_admin_models.dart';
 import '../data/super_admin_package_models.dart';
 import 'super_admin_action_dialogs.dart';
 import 'super_admin_queue_screens.dart';
+import 'super_admin_user_workspace.dart';
 import 'super_admin_ui.dart';
 import '../../../core/i18n/i18n.dart';
 
@@ -468,6 +469,14 @@ class _SuperAdminPackageUserDetailScreenState extends ConsumerState<SuperAdminPa
                   outlined: true,
                   onPressed: () => context.push(AppRoutes.superAdminActivationKycPath(detail.identityRequestId!)),
                 ),
+              ],
+              // UCC 3.0: full user profile + lazy history — Super Admin only; Admin keeps
+              // the narrower user-ops view above.
+              if (!ref.watch(superAdminStaffIsAdminProvider)) ...[
+                const SizedBox(height: 18),
+                Text(tr('الملف الكامل للمستخدم'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                const SizedBox(height: 8),
+                SuperAdminUserWorkspacePanel(userId: widget.userId),
               ],
               if (detail.auditEvents.isNotEmpty) ...[
                 const SizedBox(height: 18),
