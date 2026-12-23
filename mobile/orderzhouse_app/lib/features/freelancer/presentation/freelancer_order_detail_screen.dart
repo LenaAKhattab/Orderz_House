@@ -245,37 +245,31 @@ class _FreelancerDeliverySection extends ConsumerStatefulWidget {
 
 class _FreelancerDeliverySectionState extends ConsumerState<_FreelancerDeliverySection> {
   Future<void> _openDeliverySheet() async {
-    final deliveryState = ref.read(freelancerDeliveryControllerProvider(widget.orderId));
-    final attachments = await showSubmitFreelancerDeliverySheet(
+    final delivered = await showSubmitFreelancerDeliverySheet(
       context,
+      orderId: widget.orderId,
       order: widget.order,
-      isSubmitting: deliveryState.isSubmitting,
     );
-    if (attachments == null || attachments.isEmpty || !mounted) return;
-
-    try {
-      await ref.read(freelancerDeliveryControllerProvider(widget.orderId).notifier).submitDelivery(attachments);
-      if (!mounted) return;
-      ref.invalidate(freelancerOrderDetailProvider(widget.orderId));
-      ref.read(freelancerMyOrdersControllerProvider.notifier).load(refresh: true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(tr('تم إرسال التسليم بنجاح — بانتظار مراجعة العميل.'))),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(apiErrorMessage(e, fallback: tr('تعذر إرسال التسليم.'))),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+    if (!mounted) return;
+    // Also refresh after a failed attempt: the server may have recorded the delivery even though
+    // the response never arrived (timeout), and the order must then show its real status.
+    final attemptFailed = ref.read(freelancerDeliveryControllerProvider(widget.orderId)).error != null;
+    if (!delivered && !attemptFailed) return;
+    ref.invalidate(freelancerOrderDetailProvider(widget.orderId));
+    ref.read(freelancerMyOrdersControllerProvider.notifier).load(refresh: true);
+    if (!delivered) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(tr('تم إرسال التسليم بنجاح — بانتظار مراجعة العميل.'))),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final order = widget.order;
     final deliveryState = ref.watch(freelancerDeliveryControllerProvider(widget.orderId));
+    // While the order refreshes after a delivery its old status is still shown; do not offer to deliver again.
+    final busy = deliveryState.isSubmitting ||
+        ref.watch(freelancerOrderDetailProvider(widget.orderId).select((o) => o.isLoading));
     final canDeliver = freelancerCanDeliverOrder(order);
     final revisionNote = order.clientRevisionNote?.trim();
 
@@ -316,8 +310,8 @@ class _FreelancerDeliverySectionState extends ConsumerState<_FreelancerDeliveryS
           const SizedBox(height: 12),
           OhButton(
             label: deliveryState.isSubmitting ? tr('جارٍ الإرسال...') : tr('تسليم العمل'),
-            isLoading: deliveryState.isSubmitting,
-            onPressed: deliveryState.isSubmitting ? null : _openDeliverySheet,
+            isLoading: busy,
+            onPressed: busy ? null : _openDeliverySheet,
           ),
         ],
       );

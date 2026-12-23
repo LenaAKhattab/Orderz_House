@@ -10,10 +10,15 @@ class FreelancerDeliveryApi {
 
   static const _multipartTimeout = Duration(seconds: 120);
 
-  Future<FreelancerMyOrder> submitDelivery(String orderId, FormData formData) async {
+  Future<FreelancerMyOrder> submitDelivery(
+    String orderId,
+    FormData formData, {
+    ProgressCallback? onSendProgress,
+  }) async {
     final response = await _dio.post<dynamic>(
       '/freelancer/my-orders/$orderId/delivery',
       data: formData,
+      onSendProgress: onSendProgress,
       options: Options(
         contentType: 'multipart/form-data',
         sendTimeout: _multipartTimeout,

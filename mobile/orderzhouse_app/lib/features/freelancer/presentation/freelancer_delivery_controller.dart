@@ -11,19 +11,25 @@ class FreelancerDeliveryState {
   const FreelancerDeliveryState({
     this.isSubmitting = false,
     this.error,
+    this.uploadProgress,
   });
 
   final bool isSubmitting;
   final String? error;
 
+  /// Upload fraction (0–1) while files are being sent; null when idle or unknown.
+  final double? uploadProgress;
+
   FreelancerDeliveryState copyWith({
     bool? isSubmitting,
     String? error,
+    double? uploadProgress,
     bool clearError = false,
   }) {
     return FreelancerDeliveryState(
       isSubmitting: isSubmitting ?? this.isSubmitting,
       error: clearError ? null : (error ?? this.error),
+      uploadProgress: uploadProgress,
     );
   }
 }
@@ -43,7 +49,14 @@ class FreelancerDeliveryController extends AutoDisposeFamilyNotifier<FreelancerD
 
     state = state.copyWith(isSubmitting: true, clearError: true);
     try {
-      final updated = await ref.read(freelancerDeliveryRepositoryProvider).submitDelivery(arg, attachments);
+      final updated = await ref.read(freelancerDeliveryRepositoryProvider).submitDelivery(
+            arg,
+            attachments,
+            onSendProgress: (sent, total) {
+              if (!state.isSubmitting || total <= 0) return;
+              state = state.copyWith(uploadProgress: (sent / total).clamp(0.0, 1.0));
+            },
+          );
       state = state.copyWith(isSubmitting: false);
       return updated;
     } catch (e) {
