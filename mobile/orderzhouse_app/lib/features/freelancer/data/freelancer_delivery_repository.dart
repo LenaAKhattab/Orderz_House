@@ -17,10 +17,11 @@ class FreelancerDeliveryRepository {
 
   Future<FreelancerMyOrder> submitDelivery(
     String orderId,
-    List<SelectedOrderAttachment> attachments,
-  ) async {
+    List<SelectedOrderAttachment> attachments, {
+    void Function(int sent, int total)? onSendProgress,
+  }) async {
     final formData = await buildFreelancerDeliveryFormData(attachments);
-    return _api.submitDelivery(orderId, formData);
+    return _api.submitDelivery(orderId, formData, onSendProgress: onSendProgress);
   }
 }
 
