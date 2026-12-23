@@ -30,6 +30,13 @@
         android:name="android.hardware.camera.any"
         android:required="false"
         tools:replace="android:required" />
+    <!-- The CAMERA permission implies these two as required, which hides the app from devices without them. -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.camera.autofocus"
+        android:required="false" />
     <application
         android:label="Orderz House"
         android:name="${applicationName}"

@@ -1,7 +1,7 @@
 name: orderzhouse_app
 description: Orderz House — client mobile app (Flutter MVP).
 publish_to: 'none'
-version: 8.3.2+8122
+version: 8.3.3+8123
 
 environment:
   sdk: ^3.11.0
