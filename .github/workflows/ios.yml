@@ -1,0 +1,115 @@
+name: iOS
+
+# compile: every pull request that touches the iOS project, no signing and no secrets.
+# testflight: started by hand from main; signs in Apple's cloud and uploads to TestFlight. Never submits for review.
+# This repository is public, so the app is never stored as a workflow artifact.
+on:
+  pull_request:
+    paths:
+      - "mobile/orderzhouse_app/ios/**"
+      - "mobile/orderzhouse_app/pubspec.*"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: "3.44.2"
+  APP_DIR: mobile/orderzhouse_app
+  BUNDLE_ID: com.orderzhouse.app
+
+jobs:
+  compile:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Compile without signing
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          xcodebuild -version
+          # The real Firebase file is only needed in a build that ships.
+          plutil -create xml1 ios/Runner/GoogleService-Info.plist
+          flutter pub get
+          flutter build ios --release --no-codesign
+      - name: Check the built app
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          APP=build/ios/iphoneos/Runner.app/Info.plist
+          test "$(plutil -extract CFBundleIdentifier raw "$APP")" = "$BUNDLE_ID"
+          for key in NSCameraUsageDescription NSPhotoLibraryUsageDescription CFBundleShortVersionString CFBundleVersion DTSDKName; do
+            echo "$key: $(plutil -extract $key raw "$APP")"
+          done
+
+  testflight:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 90
+    environment: ios-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore keys
+        env:
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          IOS_GOOGLE_SERVICE_INFO_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_B64 }}
+        run: |
+          for name in ASC_KEY_P8_B64 ASC_KEY_ID ASC_ISSUER_ID IOS_GOOGLE_SERVICE_INFO_B64; do
+            test -n "${!name}" || { echo "::error::Missing secret $name"; exit 1; }
+          done
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY_P8_B64" | base64 -d > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          chmod 600 ~/.appstoreconnect/private_keys/*.p8
+          printf '%s' "$IOS_GOOGLE_SERVICE_INFO_B64" | base64 -d > "$APP_DIR/ios/Runner/GoogleService-Info.plist"
+          test "$(plutil -extract BUNDLE_ID raw "$APP_DIR/ios/Runner/GoogleService-Info.plist")" = "$BUNDLE_ID"
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Archive and sign
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          flutter pub get
+          flutter build ios --release --config-only --no-codesign
+          (cd ios && pod install)
+          # Ad-hoc signature keeps the entitlements; the export step signs with the company's
+          # cloud-managed distribution certificate, so no certificate or Mac has to be kept anywhere.
+          xcodebuild archive -quiet -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- "CODE_SIGN_IDENTITY[sdk=iphoneos*]=-" AD_HOC_CODE_SIGNING_ALLOWED=YES
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Verify the signed app
+        run: |
+          cd "$RUNNER_TEMP/export" && unzip -q ./*.ipa -d check
+          APP=check/Payload/Runner.app
+          codesign --verify --deep --strict "$APP"
+          test "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" = "$BUNDLE_ID"
+          codesign -d --entitlements :- "$APP" > ent.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' ent.plist)" = "production"
+          echo "Version $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist") ($(plutil -extract CFBundleVersion raw "$APP/Info.plist"))"
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: xcrun altool --upload-app --type ios --file "$RUNNER_TEMP"/export/*.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - name: Remove keys
+        if: always()
+        run: rm -rf ~/.appstoreconnect/private_keys "$APP_DIR/ios/Runner/GoogleService-Info.plist"

@@ -269,10 +269,66 @@ describe("sessions end after a forgot-password reset", () => {
     assert.equal(find(/^COMMIT$/).length, 1);
   });
 
-  it("self-service password change does not end other sessions", async () => {
+  it("self-service password change ends earlier sessions and open streams, and signs this device in again", async () => {
+    const hub = require("../src/services/notificationRealtimeHub");
+    const stream = Object.assign(new EventEmitter(), { end() { this.writableEnded = true; } });
+    hub.subscribe(7, stream);
+    let stamp = null;
+    rules.push(
+      [/SELECT id, password_hash/, [{ id: 7, password_hash: bcrypt.hashSync("Old-Pass-1", 4) }]],
+      [/^UPDATE users SET password_hash/, ([, , at]) => { stamp = at; return 1; }],
+      [/FROM users/, [{ id: 7, role: "client", is_active: true, email_verified: true, email: "c@x.test" }]],
+      [/FROM user_roles ur JOIN roles r/, [{ name: "client" }]],
+    );
+    const before = { iat: Math.floor(Date.now() / 1000) - 5 };
+    const out = {};
+    const res = { cookie(...c) { out.cookie = c; return this; }, status(c) { out.status = c; return this; }, json(b) { out.body = b; return this; } };
+    await require("../src/controllers/profileController").patchPassword(
+      { auth: { userId: 7 }, headers: { "x-client-platform": "mobile" }, get: () => undefined, body: { currentPassword: "Old-Pass-1", newPassword: "New-Pass-1" } },
+      res,
+      (err) => { throw err; },
+    );
+    const row = { sessions_valid_after: stamp };
+    assert.equal(out.status, 200);
+    assert.equal(authService.isTokenRevokedForUser(before, row), true);
+    assert.equal(stream.writableEnded, true);
+    assert.equal(hub.isUserOnline(7), false);
+    const token = out.body?.data?.accessToken || out.cookie?.[1];
+    assert.equal(authService.isTokenRevokedForUser(jwt.verify(token, process.env.JWT_SECRET), row), false);
+  });
+
+  it("wrong current password changes nothing", async () => {
     rules.push([/SELECT id, password_hash/, [{ id: 7, password_hash: bcrypt.hashSync("Old-Pass-1", 4) }]]);
-    await authService.changePasswordForUser(7, "Old-Pass-1", "New-Pass-1");
-    assert.equal(find(/sessions_valid_after/).length, 0);
+    await assert.rejects(authService.changePasswordForUser(7, "bad", "New-Pass-1"));
+    assert.equal(log.filter(isWrite).length, 0);
+  });
+
+  it("an open stream ends when the account, session or role it was opened with changes", async () => {
+    const { isStreamIdentityCurrent } = require("../src/middleware/notificationStreamAuth");
+    const hub = require("../src/services/notificationRealtimeHub");
+    let user = { id: 7, role: "client", is_active: true, sessions_valid_after: null };
+    let roles = ["client"];
+    rules.push([/FROM users WHERE id = \$1::bigint/, () => [user]], [/FROM user_roles ur JOIN roles r/, () => roles.map((name) => ({ name }))]);
+    const opened = { claims: { sub: "7", iat: 1000, exp: 4102444800 }, roles: ["client"] };
+    assert.equal(await isStreamIdentityCurrent(opened), true);
+    roles = ["freelancer"];
+    assert.equal(await isStreamIdentityCurrent(opened), false);
+    roles = ["client"];
+    user = { ...user, is_active: false };
+    assert.equal(await isStreamIdentityCurrent(opened), false);
+    user = { ...user, is_active: true, sessions_valid_after: new Date().toISOString() };
+    assert.equal(await isStreamIdentityCurrent(opened), false);
+
+    const run = async (isStillValid) => {
+      const res = Object.assign(new EventEmitter(), { write() { return true; }, end() { this.writableEnded = true; } });
+      hub.startHeartbeat(res, { isStillValid, intervalMs: 5 });
+      await new Promise((r) => { setTimeout(r, 60); });
+      res.emit("close");
+      return Boolean(res.writableEnded);
+    };
+    assert.equal(await run(async () => false), true);
+    assert.equal(await run(async () => true), false);
+    assert.equal(await run(async () => { throw new Error("db hiccup"); }), false);
   });
 
   it("migration 223 is additive and idempotent", () => {

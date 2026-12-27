@@ -527,6 +527,7 @@ async function resetPasswordWithToken(emailRaw, resetTokenPlain, newPassword) {
       Number(row.id),
     ]);
     await client.query("COMMIT");
+    require("./notificationRealtimeHub").disconnectUser(uid);
   } catch (e) {
     try {
       await client.query("ROLLBACK");

@@ -37,6 +37,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>يستخدم Orderz House الكاميرا فقط عندما تختار تصوير وثيقة هويتك للتحقق من حسابك.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>لا يسجل Orderz House الصوت. تتضمن مكتبة الكاميرا هذا الإذن ولا يطلبه التطبيق.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>يحتاج Orderz House إلى الوصول إلى مكتبة الصور فقط عندما تختار صورة أو ملفًا لإرفاقه بطلبك.</string>
 	<key>UIApplicationSceneManifest</key>

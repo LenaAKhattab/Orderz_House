@@ -452,6 +452,31 @@ async function getCurrentActiveCycle(membershipId, options = {}) {
   return mapCycle(rows[0] || null);
 }
 
+function isTermOver(mem, instant) {
+  return Boolean(
+    isReconcileStatus(mem.status) && mem.paid_term_ends_at && toUtcDate(mem.paid_term_ends_at) <= instant,
+  );
+}
+
+/** What reconciliation does to a current membership. Pure: shared by the job and its read-only dry run. */
+function planMembershipReconcile(mem, plan, instant) {
+  if (isTermOver(mem, instant)) return { expire: true, dueCycleNumber: null };
+  const startedAt = mem.started_at || mem.paid_term_starts_at;
+  if (!startedAt) return { expire: false, dueCycleNumber: null };
+  // Term-scoped allowance never rolls into a second cycle within the same entitlement.
+  if (isTermScopedPlan(plan) && startedAt) {
+    return { expire: false, dueCycleNumber: toUtcDate(startedAt) <= instant ? 1 : null };
+  }
+  return {
+    expire: false,
+    dueCycleNumber: resolveCycleNumberAt({
+      membershipStartedAt: startedAt,
+      at: instant,
+      anchorDay: mem.cycle_anchor_day,
+    }),
+  };
+}
+
 /**
  * Idempotent reconciliation for one membership.
  * Strategy B: create ONLY the due anniversary cycle (correct cycle_number).
@@ -476,11 +501,7 @@ async function reconcileMembershipCycles({
       return { ok: false, reason: "not_found" };
     }
 
-    if (
-      isReconcileStatus(mem.status) &&
-      mem.paid_term_ends_at &&
-      toUtcDate(mem.paid_term_ends_at) <= instant
-    ) {
+    if (isTermOver(mem, instant)) {
       await client.query(
         `UPDATE freelancer_marketplace_memberships
          SET status = 'expired',
@@ -517,22 +538,11 @@ async function reconcileMembershipCycles({
       return { ok: true, expired: false, cycle: null, reason: "membership_not_reconcileable" };
     }
 
-    const startedAt = mem.started_at || mem.paid_term_starts_at;
     const reconcilePlan = await marketplaceMembershipPlansService.getMarketplaceMembershipPlanById(
       Number(mem.marketplace_plan_id),
       client,
     );
-    // Term-scoped allowance never rolls into a second cycle within the same entitlement.
-    const dueCycleNumber =
-      isTermScopedPlan(reconcilePlan) && startedAt
-        ? toUtcDate(startedAt) <= instant
-          ? 1
-          : null
-        : resolveCycleNumberAt({
-            membershipStartedAt: startedAt,
-            at: instant,
-            anchorDay: mem.cycle_anchor_day,
-          });
+    const { dueCycleNumber } = planMembershipReconcile(mem, reconcilePlan, instant);
     if (dueCycleNumber == null) {
       if (ownTxn) await client.query("COMMIT");
       return { ok: true, cycle: null, reason: "before_start" };
@@ -648,6 +658,7 @@ module.exports = {
   closeActiveCycle,
   getCurrentActiveCycle,
   reconcileMembershipCycles,
+  planMembershipReconcile,
   reconcileAllMarketplaceMembershipCycles,
   CYCLE_CREATION_STRATEGY: "lazy_current_only_with_db_reconciliation",
 };

@@ -1,5 +1,6 @@
 const notificationService = require("../services/notificationService");
 const realtimeHub = require("../services/notificationRealtimeHub");
+const { isStreamIdentityCurrent } = require("../middleware/notificationStreamAuth");
 
 function viewerRole(req) {
   return req.auth?.primaryRole || req.auth?.role || null;
@@ -92,7 +93,8 @@ async function streamNotifications(req, res, next) {
     res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, userId: String(userId) })}\n\n`);
 
     realtimeHub.subscribe(userId, res);
-    realtimeHub.startHeartbeat(res);
+    const opened = { claims: { ...req.user }, roles: req.auth.roles };
+    realtimeHub.startHeartbeat(res, { isStillValid: () => isStreamIdentityCurrent(opened) });
 
     req.on("close", () => {
       realtimeHub.unsubscribe(userId, res);

@@ -6,6 +6,7 @@ const subscriptionsService = require("../services/subscriptionsService");
 const { uploadAvatarBuffer, destroyByPublicId } = require("../services/cloudinaryUploadService");
 const { ROLES } = require("../constants/roles");
 const { createPublicApiError } = require("../utils/publicApiError");
+const { sendAuthSuccess } = require("../utils/authSessionResponse");
 
 const getProfileMe = async (req, res, next) => {
   try {
@@ -49,7 +50,9 @@ const patchPassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
     await authService.changePasswordForUser(req.auth.userId, currentPassword, newPassword);
-    return res.status(200).json({ success: true, message: "تم تحديث كلمة المرور." });
+    // Every earlier session ends here; this device continues with a new one.
+    const { user, token } = await authService.buildAuthResponseForUserId(req.auth.userId);
+    return sendAuthSuccess(res, { req, user, token, message: "تم تحديث كلمة المرور." });
   } catch (err) {
     return next(err);
   }

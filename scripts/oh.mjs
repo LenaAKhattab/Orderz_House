@@ -88,6 +88,8 @@ function doctor() {
   const add = (name, ok, detail = "") => rows.push([ok ? "OK  " : "WARN", name, detail]);
   const ver = (cmd, args) => capture(cmd, args);
   add("node", true, process.version);
+  capture("git", ["config", "core.hooksPath", ".githooks"]);
+  add("commit guard", capture("git", ["config", "core.hooksPath"]).out.trim() === ".githooks", ".githooks/pre-commit");
   const fl = ver(flutter(), ["--version"]);
   add("flutter", fl.ok, (fl.out.split("\n")[0] || fl.err).slice(0, 60));
   add("java (Android Studio JBR)", fs.existsSync(JBR), JBR);

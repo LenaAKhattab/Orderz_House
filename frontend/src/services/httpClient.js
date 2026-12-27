@@ -1,6 +1,7 @@
 import axios from "axios";
 import { getApiBaseUrl } from "../config/apiBase";
 import { readStoredLocale } from "../i18n/localePreference.js";
+import { localizeExternalOrderPayload } from "../i18n/externalOrderText.js";
 import { scrubArabicApiError } from "../utils/apiErrorMessage";
 
 export const TOKEN_KEY = "orderz_auth_token";
@@ -40,7 +41,10 @@ api.interceptors.request.use((config) => {
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    localizeExternalOrderPayload(response.data, readStoredLocale());
+    return response;
+  },
   (error) => Promise.reject(scrubArabicApiError(error)),
 );
 

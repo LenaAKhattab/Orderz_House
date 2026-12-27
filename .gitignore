@@ -87,3 +87,16 @@ id_ecdsa
 /backend/logs/
 *.7z
 *.tar.gz
+
+# --- Repository guard (scripts/security/check-tracked-files.mjs enforces the same list) ---
+**/_tmp*
+*.dump
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
