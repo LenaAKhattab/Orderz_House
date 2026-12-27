@@ -20,7 +20,7 @@ function Row({ label, value, dir }) {
       <div className="oh-review__k" style={{ minWidth: 140 }}>
         {label}
       </div>
-      <div className="oh-review__v" dir={dir || "rtl"}>
+      <div className="oh-review__v" dir={dir}>
         {value != null && value !== "" ? String(value) : "—"}
       </div>
     </div>

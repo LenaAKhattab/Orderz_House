@@ -423,6 +423,19 @@ async function maybeAutoCloseOnTargetReached(client, order, { now = new Date() }
   };
 }
 
+/** Economics may change only while an internal order is still unassigned and not started. */
+function assertOrderEconomicsEditable(order) {
+  const editable =
+    ["admin_created", "super_admin_created"].includes(order.source_type) &&
+    order.assigned_freelancer_id == null &&
+    ["draft", "published", "open_for_bids"].includes(order.order_status);
+  if (editable) return;
+  throw createAppError("لا يمكن تعديل القيم المالية لهذا الطلب في حالته الحالية.", 409, {
+    exposeToClient: true,
+    publicCode: NORMAL_ORDER_ERROR_CODES.NORMAL_ORDER_ECONOMIC_FIELDS_FROZEN,
+  });
+}
+
 async function orderHasValidApplications(client, orderId) {
   const count = await countValidApplicants(client, orderId);
   return count > 0;
@@ -507,6 +520,7 @@ async function patchPublishedOrderEconomicFields({
       throw createAppError("Order not found.", 404, { exposeToClient: true });
     }
 
+    assertOrderEconomicsEditable(order);
     await assertOrderEconomicFieldsMutable(client, orderId, patch);
 
     const rules = await getNormalOrderRules(client);
@@ -748,6 +762,8 @@ function resolveRefundModeForOutcome(orderRow, outcomeKey, rules) {
 
 /**
  * Idempotent reconcile for deadline-reached Orders still open for applications.
+ * Own client: one transaction per order, so a failure rolls that order back whole and it is retried next run.
+ * External client: runs inside the caller's transaction.
  */
 async function reconcileNormalOrderApplicationDeadlines({
   client: externalClient = null,
@@ -768,20 +784,30 @@ async function reconcileNormalOrderApplicationDeadlines({
           AND is_open_for_pool = TRUE
           AND order_status = 'open_for_bids'
         ORDER BY application_deadline_at ASC
-        LIMIT $2
-        FOR UPDATE SKIP LOCKED`,
+        LIMIT $2${own ? "" : "\n        FOR UPDATE SKIP LOCKED"}`,
       [new Date(now).toISOString(), Number(limit) || 50],
     );
 
     const results = [];
     for (const row of rows) {
-      // eslint-disable-next-line no-await-in-loop
-      const out = await reconcileSingleOrderDeadline({
-        client,
-        orderId: row.id,
-        now,
-      });
-      results.push(out);
+      if (!own) {
+        // eslint-disable-next-line no-await-in-loop
+        results.push(await reconcileSingleOrderDeadline({ client, orderId: row.id, now }));
+        continue;
+      }
+      /* eslint-disable no-await-in-loop */
+      try {
+        await client.query("BEGIN");
+        const out = await reconcileSingleOrderDeadline({ client, orderId: row.id, now });
+        await client.query("COMMIT");
+        results.push(out);
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {});
+        // eslint-disable-next-line no-console
+        console.error("[normal-order-deadline] reconcile failed", { orderId: String(row.id), error: err?.message || err });
+        results.push({ orderId: Number(row.id), skipped: true, reason: "error" });
+      }
+      /* eslint-enable no-await-in-loop */
     }
     return { processed: results.length, results, schemaReady: true };
   } finally {
@@ -800,6 +826,10 @@ async function reconcileSingleOrderDeadline({ client, orderId, now = new Date() 
   }
   if (!order.application_deadline_at || new Date(order.application_deadline_at) > new Date(now)) {
     return { orderId, skipped: true, reason: "deadline_not_reached" };
+  }
+  // Re-check under the row lock: an offer may have been selected since the candidate list was read.
+  if (order.order_status !== "open_for_bids" || order.assigned_freelancer_id) {
+    return { orderId, skipped: true, reason: "not_open_for_bids" };
   }
 
   const rules = await getNormalOrderRules(client);

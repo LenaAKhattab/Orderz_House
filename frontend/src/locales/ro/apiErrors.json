@@ -362,6 +362,17 @@
     "REWARD_PERIOD_OPEN_MONTH": "O perioadă nu poate fi aprobată înainte de sfârșitul lunii.",
     "REWARD_PERIOD_NOT_APPROVED": "Modifică direct ponderile unei perioade ciornă.",
     "REWARD_PERIOD_NOT_PAYABLE": "Această perioadă nu poate fi marcată ca plătită.",
-    "REWARD_PAYMENT_REFERENCE_REQUIRED": "Referința plății este obligatorie."
+    "REWARD_PAYMENT_REFERENCE_REQUIRED": "Referința plății este obligatorie.",
+    "DELIVERY_IN_PROGRESS": "Un alt transfer de fișiere pentru această comandă este în curs. Așteaptă finalizarea, apoi reîncarcă pagina.",
+    "FREELANCER_ACCOUNT_INACTIVE": "Contul acestui freelancer nu este activ, deci comanda nu îi poate fi atribuită.",
+    "SMART_ORDER_FREELANCER_NOT_ELIGIBLE": "Acest freelancer nu este eligibil în prezent pentru această comandă.",
+    "SMART_ORDER_CHANGE_PENDING": "O modificare a condițiilor așteaptă încă un răspuns. Rezolv-o mai întâi.",
+    "FINANCIAL_CLAIM_ALREADY_PAID": "O solicitare plătită sau cu o plată înregistrată nu poate fi modificată.",
+    "FINANCIAL_CLAIM_MANAGED_ORDER": "Câștigurile pentru această comandă au fost deja adăugate la soldul tău, deci nu este necesară o solicitare.",
+    "BONUS_ROW_HAS_PAID_SHARES": "Acest bonus nu poate fi modificat deoarece unele cote au fost deja plătite.",
+    "ROLE_CONVERSION_ACTIVE_ORDERS": "Contul nu poate fi convertit cât timp are comenzi active. Finalizează-le mai întâi.",
+    "ROLE_CONVERSION_FINANCIAL_HISTORY": "Contul nu poate fi convertit deoarece are înregistrări financiare. Contactează asistența.",
+    "UNSUPPORTED_SETTLEMENT_CURRENCY": "Decontările trebuie să fie în dinari iordanieni (JOD).",
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Această comandă are deja o solicitare financiară. Respinge-o înainte de a aproba decontarea."
   }
 }

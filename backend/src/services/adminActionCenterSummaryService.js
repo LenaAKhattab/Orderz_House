@@ -129,21 +129,41 @@ async function countPaidActivationPending() {
   });
 }
 
-const BID_COLLECTION_ATTENTION_SQL = `(
-  COALESCE(r.bid_collection_status, '') IN (
-    'minimum_not_met',
-    'threshold_reached',
-    'eligible_for_assignment',
-    'locked'
-  )
-  OR COALESCE(%ENTITY%.bid_collection_outcome, '') IN (
-    'minimum_not_met',
-    'threshold_reached'
+/**
+ * Bid collection waiting for a staff decision. Keep in sync with bidCollectionNeedsAttention in
+ * frontend/src/lib/staff/adminActionCenterCounts.js.
+ * The entity keeps its 'threshold_reached' outcome after the assignment, so an assigned / cancelled round never
+ * counts, and the threshold only counts while the entity can still be assigned (OPEN). A missed minimum closes
+ * the article itself, so it counts until the entity is FINISHED.
+ */
+function bidCollectionAttentionSql(entity, { open, finished }) {
+  return `(
+  COALESCE(r.bid_collection_status, '') NOT IN ('assigned', 'cancelled')
+  AND ${entity}.status NOT IN (${finished})
+  AND (
+    COALESCE(r.bid_collection_status, '') = 'minimum_not_met'
+    OR COALESCE(${entity}.bid_collection_outcome, '') = 'minimum_not_met'
+    OR (
+      ${entity}.status = ${open}
+      AND (
+        COALESCE(r.bid_collection_status, '') IN ('threshold_reached', 'eligible_for_assignment', 'locked')
+        OR COALESCE(${entity}.bid_collection_outcome, '') = 'threshold_reached'
+      )
+    )
   )
 )`;
+}
+
+const ARTICLE_ATTENTION_SQL = bidCollectionAttentionSql("a", {
+  open: "'published'",
+  finished: "'cancelled'",
+});
+const PANTRY_ATTENTION_SQL = bidCollectionAttentionSql("pr", {
+  open: "'open_for_bids'",
+  finished: "'assigned', 'in_progress', 'submitted', 'revision_requested', 'approved', 'archived'",
+});
 
 async function countArticlesPending() {
-  const attention = BID_COLLECTION_ATTENTION_SQL.replace(/%ENTITY%/g, "a");
   try {
     return await withDbStatementTimeout(async (client) => {
       const { rows } = await client.query(
@@ -151,7 +171,7 @@ async function countArticlesPending() {
          FROM marketplace_articles a
          LEFT JOIN opportunity_bid_collection_rounds r
            ON r.id = a.current_bid_collection_round_id
-         WHERE ${attention}`,
+         WHERE ${ARTICLE_ATTENTION_SQL}`,
       );
       return toCount(rows[0]?.n);
     });
@@ -161,8 +181,11 @@ async function countArticlesPending() {
   }
 }
 
+/**
+ * Bid collections needing a decision + deliveries waiting for review. A submitted request always has its
+ * submitted delivery, so only the delivery is counted; revision_requested waits for the freelancer.
+ */
 async function countPantryPending() {
-  const attention = BID_COLLECTION_ATTENTION_SQL.replace(/%ENTITY%/g, "pr");
   try {
     return await withDbStatementTimeout(async (client) => {
       const { rows } = await client.query(
@@ -172,14 +195,13 @@ async function countPantryPending() {
              FROM pantry_requests pr
              LEFT JOIN opportunity_bid_collection_rounds r
                ON r.id = pr.current_bid_collection_round_id
-             WHERE pr.status IN ('submitted', 'revision_requested')
-                OR ${attention}
+             WHERE ${PANTRY_ATTENTION_SQL}
            )
            +
            (
              SELECT COUNT(*)::int
              FROM pantry_deliveries d
-             WHERE d.status IN ('submitted', 'revision_requested')
+             WHERE d.status = 'submitted'
            )
          )::int AS n`,
       );
@@ -189,13 +211,7 @@ async function countPantryPending() {
     if (err?.code === "42P01" || err?.code === "42703") {
       return withDbStatementTimeout(async (client) => {
         const fallback = await client.query(
-          `SELECT (
-             (SELECT COUNT(*)::int FROM pantry_requests
-               WHERE status IN ('submitted', 'revision_requested'))
-             +
-             (SELECT COUNT(*)::int FROM pantry_deliveries
-               WHERE status IN ('submitted', 'revision_requested'))
-           )::int AS n`,
+          `SELECT COUNT(*)::int AS n FROM pantry_deliveries WHERE status = 'submitted'`,
         );
         return toCount(fallback.rows[0]?.n);
       });
@@ -296,6 +312,8 @@ module.exports = {
   countArticlesPending,
   countFeedbackPending,
   countUnreadNotifications,
+  ARTICLE_ATTENTION_SQL,
+  PANTRY_ATTENTION_SQL,
   toCount,
   safeCount,
   withTimeout,

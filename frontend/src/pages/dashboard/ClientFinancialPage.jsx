@@ -16,6 +16,7 @@ import ClientFixedOrderPayNowButton from "../../components/orders/ClientFixedOrd
 import { isClientFixedOrderAwaitingStripeCheckout } from "../../utils/clientFixedOrderPayNow";
 import { getSafeApiErrorMessage } from "../../utils/apiErrorMessage.js";
 import { statusLabel } from "../../i18n/statusRegistry.js";
+import { loadAllClientOrders, summarizeClientFinancials } from "../../utils/clientFinancialSummary.js";
 
 function paymentStatusLabel(s, t) {
   const key = `finance.client.paymentStatus.${String(s || "")}`;
@@ -46,9 +47,7 @@ export default function ClientFinancialPage() {
   const [busy, setBusy] = useState(true);
 
   const load = useCallback(async () => {
-    const res = await listClientMyOrdersRequest({ limit: 100, offset: 0 });
-    const list = res?.data?.orders ?? res?.orders;
-    setRows(Array.isArray(list) ? list : []);
+    setRows(await loadAllClientOrders(listClientMyOrdersRequest));
   }, []);
 
   useEffect(() => {
@@ -74,26 +73,7 @@ export default function ClientFinancialPage() {
     };
   }, [load, push]);
 
-  const summary = useMemo(() => {
-    let totalPaid = 0;
-    let pendingPayment = 0;
-    let unpaid = 0;
-    for (const o of rows) {
-      if (String(o?.paymentStatus || "") === "paid" && o?.budget != null) {
-        const n = Number(o.budget);
-        if (Number.isFinite(n)) totalPaid += n;
-      }
-      if (["pending_payment", "awaiting_payment_after_bid_selection"].includes(String(o?.orderStatus || ""))) {
-        pendingPayment += 1;
-      }
-      const pay = String(o?.paymentStatus || "");
-      const need = Boolean(o?.paymentRequired);
-      if (need && pay === "unpaid" && String(o?.orderStatus || "") !== "completed") {
-        unpaid += 1;
-      }
-    }
-    return { totalPaid, pendingPayment, unpaid };
-  }, [rows]);
+  const summary = useMemo(() => summarizeClientFinancials(rows), [rows]);
 
   return (
     <DashboardHubPage className="fdash-page--my-orders fdash-page--client-financial">

@@ -1346,5 +1346,101 @@
       "failed": "Camera nu a putut fi pornită.",
       "process": "Fotografia nu a putut fi procesată. Refă fotografia."
     }
+  },
+  "onboardingItems": {
+    "welcome": {
+      "title": "Bun venit la Orderz House",
+      "body": "Vă ghidăm pas cu pas până când contul este pregătit să primească comenzi.",
+      "cta": "Începeți acum",
+      "compact": "Începeți din pagina de pornire pentru a vedea pașii următori."
+    },
+    "profile": {
+      "title": "Verificați contul",
+      "body": "Completați datele și verificați contul înainte de a începe să primiți comenzi.",
+      "cta": "Finalizați verificarea",
+      "compact": "A mai rămas un pas până la activarea contului: completați datele."
+    },
+    "verification": {
+      "title": "Confirmați adresa de e-mail",
+      "body": "Confirmarea vă protejează contul și finalizează verificarea înainte de a solicita activarea.",
+      "cta": "Finalizați verificarea",
+      "compact": "A mai rămas un pas până la activarea contului: confirmați adresa de e-mail."
+    },
+    "training": {
+      "title": "Finalizați formarea",
+      "body": "Înainte de a primi comenzi, finalizați formarea pentru a afla cum funcționează platforma, ofertele, livrarea, calitatea și câștigurile.",
+      "cta": "Finalizați formarea acum",
+      "compact": "A mai rămas un pas până la activarea contului: finalizați formarea."
+    },
+    "request_activation": {
+      "title": "Contul este pregătit pentru activare",
+      "body": "Ați îndeplinit cerințele. Acum puteți solicita verificarea și activarea contului de lucru.",
+      "cta": "Solicitați activarea",
+      "compact": "A mai rămas un pas: solicitați activarea contului."
+    },
+    "pending_review": {
+      "title": "Contul este în curs de verificare",
+      "body": "Cererea de activare a ajuns la echipă și va fi analizată. Vă vom anunța când este aprobată.",
+      "cta": "Vedeți starea contului",
+      "compact": "Cererea de activare este în curs de analiză."
+    },
+    "activation_rejected": {
+      "title": "Solicitați din nou activarea",
+      "body": "Cererea de activare nu a fost aprobată. Consultați observațiile din cont și trimiteți din nou cererea când sunteți pregătit.",
+      "cta": "Vedeți starea contului",
+      "compact": "Verificați contul și solicitați din nou activarea."
+    },
+    "gs_how_to_start": {
+      "title": "Cum încep?",
+      "body": "Completați datele, apoi formarea, apoi solicitați activarea contului. După aprobare puteți candida la comenzile incluse în abonament."
+    },
+    "gs_what_is_tender": {
+      "title": "Ce este o ofertă?",
+      "body": "Prin ofertă candidați la o comandă. Se folosește una dintre ofertele disponibile în abonament, iar candidații sunt evaluați înainte de atribuire."
+    },
+    "gs_mini_bid": {
+      "title": "Ce este un Mini Bid?",
+      "body": "Un Mini Bid este o comandă mică sau bine delimitată la care candidați cu o ofertă din abonament. Candidații sunt apoi evaluați, iar dacă sunteți selectat, comanda ajunge în contul dumneavoastră pentru realizare și livrare."
+    },
+    "gs_mini_bid_article": {
+      "title": "Ce este un Mini Bid Article?",
+      "body": "Un Mini Bid Article este o comandă de scriere a unui articol cu titlu, condiții, număr de cuvinte și cerințe stabilite. Folosiți o ofertă pentru a candida. Dacă sunteți selectat, scrieți articolul și îl livrați pe platformă. După verificare și aprobare, câștigul este adăugat în cont."
+    },
+    "gs_how_selected": {
+      "title": "Cum este selectat un freelancer?",
+      "body": "Candidații sunt evaluați după pregătirea contului, ofertă și respectarea cerințelor. Candidatura nu garantează selecția."
+    },
+    "gs_after_assign": {
+      "title": "Ce se întâmplă după ce primesc o comandă?",
+      "body": "După atribuire, comanda apare în „Comenzile mele”, cu termenul și cerințele ei. Lucrați pe platformă și nu livrați prin canale externe."
+    },
+    "gs_how_deliver": {
+      "title": "Cum livrez?",
+      "body": "Încărcați fișierele sau textul cerut din pagina comenzii, înainte de termen. Pentru verificare contează doar livrarea prin platformă."
+    },
+    "gs_revision": {
+      "title": "Ce înseamnă „revizie solicitată”?",
+      "body": "La verificare s-a cerut o îmbunătățire anume. Faceți modificarea și livrați din nou în aceeași comandă, până la aprobare."
+    },
+    "gs_approved": {
+      "title": "Când este aprobată lucrarea?",
+      "body": "Lucrarea este aprobată după ce livrarea este acceptată conform condițiilor comenzii. Pe baza acestei aprobări se calculează câștigurile."
+    },
+    "gs_payout": {
+      "title": "Când se plătesc câștigurile?",
+      "body": "După aprobare, câștigurile apar la cererile de plată, conform politicii platformei. Sumele oficiale sunt în dinari iordanieni."
+    },
+    "gs_not_assigned": {
+      "title": "Ce se întâmplă dacă nu sunt selectat?",
+      "body": "Dacă nu sunteți selectat, comanda nu vă este atribuită. Oferta folosită se restituie numai conform regulilor abonamentului."
+    },
+    "gs_remaining_bids": {
+      "title": "Cum văd câte oferte mi-au rămas?",
+      "body": "Ofertele disponibile apar în panoul abonamentului sau al pachetului. Verificați pachetul înainte de a candida din nou."
+    },
+    "gs_ai_helper": {
+      "title": "Cum folosesc asistentul OrderzHouse AI?",
+      "body": "Asistentul explică modul de funcționare a platformei. Nu modifică starea comenzilor sau câștigurile și nu reprezintă un angajament financiar."
+    }
   }
 }

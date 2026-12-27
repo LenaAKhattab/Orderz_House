@@ -233,6 +233,26 @@ function ToastDashboardExitBridge() {
 }
 
 /**
+ * Shared "/dashboard/admin/orders" links (stored in existing notifications): super admins are sent to their own
+ * orders page with the same query (?orderId=…); admins keep the permission-guarded page.
+ */
+function AdminOrdersEntry() {
+  const { user } = useAuth();
+  const location = useLocation();
+  const role = user?.primaryRole || user?.role;
+  if (role === ROLE.SUPER_ADMIN) {
+    return <Navigate to={`/dashboard/super-admin/orders${location.search || ""}`} replace />;
+  }
+  return (
+    <RequireRole allowedRoles={[ROLE.ADMIN]}>
+      <RequirePermission permission={ADMIN_PAGE_PERMISSIONS.orders}>
+        <AdminOrdersPage />
+      </RequirePermission>
+    </RequireRole>
+  );
+}
+
+/**
  * S6: /dashboard/admin/finance is the link in finance.reward.approved notifications (sent to every staff
  * beneficiary). Admins stay here; a Super Admin is sent to the same page in the super-admin shell, keeping ?tab=.
  */
@@ -949,13 +969,7 @@ function App() {
                 />
                 <Route
                   path="/dashboard/admin/orders"
-                  element={
-                    <RequireRole allowedRoles={[ROLE.ADMIN]}>
-                      <RequirePermission permission={ADMIN_PAGE_PERMISSIONS.orders}>
-                        <AdminOrdersPage />
-                      </RequirePermission>
-                    </RequireRole>
-                  }
+                  element={<AdminOrdersEntry />}
                 />
                 <Route
                   path="/dashboard/admin/service-catalog"
@@ -1056,6 +1070,11 @@ function App() {
                       <DashboardPage />
                     </RequireRole>
                   }
+                />
+                {/* Legacy link in stored review insights; the review summary is on the freelancer home. */}
+                <Route
+                  path="/dashboard/freelancer/profile"
+                  element={<Navigate to="/dashboard/freelancer" replace />}
                 />
                 <Route
                   path="/dashboard/freelancer/notifications"

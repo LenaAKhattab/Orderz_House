@@ -1313,5 +1313,101 @@
       "failed": "The camera could not be started.",
       "process": "The photo could not be processed. Please retake it."
     }
+  },
+  "onboardingItems": {
+    "welcome": {
+      "title": "Welcome to Orderz House",
+      "body": "We will guide you step by step until your account is ready to receive work.",
+      "cta": "Start now",
+      "compact": "Start from the getting-started page to see your next steps."
+    },
+    "profile": {
+      "title": "Verify your account",
+      "body": "Complete your details and verify your account before you start receiving work.",
+      "cta": "Complete verification",
+      "compact": "One step left to activate your account: complete your details."
+    },
+    "verification": {
+      "title": "Confirm your email",
+      "body": "Confirming your email protects your account and completes verification before you request activation.",
+      "cta": "Complete verification",
+      "compact": "One step left to activate your account: confirm your email."
+    },
+    "training": {
+      "title": "Complete the training",
+      "body": "Before you can receive work, complete the training to learn how the platform, bids, delivery, quality and earnings work.",
+      "cta": "Complete training now",
+      "compact": "One step left to activate your account: complete the training."
+    },
+    "request_activation": {
+      "title": "Your account is ready for activation",
+      "body": "You have completed the requirements. You can now request review and activation of your work account.",
+      "cta": "Request activation",
+      "compact": "One step left: request account activation."
+    },
+    "pending_review": {
+      "title": "Your account is under review",
+      "body": "Your activation request has reached the team and will be reviewed. We will let you know once it is approved.",
+      "cta": "View account status",
+      "compact": "Your activation request is under review."
+    },
+    "activation_rejected": {
+      "title": "Activation must be requested again",
+      "body": "Your activation request was not approved. Check the notes on your account, then request again when you are ready.",
+      "cta": "View account status",
+      "compact": "Review your account and request activation again."
+    },
+    "gs_how_to_start": {
+      "title": "How do I start?",
+      "body": "Complete your details, then the training, then request account activation. Once approved, you can apply for the opportunities included in your subscription."
+    },
+    "gs_what_is_tender": {
+      "title": "What is a bid?",
+      "body": "A bid is an offer to take part in a work opportunity. It uses one of the bids available in your subscription; applicants are then evaluated before the order is assigned."
+    },
+    "gs_mini_bid": {
+      "title": "What is a Mini Bid?",
+      "body": "A Mini Bid is a small or clearly defined work opportunity you can apply for with one of the bids in your subscription. Applicants are then evaluated, and if you are selected the order moves to your account for you to complete and deliver."
+    },
+    "gs_mini_bid_article": {
+      "title": "What is a Mini Bid Article?",
+      "body": "A Mini Bid Article is an opportunity to write an article with a set title, conditions, word count and requirements. You use a bid to apply. If you are selected, you write the article and deliver it on the platform; it is then checked and reviewed before it is approved and its earnings are added to your account."
+    },
+    "gs_how_selected": {
+      "title": "How is a freelancer selected?",
+      "body": "Applicants are evaluated on account readiness, their bid and how well they meet the requirements. Applying does not guarantee selection."
+    },
+    "gs_after_assign": {
+      "title": "What happens after I receive an order?",
+      "body": "Once assigned, the order appears in “My orders” with its deadline and requirements. Do the work on the platform and do not deliver through external channels."
+    },
+    "gs_how_deliver": {
+      "title": "How do I deliver?",
+      "body": "Upload the required files or text from the order page before the deadline. Delivery on the platform is the only reference used for review."
+    },
+    "gs_revision": {
+      "title": "What does “revision requested” mean?",
+      "body": "The review asked for a specific improvement. Make the change and deliver again from the same order until the work is approved."
+    },
+    "gs_approved": {
+      "title": "When is my work approved?",
+      "body": "Work is approved once the reviewer accepts the delivery under the order terms. Earnings are based on this approval."
+    },
+    "gs_payout": {
+      "title": "When are earnings paid out?",
+      "body": "Once your work is approved, your earnings appear under claims according to platform policy. Official amounts are in Jordanian dinars."
+    },
+    "gs_not_assigned": {
+      "title": "What if I am not selected?",
+      "body": "If you are not selected, the order is not assigned to you. The bid you used is only returned according to the rules of your subscription."
+    },
+    "gs_remaining_bids": {
+      "title": "How do I see my remaining bids?",
+      "body": "Your available bids are shown in the subscription / plan panel. Check your plan before applying for new opportunities."
+    },
+    "gs_ai_helper": {
+      "title": "How do I use the OrderzHouse AI assistant?",
+      "body": "The assistant explains how the platform works. It does not change the status of orders or earnings and is not a financial commitment."
+    }
   }
 }

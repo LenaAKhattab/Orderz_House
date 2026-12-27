@@ -11,6 +11,8 @@ const {
   mapPantryDbError,
 } = require("../constants/pantry");
 const notificationService = require("./notificationService");
+const { assertFreelancerAccountActive } = require("../utils/freelancerAccountActive");
+const { getStaffNotificationTarget } = require("../utils/staffNotificationTarget");
 const pantryMembershipBid = require("./pantryMembershipBidService");
 const {
   resolvePantryApplicationBidCost,
@@ -146,6 +148,19 @@ function mapRequest(row, extras = {}) {
   };
 }
 
+/** Freelancer view: no staff-only notes, and never who won when it is not the viewer. */
+function forFreelancer(request, freelancerId) {
+  if (!request) return request;
+  const out = { ...request };
+  delete out.internalNotes;
+  if (out.assignedFreelancerId != null && Number(out.assignedFreelancerId) !== Number(freelancerId)) {
+    out.assignedFreelancerId = null;
+    out.assignedFreelancerName = null;
+    out.acceptedBidId = null;
+  }
+  return out;
+}
+
 async function integrationMapExtras(extra = {}) {
   const state = await pantryMembershipBid.getPantryMembershipBidIntegrationState();
   return {
@@ -195,6 +210,18 @@ function mapDelivery(row, files = []) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+/** Pantry staff notification: role + link follow the creator's own dashboard (Admin / Super Admin). */
+async function notifyPantryCreator(creatorUserId, payload) {
+  if (!creatorUserId) return;
+  const target = await getStaffNotificationTarget(creatorUserId);
+  await notifySafe({
+    recipientUserId: creatorUserId,
+    recipientRole: target.role,
+    link: `${target.base}/pantry`,
+    ...payload,
+  });
 }
 
 async function notifySafe(payload) {
@@ -393,6 +420,11 @@ async function updateRequest(id, payload) {
       "STATUS_PATCH_FORBIDDEN",
     );
   }
+  // Once a bid is accepted the agreed brief is fixed; only the staff notes stay editable.
+  const editsBrief = Object.keys(payload || {}).some((key) => key !== "internalNotes");
+  if (editsBrief && !["draft", "open_for_bids"].includes(existing.request.status)) {
+    throw httpError(409, "لا يمكن تعديل الطلب بعد إسناده.", "INVALID_STATUS");
+  }
 
   const validated = validatePantryRequestPayload(
     {
@@ -467,7 +499,7 @@ async function updateRequest(id, payload) {
        attachments = $15::jsonb,
        internal_notes = $16,
        updated_at = NOW()
-     WHERE id = $17
+     WHERE id = $17 AND status = $18
      RETURNING *`,
     [
       v.title,
@@ -487,9 +519,11 @@ async function updateRequest(id, payload) {
       JSON.stringify(v.attachments || []),
       v.internalNotes,
       id,
+      existing.request.status,
     ],
   );
   let row = rows[0];
+  if (!row) throw httpError(409, "تغيّرت حالة الطلب أثناء التعديل. حدّث الصفحة ثم حاول مجددًا.", "INVALID_STATUS");
   if (await pantryMembershipBid.pantryEconomySchemaReady()) {
     const extra = await pantryQuery(
       `UPDATE pantry_requests SET
@@ -498,7 +532,7 @@ async function updateRequest(id, payload) {
          eligible_tier_codes = $3::jsonb,
          application_deadline_at = $4,
          updated_at = NOW()
-       WHERE id = $5
+       WHERE id = $5 AND status = $6
        RETURNING *`,
       [
         v.applicationBidCost,
@@ -506,6 +540,7 @@ async function updateRequest(id, payload) {
         v.eligibleTierCodes ? JSON.stringify(v.eligibleTierCodes) : null,
         v.applicationDeadlineAt,
         id,
+        existing.request.status,
       ],
     );
     if (extra.rows[0]) row = extra.rows[0];
@@ -521,10 +556,11 @@ async function publishRequest(id) {
   }
   const { rows } = await pantryQuery(
     `UPDATE pantry_requests SET status = 'open_for_bids', updated_at = NOW()
-     WHERE id = $1
+     WHERE id = $1 AND status IN ('draft', 'open_for_bids')
      RETURNING *`,
     [id],
   );
+  if (!rows.length) throw httpError(409, "لا يمكن نشر هذا الطلب في حالته الحالية.", "INVALID_STATUS");
   // TODO: notify eligible freelancers about new pantry request.
   return mapRequest(rows[0], await integrationMapExtras());
 }
@@ -562,6 +598,7 @@ async function acceptBid(requestId, bidId, actorUserId, { overrideReason } = {})
     if (!canAdminAcceptBid(request.status, bid.status)) {
       throw httpError(409, "لا يمكن قبول هذا العرض الآن.", "INVALID_STATUS");
     }
+    await assertFreelancerAccountActive(bid.freelancer_id, client);
     const collectionService = require("./opportunityBidCollectionService");
     await collectionService.assertPantrySelectionAllowed(client, request);
     collectionService.assertPantryBidInCurrentRound(request, bid);
@@ -617,7 +654,7 @@ async function acceptBid(requestId, bidId, actorUserId, { overrideReason } = {})
       entityType: "pantry_request",
       entityId: String(requestId),
       link: "/dashboard/freelancer/pantry",
-      priority: "normal",
+      priority: "medium",
     });
 
     return {
@@ -650,9 +687,10 @@ async function rejectBid(requestId, bidId) {
     throw httpError(409, "لا يمكن رفض عرض غير معلّق.", "INVALID_STATUS");
   }
   const { rows } = await pantryQuery(
-    `UPDATE pantry_bids SET status = 'rejected', updated_at = NOW() WHERE id = $1 RETURNING *`,
+    `UPDATE pantry_bids SET status = 'rejected', updated_at = NOW() WHERE id = $1 AND status = 'pending' RETURNING *`,
     [bidId],
   );
+  if (!rows.length) throw httpError(409, "لا يمكن رفض عرض غير معلّق.", "INVALID_STATUS");
   return mapBid(rows[0]);
 }
 
@@ -711,22 +749,24 @@ async function listFilesForDelivery(deliveryId) {
   return rows;
 }
 
+/** Locks the request, then the delivery (same order as submitDelivery → no deadlocks). */
+async function lockDeliveryWithRequest(client, deliveryId) {
+  const pre = await client.query(`SELECT pantry_request_id FROM pantry_deliveries WHERE id = $1`, [deliveryId]);
+  if (!pre.rows.length) throw httpError(404, "التسليم غير موجود.", "NOT_FOUND");
+  const reqRes = await client.query(`SELECT * FROM pantry_requests WHERE id = $1 FOR UPDATE`, [
+    pre.rows[0].pantry_request_id,
+  ]);
+  if (!reqRes.rows.length) throw httpError(404, "طلب بيت المونة غير موجود.", "NOT_FOUND");
+  const delRes = await client.query(`SELECT * FROM pantry_deliveries WHERE id = $1 FOR UPDATE`, [deliveryId]);
+  if (!delRes.rows.length) throw httpError(404, "التسليم غير موجود.", "NOT_FOUND");
+  return { request: reqRes.rows[0], delivery: delRes.rows[0] };
+}
+
 async function approveDelivery(deliveryId, actorUserId, { archive = false } = {}) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const delRes = await client.query(`SELECT * FROM pantry_deliveries WHERE id = $1 FOR UPDATE`, [
-      deliveryId,
-    ]);
-    if (!delRes.rows.length) throw httpError(404, "التسليم غير موجود.", "NOT_FOUND");
-    const delivery = delRes.rows[0];
-
-    const reqRes = await client.query(
-      `SELECT * FROM pantry_requests WHERE id = $1 FOR UPDATE`,
-      [delivery.pantry_request_id],
-    );
-    if (!reqRes.rows.length) throw httpError(404, "طلب بيت المونة غير موجود.", "NOT_FOUND");
-    const request = reqRes.rows[0];
+    const { request, delivery } = await lockDeliveryWithRequest(client, deliveryId);
 
     if (archive) {
       if (!canAdminArchiveDelivery(delivery.status)) {
@@ -747,6 +787,9 @@ async function approveDelivery(deliveryId, actorUserId, { archive = false } = {}
           "ASSIGNEE_MISMATCH",
         );
       }
+    }
+    if (request.status !== (archive ? "approved" : "submitted")) {
+      throw httpError(409, "حالة الطلب الحالية لا تسمح بهذا الإجراء.", "INVALID_STATUS");
     }
 
     const nextDeliveryStatus = archive ? "archived" : "approved";
@@ -773,7 +816,7 @@ async function approveDelivery(deliveryId, actorUserId, { archive = false } = {}
       entityType: "pantry_delivery",
       entityId: String(deliveryId),
       link: "/dashboard/freelancer/pantry",
-      priority: "normal",
+      priority: "medium",
     });
 
     const files = await listFilesForDelivery(deliveryId);
@@ -802,12 +845,8 @@ async function requestRevision(deliveryId, actorUserId, feedback) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const delRes = await client.query(`SELECT * FROM pantry_deliveries WHERE id = $1 FOR UPDATE`, [
-      deliveryId,
-    ]);
-    if (!delRes.rows.length) throw httpError(404, "التسليم غير موجود.", "NOT_FOUND");
-    const delivery = delRes.rows[0];
-    if (!canAdminRequestRevision(delivery.status)) {
+    const { request, delivery } = await lockDeliveryWithRequest(client, deliveryId);
+    if (!canAdminRequestRevision(delivery.status) || request.status !== "submitted") {
       throw httpError(409, "لا يمكن طلب تعديل إلا لتسليم مقدّم (submitted).", "INVALID_STATUS");
     }
     await client.query(
@@ -873,7 +912,7 @@ async function listOpenRequestsForFreelancer(freelancerId) {
   const extras = await integrationMapExtras();
   if (!freelancerId || extras.integrationMode !== PANTRY_INTEGRATION_MODES.INTEGRATED) {
     return {
-      requests: rows.map((row) => mapRequest(row, extras)),
+      requests: rows.map((row) => forFreelancer(mapRequest(row, extras), freelancerId)),
       ...pantryIntegrationApiFields({ mode: extras.integrationMode }),
     };
   }
@@ -887,7 +926,7 @@ async function listOpenRequestsForFreelancer(freelancerId) {
         row,
         freelancerId,
       );
-      out.push({ ...mapRequest(row, extras), ...apply });
+      out.push({ ...forFreelancer(mapRequest(row, extras), freelancerId), ...apply });
     }
     return { requests: out, ...pantryIntegrationApiFields({ mode: PANTRY_INTEGRATION_MODES.INTEGRATED }) };
   } finally {
@@ -898,7 +937,7 @@ async function listOpenRequestsForFreelancer(freelancerId) {
 async function getFreelancerRequest(id, freelancerId) {
   const data = await getRequestById(id, { includeBids: false });
   if (!data) return null;
-  const { request } = data;
+  const request = forFreelancer(data.request, freelancerId);
   const isAssigned = Number(request.assignedFreelancerId) === Number(freelancerId);
   const isOpen = request.status === "open_for_bids";
   if (!isOpen && !isAssigned) {
@@ -965,17 +1004,14 @@ async function submitBidLegacy(requestId, freelancerId, payload, amount) {
       await client.query("COMMIT");
       const bid = mapBid(rows[0]);
       if (data.request.createdByAdminId) {
-        await notifySafe({
-          recipientUserId: data.request.createdByAdminId,
-          recipientRole: "admin",
+        await notifyPantryCreator(data.request.createdByAdminId, {
           actorUserId: freelancerId,
           type: "pantry_bid_submitted",
           title: "عرض جديد في بيت المونة",
           message: `تم تقديم عرض على: ${data.request.title}`,
           entityType: "pantry_request",
           entityId: String(requestId),
-          link: "/dashboard/super-admin/pantry",
-          priority: "normal",
+          priority: "medium",
         });
       }
       return bid;
@@ -1105,33 +1141,27 @@ async function submitBidIntegrated(requestId, freelancerId, payload, amount) {
       entityType: "pantry_request",
       entityId: String(requestId),
       link: "/dashboard/freelancer/pantry",
-      priority: "normal",
+      priority: "medium",
     });
     if (requestRow.created_by_admin_id) {
-      await notifySafe({
-        recipientUserId: requestRow.created_by_admin_id,
-        recipientRole: "admin",
+      await notifyPantryCreator(requestRow.created_by_admin_id, {
         actorUserId: freelancerId,
         type: "pantry_bid_submitted",
         title: "عرض جديد في بيت المونة",
         message: `تم تقديم عرض على: ${requestRow.title}`,
         entityType: "pantry_request",
         entityId: String(requestId),
-        link: "/dashboard/super-admin/pantry",
-        priority: "normal",
+        priority: "medium",
       });
     }
     if (closeOut?.closed && requestRow.created_by_admin_id) {
-      await notifySafe({
-        recipientUserId: requestRow.created_by_admin_id,
-        recipientRole: "admin",
+      await notifyPantryCreator(requestRow.created_by_admin_id, {
         actorUserId: freelancerId,
         type: "pantry_applicant_target_reached",
         title: "اكتمل عدد المتقدمين في بيت المونة",
         message: `اكتمل باب التقديم على: ${requestRow.title}`,
         entityType: "pantry_request",
         entityId: String(requestId),
-        link: "/dashboard/super-admin/pantry",
         priority: "high",
       });
     }
@@ -1185,7 +1215,7 @@ async function listMyWork(freelancerId) {
     [freelancerId],
   );
   const extras = await integrationMapExtras();
-  return rows.map((row) => mapRequest(row, extras));
+  return rows.map((row) => forFreelancer(mapRequest(row, extras), freelancerId));
 }
 
 async function submitDelivery(requestId, freelancerId, payload) {
@@ -1198,6 +1228,11 @@ async function submitDelivery(requestId, freelancerId, payload) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    // Re-check under the row lock: a double submit must not create a second delivery.
+    const locked = await client.query(`SELECT * FROM pantry_requests WHERE id = $1 FOR UPDATE`, [requestId]);
+    if (!canFreelancerDeliver(locked.rows[0], freelancerId)) {
+      throw httpError(409, "تم إرسال التسليم أو تغيّرت حالة الطلب.", "INVALID_STATUS");
+    }
     const { rows } = await client.query(
       `INSERT INTO pantry_deliveries (pantry_request_id, freelancer_id, message, status)
        VALUES ($1,$2,$3,'submitted')
@@ -1224,16 +1259,13 @@ async function submitDelivery(requestId, freelancerId, payload) {
     await client.query("COMMIT");
 
     if (data.request.createdByAdminId) {
-      await notifySafe({
-        recipientUserId: data.request.createdByAdminId,
-        recipientRole: "admin",
+      await notifyPantryCreator(data.request.createdByAdminId, {
         actorUserId: freelancerId,
         type: "pantry_delivery_submitted",
         title: "تسليم جديد في بيت المونة",
         message: `تم تسليم عمل على: ${data.request.title}`,
         entityType: "pantry_delivery",
         entityId: String(delivery.id),
-        link: "/dashboard/super-admin/pantry",
         priority: "high",
       });
     }

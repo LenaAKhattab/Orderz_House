@@ -287,6 +287,35 @@ async function listMembershipCheckoutAttempts(freelancerUserId, deps = {}) {
   return { attempts, membershipChanged };
 }
 
+/**
+ * Terms stored when the session was created, only when the paid session matches them exactly
+ * (same buyer, plan, amount and currency). Null when there is no attempt or anything differs.
+ */
+async function findAttemptMatchingPaidSession(session, { freelancerUserId, marketplacePlanId }, dbPool = null) {
+  const db = dbPool || getPool();
+  let row;
+  try {
+    const { rows } = await db.query(
+      `SELECT id, freelancer_user_id, marketplace_plan_id, amount_minor, currency
+         FROM marketplace_membership_checkout_attempts
+        WHERE stripe_checkout_session_id = $1
+        LIMIT 1`,
+      [String(session.id)],
+    );
+    row = rows[0];
+  } catch (err) {
+    if (err?.code === "42P01") return null;
+    throw err;
+  }
+  if (!row || row.amount_minor == null || session.amount_total == null) return null;
+  const matches =
+    Number(row.freelancer_user_id) === Number(freelancerUserId) &&
+    Number(row.marketplace_plan_id) === Number(marketplacePlanId) &&
+    Number(row.amount_minor) === Number(session.amount_total) &&
+    String(row.currency || "").toLowerCase() === String(session.currency || "").toLowerCase();
+  return matches ? { attemptId: Number(row.id) } : null;
+}
+
 function sessionAttemptId(session) {
   const meta = session?.metadata && typeof session.metadata === "object" ? session.metadata : {};
   const id = Number(meta.checkoutAttemptId || meta.checkout_attempt_id);
@@ -348,5 +377,6 @@ module.exports = {
   markAttemptFailed,
   listMembershipCheckoutAttempts,
   markAttemptPaidForSession,
+  findAttemptMatchingPaidSession,
   applyMembershipCheckoutSessionExpired,
 };

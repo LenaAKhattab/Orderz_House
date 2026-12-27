@@ -268,7 +268,7 @@ async function approvePeriod({ periodId, actorUserId }) {
             entityType: "reward_period",
             entityId: Number(p.id),
             link: "/dashboard/admin/finance?tab=myRewards",
-            priority: "normal",
+            priority: "medium",
             metadata: { month: monthLabel },
           },
           `reward_approved_${p.id}_${a.userId}`,

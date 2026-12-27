@@ -362,6 +362,17 @@
     "REWARD_PERIOD_OPEN_MONTH": "A period cannot be approved before the month ends.",
     "REWARD_PERIOD_NOT_APPROVED": "Edit the weights of a draft period directly.",
     "REWARD_PERIOD_NOT_PAYABLE": "This period cannot be marked as paid.",
-    "REWARD_PAYMENT_REFERENCE_REQUIRED": "A payment reference is required."
+    "REWARD_PAYMENT_REFERENCE_REQUIRED": "A payment reference is required.",
+    "DELIVERY_IN_PROGRESS": "Another upload for this order is still in progress. Wait for it to finish, then refresh the page.",
+    "FREELANCER_ACCOUNT_INACTIVE": "This freelancer's account is not active, so the order cannot be assigned to them.",
+    "SMART_ORDER_FREELANCER_NOT_ELIGIBLE": "This freelancer is not currently eligible for this order.",
+    "SMART_ORDER_CHANGE_PENDING": "A change to the terms is still awaiting a response. Resolve it first.",
+    "FINANCIAL_CLAIM_ALREADY_PAID": "A claim that is paid or has a recorded payment cannot be changed.",
+    "FINANCIAL_CLAIM_MANAGED_ORDER": "The earnings for this order were already added to your balance, so no claim is needed.",
+    "BONUS_ROW_HAS_PAID_SHARES": "This bonus cannot be changed because some of its shares were already paid.",
+    "ROLE_CONVERSION_ACTIVE_ORDERS": "The account cannot be converted while it has active orders. Complete them first.",
+    "ROLE_CONVERSION_FINANCIAL_HISTORY": "The account cannot be converted because it has financial records. Contact support.",
+    "UNSUPPORTED_SETTLEMENT_CURRENCY": "Settlements must be in Jordanian dinars (JOD).",
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "This order already has a financial claim. Reject the claim before approving the settlement."
   }
 }

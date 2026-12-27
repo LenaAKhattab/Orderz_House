@@ -303,6 +303,82 @@ async function purgeClientRoleData(client, userId) {
   );
 }
 
+const ACTIVE_ORDER_STATUSES = [
+  "pending_payment",
+  "awaiting_payment_after_bid_selection",
+  "pending_freelancer_acceptance",
+  "assigned",
+  "ready_for_work",
+  "in_progress",
+  "pending_client_review",
+];
+
+/** Conversion deletes role data, so an account with money records or running work is never converted. */
+const CONVERSION_BLOCKERS = [
+  ["financial_claims", `SELECT 1 FROM financial_claims WHERE freelancer_id = $1 LIMIT 1`],
+  ["freelancer_payouts", `SELECT 1 FROM financial_freelancer_payments WHERE freelancer_id = $1 LIMIT 1`],
+  [
+    "payout_allocations",
+    `SELECT 1 FROM financial_freelancer_payment_allocations a
+       JOIN financial_claims c ON c.id = a.claim_id WHERE c.freelancer_id = $1 LIMIT 1`,
+  ],
+  ["bid_credit_purchases", `SELECT 1 FROM marketplace_bid_credit_purchases WHERE freelancer_user_id = $1 LIMIT 1`],
+  ["wallet_ledger", `SELECT 1 FROM freelancer_cash_ledger_entries WHERE freelancer_user_id = $1 LIMIT 1`],
+  [
+    "order_payments",
+    `SELECT 1 FROM client_order_payments p JOIN orders o ON o.id = p.order_id
+      WHERE p.status IN ('paid', 'refunded')
+        AND (p.client_id = $1 OR o.created_by_user_id = $1 OR o.assigned_freelancer_id = $1) LIMIT 1`,
+  ],
+  [
+    "paid_orders",
+    `SELECT 1 FROM orders WHERE payment_status IN ('paid', 'refunded')
+        AND (created_by_user_id = $1 OR assigned_freelancer_id = $1) LIMIT 1`,
+  ],
+];
+
+async function findConversionBlocker(client, userId) {
+  const uid = Number(userId);
+  const financial = (reason) => ({
+    reason,
+    code: "ROLE_CONVERSION_FINANCIAL_HISTORY",
+    message: "لا يمكن تحويل الحساب لوجود سجلات مالية مرتبطة به. تواصل مع الدعم للمساعدة.",
+  });
+  let checks = CONVERSION_BLOCKERS;
+  if (client === pool) {
+    // Page load: one round trip instead of one per table. A missing table falls back to the tolerant loop.
+    try {
+      const { rows } = await pool.query(
+        `${CONVERSION_BLOCKERS.map(([reason, sql]) => `(SELECT '${reason}' AS reason WHERE EXISTS (${sql}))`).join(" UNION ALL ")} LIMIT 1`,
+        [uid],
+      );
+      if (rows[0]) return financial(rows[0].reason);
+      checks = [];
+    } catch (err) {
+      if (err?.code !== "42P01" && err?.code !== "42703") throw err;
+    }
+  }
+  for (const [reason, sql] of checks) {
+    // eslint-disable-next-line no-await-in-loop
+    const res = await q(client, sql, [uid]);
+    if (res.rows.length) return financial(reason);
+  }
+  const active = await q(
+    client,
+    `SELECT 1 FROM orders WHERE order_status = ANY($2::text[])
+        AND (created_by_user_id = $1 OR assigned_freelancer_id = $1) LIMIT 1`,
+    [uid, ACTIVE_ORDER_STATUSES],
+  );
+  if (active.rows.length) {
+    return {
+      reason: "active_orders",
+      code: "ROLE_CONVERSION_ACTIVE_ORDERS",
+      message: "لا يمكن تحويل الحساب لوجود طلبات قيد الدفع أو التنفيذ. أكملها أو ألغها أولاً.",
+    };
+  }
+  return null;
+}
+
 async function flipRole(client, userId, newRole) {
   const { rows: roleRows } = await client.query(`SELECT id FROM roles WHERE name = $1 LIMIT 1`, [newRole]);
   const role = roleRows[0];
@@ -386,6 +462,9 @@ async function convertOwnAccountRole(input) {
       throw createPublicApiError("كلمة المرور الحالية غير صحيحة.", 400, "INVALID_PASSWORD");
     }
 
+    const blocker = await findConversionBlocker(client, uid);
+    if (blocker) throw createPublicApiError(blocker.message, 409, blocker.code);
+
     const toRole = fromRole === ROLES.FREELANCER ? ROLES.CLIENT : ROLES.FREELANCER;
 
     if (fromRole === ROLES.FREELANCER) {
@@ -442,13 +521,18 @@ async function getConversionEligibility(userId) {
 
   const fromRole = String(user.role || "").trim().toLowerCase();
   const alreadyConverted = Boolean(roleConvertedAt);
-  const allowed = ALLOWED.has(fromRole) && !alreadyConverted;
+  const eligible = ALLOWED.has(fromRole) && !alreadyConverted;
+  const blocker = eligible ? await findConversionBlocker(pool, uid) : null;
+  const allowed = eligible && !blocker;
   return {
     fromRole,
     toRole: fromRole === ROLES.FREELANCER ? ROLES.CLIENT : fromRole === ROLES.CLIENT ? ROLES.FREELANCER : null,
     alreadyConverted,
     convertedAt: roleConvertedAt || null,
     canConvert: allowed,
+    blockedCode: blocker?.code || null,
+    blockedReason: blocker?.reason || null,
+    blockedMessage: blocker?.message || null,
     migrationReady,
   };
 }

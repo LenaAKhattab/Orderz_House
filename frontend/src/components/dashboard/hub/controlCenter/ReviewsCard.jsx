@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useTranslation } from "../../../../i18n/LanguageProvider";
 import { getLocalizedField } from "../../../../lib/i18n/getLocalizedField";
 
@@ -78,9 +77,6 @@ export default function ReviewsCard({ reviews, loadState = "ok", loadError = "",
     <article className="fdash-cc-card fdash-cc-card--growth fdash-cc-card--reviews">
       <header className="fdash-cc-card__head">
         <h3 className="fdash-cc-card__title">{t("freelancerDashboard.controlCenter.reviews.title")}</h3>
-        <Link to="/dashboard/freelancer/profile" className="fdash-cc-card__link">
-          {t("freelancerDashboard.controlCenter.reviews.viewAll")}
-        </Link>
       </header>
 
       {empty ? (

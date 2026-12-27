@@ -339,6 +339,7 @@ async function createAndActivateCycleForMembership({
           await pendingStartBids.adoptPendingStartAllowanceIntoActiveCycle({
             client,
             membershipId: Number(mem.id),
+            plan: planRow,
             cycleId: Number(cycleRow.id),
             freelancerUserId: Number(mem.freelancer_user_id),
             paidTermEndsAt: mem.paid_term_ends_at,
@@ -594,32 +595,49 @@ async function reconcileMembershipCycles({
  * Batch reconciliation — current memberships only.
  * Multi-instance safety: each reconcileMembershipCycles takes membership FOR UPDATE;
  * unique cycle indexes + idempotent create prevent duplicates.
+ * `limit` is the page size: every current membership is visited, and one failing row does not stop the rest.
  */
 async function reconcileAllMarketplaceMembershipCycles({ now = new Date(), limit = 200 } = {}) {
   const instant = toUtcDate(now);
   const lim = Math.min(Math.max(Number(limit) || 200, 1), 1000);
-  let rows;
-  try {
-    const result = await pool.query(
-      `SELECT id FROM freelancer_marketplace_memberships
-       WHERE is_current = TRUE
-         AND status IN ('active', 'cancel_at_period_end', 'suspended')
-       ORDER BY id ASC
-       LIMIT $1`,
-      [lim],
-    );
-    rows = result.rows;
-  } catch (err) {
-    if (err && err.code === "42P01") {
-      return { processed: 0, results: [], schemaPending: true };
-    }
-    throw err;
-  }
   const results = [];
-  for (const row of rows) {
-    // eslint-disable-next-line no-await-in-loop
-    const r = await reconcileMembershipCycles({ membershipId: row.id, now: instant });
-    results.push({ membershipId: String(row.id), ...r });
+  let afterId = 0;
+  for (;;) {
+    let rows;
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const result = await pool.query(
+        `SELECT id FROM freelancer_marketplace_memberships
+         WHERE is_current = TRUE
+           AND status IN ('active', 'cancel_at_period_end', 'suspended')
+           AND id > $2
+         ORDER BY id ASC
+         LIMIT $1`,
+        [lim, afterId],
+      );
+      rows = result.rows;
+    } catch (err) {
+      if (err && err.code === "42P01") {
+        return { processed: 0, results: [], schemaPending: true };
+      }
+      throw err;
+    }
+    for (const row of rows) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const r = await reconcileMembershipCycles({ membershipId: row.id, now: instant });
+        results.push({ membershipId: String(row.id), ...r });
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.error(
+          `[marketplaceMembership] reconcile failed for membership ${row.id}:`,
+          err?.message || err,
+        );
+        results.push({ membershipId: String(row.id), ok: false, reason: "reconcile_failed" });
+      }
+    }
+    if (rows.length < lim) break;
+    afterId = rows[rows.length - 1].id;
   }
   return { processed: results.length, results };
 }

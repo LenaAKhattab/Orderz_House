@@ -6,6 +6,7 @@ import { useToast } from "../../components/ui/toastContext";
 import {
   confirmClientFixedOrderPaidRequest,
   confirmClientOrderBidPaidRequest,
+  getClientOrderByIdRequest,
   listClientMyOrdersRequest,
 } from "../../services/api";
 import { usePageRestore } from "../../hooks/usePageRestore";
@@ -65,9 +66,20 @@ export default function ClientMyOrdersPage() {
 
   const load = useCallback(async () => {
     const res = await listClientMyOrdersRequest({ limit: 50, offset: 0 });
-    const list = res?.data?.orders ?? res?.orders;
-    setOrders(Array.isArray(list) ? list : []);
-  }, []);
+    const loaded = res?.data?.orders ?? res?.orders;
+    const list = Array.isArray(loaded) ? loaded : [];
+    // A notification can point at an order older than the loaded page: fetch it and show it first.
+    if (/^\d+$/.test(focusOrderId || "") && !list.some((o) => String(o.id) === focusOrderId)) {
+      try {
+        const one = await getClientOrderByIdRequest(focusOrderId);
+        const order = one?.data?.order ?? one?.order;
+        if (order) list.unshift(order);
+      } catch {
+        // not the client's order, or gone: the list alone is still correct
+      }
+    }
+    setOrders(list);
+  }, [focusOrderId]);
 
   useEffect(() => {
     let cancelled = false;

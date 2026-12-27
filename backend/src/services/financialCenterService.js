@@ -248,9 +248,9 @@ async function listPeople({ q = "", status = "", limit = 50, offset = 0 } = {}) 
             u.is_active AS account_is_active,
             fd.name AS department_name,
             fd.slug AS department_slug,
-            COALESCE(SUM(a.calculated_amount), 0)::numeric AS total_bonus,
-            COALESCE(SUM(a.calculated_amount) FILTER (WHERE a.paid_status = 'paid'), 0)::numeric AS total_paid,
-            COALESCE(SUM(a.calculated_amount) FILTER (WHERE a.paid_status != 'paid'), 0)::numeric AS total_unpaid,
+            COALESCE(SUM(a.calculated_amount) FILTER (WHERE br.id IS NOT NULL), 0)::numeric AS total_bonus,
+            COALESCE(SUM(a.calculated_amount) FILTER (WHERE br.id IS NOT NULL AND a.paid_status = 'paid'), 0)::numeric AS total_paid,
+            COALESCE(SUM(a.calculated_amount) FILTER (WHERE br.id IS NOT NULL AND a.paid_status != 'paid'), 0)::numeric AS total_unpaid,
             MAX(br.created_at) AS last_bonus_at
      FROM financial_people p
      LEFT JOIN users u ON u.id = p.user_id
@@ -274,9 +274,9 @@ async function getPersonById(id) {
             u.is_active AS account_is_active,
             fd.name AS department_name,
             fd.slug AS department_slug,
-            COALESCE(SUM(a.calculated_amount), 0)::numeric AS total_bonus,
-            COALESCE(SUM(a.calculated_amount) FILTER (WHERE a.paid_status = 'paid'), 0)::numeric AS total_paid,
-            COALESCE(SUM(a.calculated_amount) FILTER (WHERE a.paid_status != 'paid'), 0)::numeric AS total_unpaid,
+            COALESCE(SUM(a.calculated_amount) FILTER (WHERE br.id IS NOT NULL), 0)::numeric AS total_bonus,
+            COALESCE(SUM(a.calculated_amount) FILTER (WHERE br.id IS NOT NULL AND a.paid_status = 'paid'), 0)::numeric AS total_paid,
+            COALESCE(SUM(a.calculated_amount) FILTER (WHERE br.id IS NOT NULL AND a.paid_status != 'paid'), 0)::numeric AS total_unpaid,
             MAX(br.created_at) AS last_bonus_at
      FROM financial_people p
      LEFT JOIN users u ON u.id = p.user_id
@@ -504,12 +504,20 @@ async function getBonusRowById(id, { includeAllocations = true, includeAudit = f
   return row;
 }
 
-async function insertAllocations(client, bonusRowId, allocations) {
+/** Insert or update by (row, person): an edited allocation keeps its id and history. */
+async function saveAllocations(client, bonusRowId, allocations) {
   for (const a of allocations) {
     await client.query(
       `INSERT INTO financial_bonus_allocations (
         bonus_row_id, person_id, percentage_share, calculated_amount, paid_status, paid_at, note
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7)
+      ON CONFLICT (bonus_row_id, person_id) DO UPDATE SET
+        percentage_share = EXCLUDED.percentage_share,
+        calculated_amount = EXCLUDED.calculated_amount,
+        paid_status = EXCLUDED.paid_status,
+        paid_at = EXCLUDED.paid_at,
+        note = EXCLUDED.note,
+        updated_at = NOW()`,
       [
         Number(bonusRowId),
         a.personId,
@@ -590,7 +598,7 @@ async function createBonusRow({ actorUserId, payload }) {
       ],
     );
     const rowId = rows[0].id;
-    if (allocations.length) await insertAllocations(client, rowId, allocations);
+    if (allocations.length) await saveAllocations(client, rowId, allocations);
     await logFinancialAudit(
       {
         entityType: "financial_bonus_row",
@@ -612,10 +620,72 @@ async function createBonusRow({ actorUserId, payload }) {
   }
 }
 
-async function updateBonusRow({ actorUserId, id, payload, auditAction }) {
-  const existingRows = await pool.query(`SELECT * FROM financial_bonus_rows WHERE id = $1`, [Number(id)]);
+const ROW_AMOUNT_FIELDS = [
+  "grossAmount",
+  "stripeDeductionEnabled",
+  "stripePercentage",
+  "stripeFixedFee",
+  "bonusPercentage",
+  "bonusPoolAmount",
+];
+
+/** Edits never carry payment state, so each person keeps what was already recorded for them. */
+function keepRecordedPayments(allocations, existingAllocations) {
+  const byPerson = new Map(existingAllocations.map((a) => [Number(a.personId), a]));
+  return allocations.map((a) => {
+    const old = byPerson.get(a.personId);
+    if (!old) return a;
+    return {
+      ...a,
+      paidStatus: old.paidStatus,
+      paidAt: old.paidAt,
+      calculatedAmount: old.paidStatus === "paid" ? old.calculatedAmount : a.calculatedAmount,
+    };
+  });
+}
+
+/** Once a share is paid, the row's amounts and shares are what was paid out: they are fixed. */
+function assertPaidSharesUntouched({ existing, amounts, allocations, nextStatus }) {
+  if (!existing.allocations.some((a) => a.paidStatus === "paid")) return;
+  if (nextStatus === "cancelled") {
+    throw createPublicApiError("لا يمكن إلغاء صف يحتوي على حصص مدفوعة.", 409, "BONUS_ROW_HAS_PAID_SHARES");
+  }
+  const shares = (list) =>
+    list
+      .map((a) => `${Number(a.personId)}:${roundMoney(a.percentageShare)}`)
+      .sort()
+      .join("|");
+  if (
+    ROW_AMOUNT_FIELDS.some((k) => amounts[k] !== existing[k]) ||
+    shares(allocations) !== shares(existing.allocations)
+  ) {
+    throw createPublicApiError(
+      "لا يمكن تعديل المبالغ أو نسب التوزيع بعد دفع إحدى الحصص.",
+      409,
+      "BONUS_ROW_HAS_PAID_SHARES",
+    );
+  }
+}
+
+async function updateBonusRow(input) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await applyBonusRowUpdate(client, input);
+    await client.query("COMMIT");
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+  return getBonusRowById(input.id, { includeAudit: true });
+}
+
+async function applyBonusRowUpdate(client, { actorUserId, id, payload, auditAction }) {
+  const existingRows = await client.query(`SELECT * FROM financial_bonus_rows WHERE id = $1 FOR UPDATE`, [Number(id)]);
   assertRowEditable(existingRows.rows[0]);
-  const existing = mapBonusRow(existingRows.rows[0], await fetchAllocationsForRow(id));
+  const existing = mapBonusRow(existingRows.rows[0], await fetchAllocationsForRow(id, client));
 
   const merged = {
     grossAmount: payload.grossAmount ?? existing.grossAmount,
@@ -626,9 +696,16 @@ async function updateBonusRow({ actorUserId, id, payload, auditAction }) {
   };
   const amounts = computeRowAmounts(merged);
   const allocationsInput = payload.allocations != null ? payload.allocations : existing.allocations;
-  const { allocations, totalPct } = normalizeAllocationsInput(allocationsInput, amounts.bonusPoolAmount);
+  const { allocations: requested, totalPct } = normalizeAllocationsInput(allocationsInput, amounts.bonusPoolAmount);
+  let allocations = keepRecordedPayments(requested, existing.allocations);
 
   const nextStatus = payload.status && ROW_STATUSES.has(payload.status) ? payload.status : existing.status;
+  assertPaidSharesUntouched({ existing, amounts, allocations, nextStatus });
+  if (nextStatus === "paid") {
+    // Paying the row pays every share that is not on hold.
+    const paidAt = new Date().toISOString();
+    allocations = allocations.map((a) => (a.paidStatus === "unpaid" ? { ...a, paidStatus: "paid", paidAt } : a));
+  }
   if ((nextStatus === "unpaid" || nextStatus === "approved" || nextStatus === "paid") && allocations.length === 0) {
     throw createPublicApiError("لا يمكن تفعيل صف بدون توزيعات.", 400, "VALIDATION_ERROR");
   }
@@ -646,84 +723,78 @@ async function updateBonusRow({ actorUserId, id, payload, auditAction }) {
     throw createPublicApiError("مبلغ الاستلام لا يمكن أن يتجاوز المبلغ الأصلي.", 400, "VALIDATION_ERROR");
   }
 
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const { rows } = await client.query(
-      `UPDATE financial_bonus_rows SET
-        title = COALESCE($2, title),
-        month_key = COALESCE($3, month_key),
-        note = COALESCE($4, note),
-        source_type = COALESCE($5, source_type),
-        source_ref_id = COALESCE($6, source_ref_id),
-        source_label = COALESCE($7, source_label),
-        gross_amount = $8,
-        stripe_deduction_enabled = $9,
-        stripe_percentage = $10,
-        stripe_fixed_fee = $11,
-        stripe_fee_amount = $12,
-        net_amount_after_stripe = $13,
-        bonus_percentage = $14,
-        bonus_pool_amount = $15,
-        received_status = COALESCE($16, received_status),
-        received_amount = $17,
-        received_at = COALESCE($18, received_at),
-        received_note = COALESCE($19, received_note),
-        status = $20,
-        updated_by = $21,
-        updated_at = NOW()
-      WHERE id = $1
-      RETURNING *`,
-      [
-        Number(id),
-        payload.title != null ? String(payload.title).trim() : null,
-        payload.monthKey ? assertMonthKey(payload.monthKey) : null,
-        payload.note !== undefined ? (payload.note ? String(payload.note).trim() : null) : null,
-        payload.sourceType || null,
-        payload.sourceRefId !== undefined ? (payload.sourceRefId ? Number(payload.sourceRefId) : null) : null,
-        payload.sourceLabel !== undefined ? (payload.sourceLabel ? String(payload.sourceLabel).trim() : null) : null,
-        amounts.grossAmount,
-        amounts.stripeDeductionEnabled,
-        amounts.stripePercentage,
-        amounts.stripeFixedFee,
-        amounts.stripeFeeAmount,
-        amounts.netAmountAfterStripe,
-        amounts.bonusPercentage,
-        amounts.bonusPoolAmount,
-        payload.receivedStatus && RECEIVED_STATUSES.has(payload.receivedStatus) ? payload.receivedStatus : null,
-        receivedAmount,
-        payload.receivedAt !== undefined ? payload.receivedAt : null,
-        payload.receivedNote !== undefined ? (payload.receivedNote ? String(payload.receivedNote).trim() : null) : null,
-        nextStatus,
-        actorUserId,
-      ],
-    );
+  const { rows } = await client.query(
+    `UPDATE financial_bonus_rows SET
+      title = COALESCE($2, title),
+      month_key = COALESCE($3, month_key),
+      note = COALESCE($4, note),
+      source_type = COALESCE($5, source_type),
+      source_ref_id = COALESCE($6, source_ref_id),
+      source_label = COALESCE($7, source_label),
+      gross_amount = $8,
+      stripe_deduction_enabled = $9,
+      stripe_percentage = $10,
+      stripe_fixed_fee = $11,
+      stripe_fee_amount = $12,
+      net_amount_after_stripe = $13,
+      bonus_percentage = $14,
+      bonus_pool_amount = $15,
+      received_status = COALESCE($16, received_status),
+      received_amount = $17,
+      received_at = COALESCE($18, received_at),
+      received_note = COALESCE($19, received_note),
+      status = $20,
+      updated_by = $21,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING *`,
+    [
+      Number(id),
+      payload.title != null ? String(payload.title).trim() : null,
+      payload.monthKey ? assertMonthKey(payload.monthKey) : null,
+      payload.note !== undefined ? (payload.note ? String(payload.note).trim() : null) : null,
+      payload.sourceType || null,
+      payload.sourceRefId !== undefined ? (payload.sourceRefId ? Number(payload.sourceRefId) : null) : null,
+      payload.sourceLabel !== undefined ? (payload.sourceLabel ? String(payload.sourceLabel).trim() : null) : null,
+      amounts.grossAmount,
+      amounts.stripeDeductionEnabled,
+      amounts.stripePercentage,
+      amounts.stripeFixedFee,
+      amounts.stripeFeeAmount,
+      amounts.netAmountAfterStripe,
+      amounts.bonusPercentage,
+      amounts.bonusPoolAmount,
+      payload.receivedStatus && RECEIVED_STATUSES.has(payload.receivedStatus) ? payload.receivedStatus : null,
+      receivedAmount,
+      payload.receivedAt !== undefined ? payload.receivedAt : null,
+      payload.receivedNote !== undefined ? (payload.receivedNote ? String(payload.receivedNote).trim() : null) : null,
+      nextStatus,
+      actorUserId,
+    ],
+  );
 
-    if (payload.allocations != null) {
-      await client.query(`DELETE FROM financial_bonus_allocations WHERE bonus_row_id = $1`, [Number(id)]);
-      if (allocations.length) await insertAllocations(client, id, allocations);
-    }
-
-    const updated = mapBonusRow(rows[0], allocations);
-    await logFinancialAudit(
-      {
-        entityType: "financial_bonus_row",
-        entityId: id,
-        action: auditAction || "update_bonus_row",
-        oldValue: existing,
-        newValue: updated,
-        actorId: actorUserId,
-      },
-      client,
+  if (payload.allocations != null) {
+    await client.query(
+      `DELETE FROM financial_bonus_allocations WHERE bonus_row_id = $1 AND NOT (person_id = ANY($2::bigint[]))`,
+      [Number(id), allocations.map((a) => a.personId)],
     );
-    await client.query("COMMIT");
-    return getBonusRowById(id, { includeAudit: true });
-  } catch (e) {
-    await client.query("ROLLBACK");
-    throw e;
-  } finally {
-    client.release();
   }
+  if (payload.allocations != null || nextStatus === "paid" || amounts.bonusPoolAmount !== existing.bonusPoolAmount) {
+    await saveAllocations(client, id, allocations);
+  }
+
+  const updated = mapBonusRow(rows[0], allocations);
+  await logFinancialAudit(
+    {
+      entityType: "financial_bonus_row",
+      entityId: id,
+      action: auditAction || "update_bonus_row",
+      oldValue: existing,
+      newValue: updated,
+      actorId: actorUserId,
+    },
+    client,
+  );
 }
 
 async function transitionBonusRow({ actorUserId, id, action, payload = {} }) {
@@ -791,53 +862,69 @@ async function transitionBonusRow({ actorUserId, id, action, payload = {} }) {
 }
 
 async function updateAllocation({ actorUserId, allocationId, payload }) {
-  const { rows } = await pool.query(
-    `SELECT a.*, br.status AS row_status
-     FROM financial_bonus_allocations a
-     JOIN financial_bonus_rows br ON br.id = a.bonus_row_id
-     WHERE a.id = $1`,
-    [Number(allocationId)],
-  );
-  const row = rows[0];
-  if (!row) throw createPublicApiError("التوزيع غير موجود.", 404, "NOT_FOUND");
-  if (row.row_status === "cancelled" || row.row_status === "paid") {
-    throw createPublicApiError("لا يمكن تعديل توزيع في صف ملغي أو مدفوع.", 400, "VALIDATION_ERROR");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    // Locks the row first (same order as a row edit), so neither can overwrite the other's payment state.
+    const { rows } = await client.query(
+      `SELECT a.*, br.status AS row_status
+       FROM financial_bonus_rows br
+       JOIN financial_bonus_allocations a ON a.bonus_row_id = br.id
+       WHERE a.id = $1
+       FOR UPDATE`,
+      [Number(allocationId)],
+    );
+    const row = rows[0];
+    if (!row) throw createPublicApiError("التوزيع غير موجود.", 404, "NOT_FOUND");
+    // A share still open in a paid row (it was on hold) can be settled later; paid shares stay closed.
+    if (row.row_status === "cancelled" || (row.row_status === "paid" && row.paid_status === "paid")) {
+      throw createPublicApiError("لا يمكن تعديل توزيع في صف ملغي أو مدفوع.", 400, "VALIDATION_ERROR");
+    }
+
+    const old = mapAllocation(row);
+    const paidStatus =
+      payload.paidStatus && ALLOCATION_PAID_STATUSES.has(payload.paidStatus) ? payload.paidStatus : old.paidStatus;
+
+    const { rows: updated } = await client.query(
+      `UPDATE financial_bonus_allocations SET
+        paid_status = $2,
+        paid_at = $3,
+        note = COALESCE($4, note),
+        updated_at = NOW()
+      WHERE id = $1
+      RETURNING *`,
+      [
+        Number(allocationId),
+        paidStatus,
+        paidStatus === "paid" ? payload.paidAt || new Date().toISOString() : null,
+        payload.note !== undefined ? (payload.note ? String(payload.note).trim() : null) : null,
+      ],
+    );
+    const allocation = mapAllocation(updated[0]);
+    let auditAction = "update_allocation";
+    if (paidStatus === "paid") auditAction = "mark_allocation_paid";
+    else if (paidStatus === "unpaid") auditAction = "mark_allocation_unpaid";
+    else if (paidStatus === "held") auditAction = "mark_allocation_held";
+
+    await logFinancialAudit(
+      {
+        entityType: "financial_bonus_allocation",
+        entityId: allocationId,
+        action: auditAction,
+        oldValue: old,
+        newValue: allocation,
+        actorId: actorUserId,
+      },
+      client,
+    );
+    await client.query("COMMIT");
+    return allocation;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
   }
-
-  const old = mapAllocation(row);
-  const paidStatus =
-    payload.paidStatus && ALLOCATION_PAID_STATUSES.has(payload.paidStatus) ? payload.paidStatus : old.paidStatus;
-
-  const { rows: updated } = await pool.query(
-    `UPDATE financial_bonus_allocations SET
-      paid_status = $2,
-      paid_at = $3,
-      note = COALESCE($4, note),
-      updated_at = NOW()
-    WHERE id = $1
-    RETURNING *`,
-    [
-      Number(allocationId),
-      paidStatus,
-      paidStatus === "paid" ? payload.paidAt || new Date().toISOString() : null,
-      payload.note !== undefined ? (payload.note ? String(payload.note).trim() : null) : null,
-    ],
-  );
-  const allocation = mapAllocation(updated[0]);
-  let auditAction = "update_allocation";
-  if (paidStatus === "paid") auditAction = "mark_allocation_paid";
-  else if (paidStatus === "unpaid") auditAction = "mark_allocation_unpaid";
-  else if (paidStatus === "held") auditAction = "mark_allocation_held";
-
-  await logFinancialAudit({
-    entityType: "financial_bonus_allocation",
-    entityId: allocationId,
-    action: auditAction,
-    oldValue: old,
-    newValue: allocation,
-    actorId: actorUserId,
-  });
-  return allocation;
 }
 
 async function listSubscriptionSourcePayments({ q = "", limit = 30, offset = 0 } = {}) {
@@ -935,6 +1022,7 @@ async function listOrderSourcePayments({ q = "", limit = 30, offset = 0 } = {}) 
   });
 }
 
+/** Paid / unpaid totals skip cancelled rows, like the people list; the month's bonus total also skips drafts. */
 async function getSummary({ month } = {}) {
   const monthKey = month ? assertMonthKey(month) : null;
   const params = monthKey ? [monthKey] : [];
@@ -949,7 +1037,7 @@ async function getSummary({ month } = {}) {
       (SELECT COALESCE(SUM(a.calculated_amount),0)::numeric
         FROM financial_bonus_allocations a
         JOIN financial_bonus_rows br ON br.id = a.bonus_row_id
-        WHERE a.paid_status = 'paid' ${monthFilterPeople}) AS total_paid_month,
+        WHERE a.paid_status = 'paid' AND br.status != 'cancelled' ${monthFilterPeople}) AS total_paid_month,
       (SELECT COALESCE(SUM(a.calculated_amount),0)::numeric
         FROM financial_bonus_allocations a
         JOIN financial_bonus_rows br ON br.id = a.bonus_row_id

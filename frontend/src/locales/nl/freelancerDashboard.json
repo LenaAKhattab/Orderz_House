@@ -1313,5 +1313,101 @@
       "failed": "De camera kon niet worden gestart.",
       "process": "De foto kon niet worden verwerkt. Probeer opnieuw."
     }
+  },
+  "onboardingItems": {
+    "welcome": {
+      "title": "Welkom bij Orderz House",
+      "body": "We begeleiden u stap voor stap tot uw account klaar is om opdrachten te ontvangen.",
+      "cta": "Nu beginnen",
+      "compact": "Begin op de startpagina om uw volgende stappen te zien."
+    },
+    "profile": {
+      "title": "Uw account verifiëren",
+      "body": "Vul uw gegevens aan en verifieer uw account voordat u opdrachten ontvangt.",
+      "cta": "Verificatie afronden",
+      "compact": "Nog één stap om uw account te activeren: vul uw gegevens aan."
+    },
+    "verification": {
+      "title": "Uw e-mailadres bevestigen",
+      "body": "De bevestiging beschermt uw account en rondt de verificatie af voordat u activering aanvraagt.",
+      "cta": "Verificatie afronden",
+      "compact": "Nog één stap om uw account te activeren: bevestig uw e-mailadres."
+    },
+    "training": {
+      "title": "Rond de training af",
+      "body": "Rond eerst de training af voordat u opdrachten ontvangt. U leert hoe het platform, biedingen, oplevering, kwaliteit en verdiensten werken.",
+      "cta": "Training nu afronden",
+      "compact": "Nog één stap om uw account te activeren: rond de training af."
+    },
+    "request_activation": {
+      "title": "Uw account is klaar voor activering",
+      "body": "U voldoet aan de vereisten en kunt nu beoordeling en activering van uw werkaccount aanvragen.",
+      "cta": "Activering aanvragen",
+      "compact": "Nog één stap: vraag accountactivering aan."
+    },
+    "pending_review": {
+      "title": "Uw account wordt beoordeeld",
+      "body": "Uw activeringsaanvraag is bij het team aangekomen en wordt beoordeeld. U hoort van ons zodra die is goedgekeurd.",
+      "cta": "Accountstatus bekijken",
+      "compact": "Uw activeringsaanvraag wordt beoordeeld."
+    },
+    "activation_rejected": {
+      "title": "Vraag de activering opnieuw aan",
+      "body": "Uw activeringsaanvraag is niet goedgekeurd. Bekijk de opmerkingen bij uw account en vraag de activering opnieuw aan wanneer u klaar bent.",
+      "cta": "Accountstatus bekijken",
+      "compact": "Controleer uw account en vraag de activering opnieuw aan."
+    },
+    "gs_how_to_start": {
+      "title": "Hoe begin ik?",
+      "body": "Vul uw gegevens aan, rond de training af en vraag accountactivering aan. Na goedkeuring kunt u zich aanmelden voor opdrachten binnen uw abonnement."
+    },
+    "gs_what_is_tender": {
+      "title": "Wat is een bod?",
+      "body": "Met een bod meldt u zich aan voor een opdracht. Het gebruikt een van de biedingen in uw abonnement; daarna worden de kandidaten beoordeeld voordat de opdracht wordt toegewezen."
+    },
+    "gs_mini_bid": {
+      "title": "Wat is een Mini Bid?",
+      "body": "Een Mini Bid is een kleine of duidelijk afgebakende opdracht waarvoor u zich aanmeldt met een bod uit uw abonnement. Daarna worden de kandidaten beoordeeld. Wordt u gekozen, dan komt de opdracht in uw account om uit te voeren en op te leveren."
+    },
+    "gs_mini_bid_article": {
+      "title": "Wat is een Mini Bid Article?",
+      "body": "Een Mini Bid Article is een schrijfopdracht met een vaste titel, voorwaarden, woordenaantal en vereisten. U gebruikt een bod om u aan te melden. Wordt u gekozen, dan schrijft u het artikel en levert u het op via het platform. Na controle en goedkeuring worden de verdiensten aan uw account toegevoegd."
+    },
+    "gs_how_selected": {
+      "title": "Hoe wordt een freelancer gekozen?",
+      "body": "Kandidaten worden beoordeeld op hoe volledig hun account is, op hun bod en op hoe goed ze aan de vereisten voldoen. Aanmelden is geen garantie dat u wordt gekozen."
+    },
+    "gs_after_assign": {
+      "title": "Wat gebeurt er nadat ik een opdracht heb gekregen?",
+      "body": "Na toewijzing staat de opdracht met deadline en vereisten in 'Mijn opdrachten'. Voer het werk op het platform uit en lever niet op via externe kanalen."
+    },
+    "gs_how_deliver": {
+      "title": "Hoe lever ik op?",
+      "body": "Upload de gevraagde bestanden of tekst vóór de deadline op de opdrachtpagina. Alleen de oplevering via het platform telt voor de beoordeling."
+    },
+    "gs_revision": {
+      "title": "Wat betekent 'revisie gevraagd'?",
+      "body": "Bij de beoordeling is om een specifieke verbetering gevraagd. Voer de wijziging door en lever opnieuw op binnen dezelfde opdracht totdat het werk is goedgekeurd."
+    },
+    "gs_approved": {
+      "title": "Wanneer is mijn werk goedgekeurd?",
+      "body": "Uw werk is goedgekeurd zodra de oplevering volgens de voorwaarden van de opdracht is geaccepteerd. Op basis daarvan worden uw verdiensten berekend."
+    },
+    "gs_payout": {
+      "title": "Wanneer worden verdiensten uitbetaald?",
+      "body": "Na goedkeuring verschijnen uw verdiensten bij de declaraties, volgens het beleid van het platform. Officiële bedragen zijn in Jordaanse dinar."
+    },
+    "gs_not_assigned": {
+      "title": "Wat als ik niet word gekozen?",
+      "body": "Als u niet wordt gekozen, wordt de opdracht niet aan u toegewezen. Het gebruikte bod krijgt u alleen terug volgens de regels van uw abonnement."
+    },
+    "gs_remaining_bids": {
+      "title": "Hoe zie ik hoeveel biedingen ik nog heb?",
+      "body": "Uw beschikbare biedingen staan in het overzicht van uw abonnement of pakket. Controleer uw pakket voordat u zich opnieuw aanmeldt."
+    },
+    "gs_ai_helper": {
+      "title": "Hoe gebruik ik de OrderzHouse AI-assistent?",
+      "body": "De assistent legt uit hoe het platform werkt. Hij wijzigt geen opdrachtstatus of verdiensten en is geen financiële toezegging."
+    }
   }
 }

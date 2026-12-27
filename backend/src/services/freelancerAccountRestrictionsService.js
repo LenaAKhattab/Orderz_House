@@ -5,6 +5,8 @@
 
 const { pool } = require("../config/db");
 const { createAppError } = require("../utils/AppError");
+const notificationService = require("./notificationService");
+const notificationEventsService = require("./notificationEventsService");
 const {
   RESTRICTION_TYPES,
   RESTRICTION_STATUSES,
@@ -112,6 +114,41 @@ async function writeAudit(
   return rows[0] || null;
 }
 
+/** Best effort: a notification failure never affects the moderation action that already happened. */
+async function safeNotify(fn) {
+  try {
+    await fn();
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("[restrictions] notification failed:", String(err?.code || err?.message || err).slice(0, 120));
+  }
+}
+
+/** Tells the freelancer that a restriction started / ended. Never includes the internal reason or note. */
+function notifyRestrictionChange({ restrictionId, userId, lifted }, db) {
+  const dedupeKey = `user_account_${lifted ? "restriction_lifted" : "restricted"}_${restrictionId}`;
+  return safeNotify(() =>
+    notificationService.createIfNotExists(
+      {
+        recipientUserId: Number(userId),
+        recipientRole: "freelancer",
+        type: lifted ? "user.account.restriction_lifted" : "user.account.restricted",
+        title: lifted ? "تم رفع التقييد عن حسابك" : "تم تقييد حسابك",
+        message: lifted
+          ? "تم رفع تقييد كان مفروضاً على حسابك."
+          : "بعض أنشطة السوق على حسابك مقيّدة حالياً. تواصل مع الدعم إن كانت لديك أسئلة.",
+        entityType: "user",
+        entityId: Number(userId),
+        link: lifted ? "/dashboard/freelancer/notifications" : "/dashboard/freelancer/feedback",
+        priority: "high",
+        metadata: {},
+      },
+      dedupeKey,
+      db,
+    ),
+  );
+}
+
 async function expireDueRestrictions(client = pool, now = new Date()) {
   if (!(await schemaReady(client))) return 0;
   const { rows } = await client.query(
@@ -134,6 +171,7 @@ async function expireDueRestrictions(client = pool, now = new Date()) {
       },
       client,
     );
+    await notifyRestrictionChange({ restrictionId: row.id, userId: row.user_id, lifted: true }, client);
   }
   return rows.length;
 }
@@ -406,6 +444,10 @@ async function createRestriction({
     reason,
     metadata: { scopes: scopeList, restrictionType: type },
   });
+  // A restriction scheduled for later is not in force yet, so it is not announced.
+  if (start <= new Date()) {
+    await notifyRestrictionChange({ restrictionId: created.id, userId, lifted: false });
+  }
   return created;
 }
 
@@ -507,6 +549,10 @@ async function revokeRestriction(id, { actorAdminId, revokeReason = null } = {})
     action: AUDIT_ACTIONS.ACCOUNT_RESTRICTION_REVOKED,
     reason: revokeReason || existing.internalReason,
   });
+  // Revoked before it started: the freelancer was never told about it.
+  if (!existing.startsAt || new Date(existing.startsAt) <= new Date()) {
+    await notifyRestrictionChange({ restrictionId: id, userId: existing.userId, lifted: true });
+  }
   return revoked;
 }
 
@@ -575,6 +621,14 @@ function clientVisibleBidModerationSql(alias = "b") {
   return `(${alias}.moderation_status IS NULL OR ${alias}.moderation_status = '${BID_MODERATION_STATUS.PUBLISHED}' OR ${alias}.moderation_status = '${BID_MODERATION_STATUS.RELEASED}')`;
 }
 
+/** Same rule as bid selection: closed applications still let the owner pick a bid; only `open_for_bids` keeps that window. */
+function isBidStillSelectable(order) {
+  if (order.assigned_freelancer_id) return false;
+  const status = String(order.order_status || "");
+  if (status === "open_for_bids") return Boolean(order.is_open_for_pool) || Boolean(order.applications_closed_at);
+  return Boolean(order.is_open_for_pool) && ["published", "open_for_freelancers"].includes(status);
+}
+
 async function listHeldBids({ userId = null, limit = 50 } = {}) {
   if (!(await schemaReady())) return [];
   const params = [];
@@ -587,7 +641,7 @@ async function listHeldBids({ userId = null, limit = 50 } = {}) {
   const { rows } = await pool.query(
     `SELECT b.id, b.order_id, b.freelancer_user_id, b.amount, b.status, b.moderation_status,
             b.hold_restriction_id, b.bid_reservation_id, b.moderation_held_at, b.created_at,
-            o.order_status, o.is_open_for_pool, o.assigned_freelancer_id
+            o.order_status, o.is_open_for_pool, o.assigned_freelancer_id, o.applications_closed_at
        FROM order_freelancer_bids b
        JOIN orders o ON o.id = b.order_id
        ${where}
@@ -607,10 +661,7 @@ async function listHeldBids({ userId = null, limit = 50 } = {}) {
     heldAt: r.moderation_held_at,
     createdAt: r.created_at,
     orderStatus: r.order_status,
-    orderStillOpen:
-      Boolean(r.is_open_for_pool) &&
-      !r.assigned_freelancer_id &&
-      ["open_for_bids", "published", "open_for_freelancers"].includes(String(r.order_status || "")),
+    orderStillOpen: isBidStillSelectable(r),
   }));
 }
 
@@ -619,7 +670,8 @@ async function releaseHeldBid(bidId, { actorAdminId, reason = null } = {}) {
   try {
     await client.query("BEGIN");
     const { rows } = await client.query(
-      `SELECT b.*, o.is_open_for_pool, o.assigned_freelancer_id, o.order_status, o.project_type
+      `SELECT b.*, o.is_open_for_pool, o.assigned_freelancer_id, o.order_status, o.applications_closed_at, o.project_type,
+              o.created_by_user_id, o.created_by_role, o.source_type
          FROM order_freelancer_bids b
          JOIN orders o ON o.id = b.order_id
         WHERE b.id = $1
@@ -631,10 +683,7 @@ async function releaseHeldBid(bidId, { actorAdminId, reason = null } = {}) {
     if (String(bid.moderation_status) !== BID_MODERATION_STATUS.HELD) {
       throw createAppError("Bid is not held.", 409, { exposeToClient: true });
     }
-    const orderOpen =
-      Boolean(bid.is_open_for_pool) &&
-      !bid.assigned_freelancer_id &&
-      ["open_for_bids", "published", "open_for_freelancers"].includes(String(bid.order_status || ""));
+    const orderOpen = isBidStillSelectable(bid);
     if (!orderOpen) {
       // Expire without publish + restore reservation
       await client.query(
@@ -700,6 +749,32 @@ async function releaseHeldBid(bidId, { actorAdminId, reason = null } = {}) {
       client,
     );
     await client.query("COMMIT");
+    // The owner was not told while the bid was held: same notification and dedupe key as a normal submission.
+    await safeNotify(() =>
+      notificationEventsService.notifyOrderOwner(
+        {
+          order: {
+            id: bid.order_id,
+            created_by_user_id: bid.created_by_user_id,
+            created_by_role: bid.created_by_role,
+            source_type: bid.source_type,
+          },
+          actorUserId: Number(bid.freelancer_user_id),
+          type: "order.bid.submitted",
+          title: "تم استلام عرض سعر جديد",
+          message: "تم إرسال عرض سعر جديد على مشروعك.",
+          priority: "high",
+          dedupeKey: `order_bid_submitted_${bid.order_id}_${bid.freelancer_user_id}_normal`,
+          metadata: {
+            orderId: String(bid.order_id),
+            freelancerUserId: String(bid.freelancer_user_id),
+            amount: Number(bid.amount),
+            isPriority: false,
+          },
+        },
+        client,
+      ),
+    );
     return { published: true, expiredWithoutPublish: false, bidId: String(bid.id) };
   } catch (err) {
     await client.query("ROLLBACK");

@@ -1,295 +1,295 @@
 {
   "fallback": {
-    "order": "Opdrachtsaktualisierung",
-    "wallet": "Betalingsaktualisierung",
-    "course": "Trainingsaktualisierung",
-    "message": "Neue Nachricht",
-    "bell": "Neue Melding"
+    "order": "Update over opdracht",
+    "wallet": "Update over betaling",
+    "course": "Update over training",
+    "message": "Nieuw bericht",
+    "bell": "Nieuwe melding"
   },
   "details": {
-    "category": "Kategorie",
-    "topic": "Fertiges Thema"
+    "category": "Categorie",
+    "topic": "Voorgesteld onderwerp"
   },
   "types": {
     "ad_created": {
-      "title": "Anzeige erstellt",
-      "message": "Eine neue Anzeige is erstellt."
+      "title": "Advertentie aangemaakt",
+      "message": "Er is een nieuwe advertentie aangemaakt."
     },
     "ad_expired": {
-      "title": "Anzeige abgelaufen",
-      "message": "Eine Anzeige hat ihr Enddatum erreicht und wird niet mehr angezeigt."
+      "title": "Advertentie verlopen",
+      "message": "Een advertentie heeft de einddatum bereikt en wordt niet meer getoond."
     },
     "ad_published": {
-      "title": "Anzeige veröffentlicht",
-      "message": "Eine Anzeige ist jetzt live auf der Plattform."
+      "title": "Advertentie gepubliceerd",
+      "message": "Een advertentie staat nu live op het platform."
     },
     "ad_scheduled": {
-      "title": "Anzeige geplant",
-      "message": "Eine Anzeige is zur Veröffentlichung geplant."
+      "title": "Advertentie ingepland",
+      "message": "Een advertentie is ingepland voor publicatie."
     },
     "ad_unpublished": {
-      "title": "Anzeige offline",
-      "message": "Eine Anzeige is offline genommen."
+      "title": "Advertentie offline gehaald",
+      "message": "Een advertentie is offline gehaald."
     },
     "ad_updated": {
-      "title": "Anzeige aktualisiert",
-      "message": "Eine Anzeige is aktualisiert."
+      "title": "Advertentie bijgewerkt",
+      "message": "Een advertentie is bijgewerkt."
     },
     "bid_pool_allocated": {
-      "title": "U heeft Bids erhalten",
-      "message": "{{allocatedBids}} Bids zijn Uw Guthaben gutgeschrieben."
+      "title": "U heeft Bids ontvangen",
+      "message": "Er zijn {{allocatedBids}} Bids aan uw saldo toegevoegd."
     },
     "bid_pool_returned_unused": {
-      "title": "Unbenutzte Bids an den Pool zurückgegeben",
-      "message": "Unbenutzte Bids zijn an den Verteilungspool zurückgegeben."
+      "title": "Ongebruikte Bids teruggegeven aan de pool",
+      "message": "Ongebruikte Bids zijn teruggegeven aan de verdeelpool."
     },
     "course_assigned": {
-      "title": "Ihnen is ein Trainingskurs zugewiesen",
-      "message": "Ein neuer Cursus is Uw Konto zugewiesen."
+      "title": "Er is een trainingscursus aan u toegewezen",
+      "message": "Er is een nieuwe cursus aan uw account toegewezen."
     },
     "course_completed": {
-      "title": "Cursus abgesloten",
-      "message": "Gut gemacht! U heeft alle Lektionen dieses Cursuses abgesloten."
+      "title": "Cursus voltooid",
+      "message": "Goed gedaan! U heeft alle lessen van deze cursus voltooid."
     },
     "course_lesson_added": {
-      "title": "Neue Lektionen hinzugefügt",
-      "message": "Neue Lektionen zijn zu einem Uw Cursuse hinzugefügt."
+      "title": "Nieuwe lessen toegevoegd",
+      "message": "Er zijn nieuwe lessen toegevoegd aan een van uw cursussen."
     },
     "course_lesson_completed": {
-      "title": "Lektionsabschluss erfasst",
-      "message": "Uw Lektion is als abgesloten markiert."
+      "title": "Voltooiing van les geregistreerd",
+      "message": "Uw les is als voltooid gemarkeerd."
     },
     "elite_direct_offer_accepted": {
-      "title": "Elite Direct-Bod angenommen",
-      "message": "Der Freelancer hat Uw Elite Direct-Bod angenommen."
+      "title": "Elite Direct-aanbod geaccepteerd",
+      "message": "De freelancer heeft uw Elite Direct-aanbod geaccepteerd."
     },
     "elite_direct_offer_created": {
-      "title": "Neues Elite Direct-Bod",
-      "message": "U heeft ein privates Elite Direct-Bod erhalten — prüfen Sie es und nehmen Sie an oder lehnen Sie ab, bevor es abläuft."
+      "title": "Nieuw Elite Direct-aanbod",
+      "message": "U heeft een persoonlijk Elite Direct-aanbod ontvangen. Bekijk het en accepteer of weiger het voordat het verloopt."
     },
     "elite_direct_offer_declined": {
-      "title": "Elite Direct-Bod abgelehnt",
-      "message": "Der Freelancer hat das Elite Direct-Bod abgelehnt. U kunt ein neues Bod an einen anderen Elite-Freelancer senden."
+      "title": "Elite Direct-aanbod geweigerd",
+      "message": "De freelancer heeft het Elite Direct-aanbod geweigerd. U kunt een nieuw aanbod naar een andere Elite-freelancer sturen."
     },
     "elite_direct_offer_expired": {
-      "title": "Elite Direct-Bod abgelaufen",
-      "message": "Das Bod ist ohne Annahme abgelaufen. U kunt ein neues Bod an einen anderen Elite-Freelancer senden."
+      "title": "Elite Direct-aanbod verlopen",
+      "message": "Het aanbod is verlopen zonder te zijn geaccepteerd. U kunt een nieuw aanbod naar een andere Elite-freelancer sturen."
     },
     "feedback_created": {
-      "title": "Neues Feedback erhalten",
-      "message": "Ein Nutzer hat einen neuen Problembericht oder Vorschlag eingereicht."
+      "title": "Nieuwe feedback ontvangen",
+      "message": "Een gebruiker heeft een nieuwe probleemmelding of suggestie ingediend."
     },
     "feedback_status_resolved": {
-      "title": "Uw Feedback is aktualisiert",
-      "message": "Uw Feedback is als gelöst markiert."
+      "title": "Uw feedback is bijgewerkt",
+      "message": "Uw feedback is als opgelost gemarkeerd."
     },
     "financial_claim_created": {
-      "title": "Uw Betalingsanspruch is eingereicht",
-      "message": "Uw Betalingsanspruch is erstellt und wird nun geprüft."
+      "title": "Uw betalingsclaim is ingediend",
+      "message": "Uw betalingsclaim is aangemaakt en wordt nu beoordeeld."
     },
     "financial_claim_paid": {
-      "title": "Betalingsanspruch ausgezahlt",
-      "message": "Die Betaling is erfasst und der Anspruch als bezahlt abgesloten."
+      "title": "Betalingsclaim uitbetaald",
+      "message": "De betaling is geregistreerd en de claim is als betaald afgesloten."
     },
     "financial_claim_pricing_updated": {
-      "title": "Anspruchspreise aktualisiert",
-      "message": "Die Preisdetails und der fällige Betrag für Uw Anspruch zijn aktualisiert."
+      "title": "Prijsgegevens van claim bijgewerkt",
+      "message": "De prijsgegevens en het verschuldigde bedrag van uw claim zijn bijgewerkt."
     },
     "financial_claim_status_changed": {
-      "title": "Status des Betalingsanspruchs aktualisiert",
-      "message": "Der Status Ihres Betalingsanspruchs is aktualisiert."
+      "title": "Status van betalingsclaim bijgewerkt",
+      "message": "De status van uw betalingsclaim is bijgewerkt."
     },
     "freelancer_review_received": {
-      "title": "Neue Bewertung von einem Klantn",
-      "message": "Ein Klant hat eine Bewertung zu einem Uw Opdrachten hinterlassen."
+      "title": "Nieuwe beoordeling van een klant",
+      "message": "Een klant heeft een beoordeling achtergelaten bij een van uw opdrachten."
     },
     "general_test": {
-      "title": "Testbenachrichtigung",
-      "message": "Uw Browser-Meldingseinstellungen zijn aktualisiert."
+      "title": "Testmelding",
+      "message": "Uw meldingsinstellingen voor de browser zijn bijgewerkt."
     },
     "order_applications_admin_review_required": {
-      "title": "Sollicitatiesfrist erreicht",
-      "message": "Sollicitatieen zijn zum Fristende gesloten. U kunt mit den aktuellen Sollicitantn fortfahren."
+      "title": "Opdracht moet door een beheerder worden beoordeeld",
+      "message": "De aanmeldtermijn is verstreken voordat het vereiste aantal kandidaten was bereikt. Beoordeling door een beheerder is nodig."
     },
     "order_applications_deadline_cancelled": {
-      "title": "Opdracht benötigt Admin-Prüfung",
-      "message": "Die Sollicitatiesfrist endete, bevor die Zielanzahl an Sollicitantn erreicht wurde. Eine Admin-Prüfung ist erforderlich."
+      "title": "Opdracht geannuleerd na de deadline",
+      "message": "De aanmeldtermijn is verstreken voordat het vereiste aantal kandidaten was bereikt. De opdracht is daarom geannuleerd."
     },
     "order_applications_deadline_reached": {
-      "title": "Sollicitatiesfrist erreicht",
-      "message": "Sollicitatieen zijn zum Fristende gesloten. U kunt mit den aktuellen Sollicitantn fortfahren."
+      "title": "Aanmeldtermijn verstreken",
+      "message": "De aanmeldingen zijn op de deadline gesloten. U kunt verdergaan met de huidige kandidaten."
     },
     "order_applications_target_reached": {
-      "title": "Sollicitantziel erreicht",
-      "message": "Sollicitatieen zijn automatisch gesloten, nachdem die erforderliche Anzahl an Sollicitantn erreicht wurde."
+      "title": "Vereist aantal kandidaten bereikt",
+      "message": "De aanmeldingen zijn automatisch gesloten nadat het vereiste aantal kandidaten was bereikt."
     },
     "order_assigned": {
-      "title": "Projekt angenommen",
-      "message": "Ein Freelancer hat das Projekt angenommen und mit der Arbeit begonnen."
+      "title": "Project geaccepteerd",
+      "message": "Een freelancer heeft het project geaccepteerd en is met het werk begonnen."
     },
     "order_bid_refunded": {
-      "title": "Bids zurückgegeben",
-      "message": "Uw beschikbaren Bids zijn zurückgegeben, nachdem der Opdracht ohne Auswahl gesloten oder storniert wurde."
+      "title": "Bids teruggegeven",
+      "message": "Uw beschikbare Bids zijn teruggegeven nadat de opdracht zonder selectie is gesloten of geannuleerd."
     },
     "order_bid_rejected": {
-      "title": "Uw Bod is niet ausgewählt",
-      "message": "Das Bod eines anderen Freelancers is für dieses Projekt angenommen."
+      "title": "Uw bod is niet geselecteerd",
+      "message": "Voor dit project is het bod van een andere freelancer geaccepteerd."
     },
     "order_bid_selected": {
-      "title": "Uw Bod is ausgewählt — Betaling ausstehend",
-      "message": "Der Klant hat Uw Bod ausgewählt. Die Zuweisung wird nach Abschluss der Betaling bestätigt."
+      "title": "Uw bod is geselecteerd, wacht op betaling",
+      "message": "De klant heeft uw bod geselecteerd. De toewijzing wordt bevestigd zodra de betaling is voltooid."
     },
     "order_bid_submitted": {
-      "title": "Neues Bod erhalten",
-      "message": "Ein Freelancer hat ein Bod für Uw Projekt eingereicht."
+      "title": "Nieuw bod ontvangen",
+      "message": "Een freelancer heeft een bod op uw project uitgebracht."
     },
     "order_bid_updated": {
-      "title": "Bod aktualisiert",
-      "message": "Ein Freelancer hat sein Bod für Uw Projekt aktualisiert."
+      "title": "Bod bijgewerkt",
+      "message": "Een freelancer heeft het bod op uw project bijgewerkt."
     },
     "order_claim_withdrawn": {
-      "title": "Sollicitatie zurückgezogen",
-      "message": "Der Freelancer hat seine Sollicitatie für das Projekt zurückgezogen."
+      "title": "Aanmelding ingetrokken",
+      "message": "De freelancer heeft de aanmelding voor het project ingetrokken."
     },
     "order_created": {
-      "title": "Neues Ausschreibungsprojekt",
-      "message": "Ein neues Projekt is zur Ausschreibung veröffentlicht."
+      "title": "Nieuw project om op te bieden",
+      "message": "Er is een nieuw project gepubliceerd waarop u kunt bieden."
     },
     "order_delivery_approved": {
-      "title": "Lieferung freigegeben",
-      "message": "Die Lieferung is freigegeben und das Projekt erfolgreich abgesloten."
+      "title": "Oplevering goedgekeurd",
+      "message": "De oplevering is goedgekeurd en het project is succesvol voltooid."
     },
     "order_delivery_submitted": {
-      "title": "Neue Lieferung eingereicht",
-      "message": "Eine neue Lieferung is für diesen Opdracht eingereicht — bitte prüfen Sie sie."
+      "title": "Nieuwe oplevering ingediend",
+      "message": "Er is een nieuwe oplevering voor deze opdracht ingediend. Beoordeel deze."
     },
     "order_freelancer_assigned": {
-      "title": "Ihnen is ein Projekt zugewiesen",
-      "message": "Sie zijn für die Arbeit am Projekt freigegeben."
+      "title": "Er is een project aan u toegewezen",
+      "message": "U bent goedgekeurd om aan het project te werken."
     },
     "order_freelancer_rejected": {
-      "title": "Uw Sollicitatie is niet ausgewählt",
-      "message": "Für dieses Projekt is ein anderer Freelancer ausgewählt."
+      "title": "Uw aanmelding is niet geselecteerd",
+      "message": "Voor dit project is een andere freelancer geselecteerd."
     },
     "order_message_received": {
-      "title": "Neue Nachricht zu einem Opdracht",
-      "message": "U heeft eine neue Nachricht zu einem Uw Opdrachten."
+      "title": "Nieuw bericht over een opdracht",
+      "message": "U heeft een nieuw bericht over een van uw opdrachten."
     },
     "order_payment_started": {
-      "title": "Betaling gestartet",
-      "message": "Eine Betalingssitzung für den Opdracht is erstellt. Schließen Sie die Betaling ab, um fortzufahren."
+      "title": "Betaling gestart",
+      "message": "Er is een betaalsessie voor de opdracht aangemaakt. Rond de betaling af om verder te gaan."
     },
     "order_pool_summary": {
-      "title": "Neue Opdrachtscharge hinzugefügt",
-      "message": "Neue für Sie passende Opdrachten sind jetzt beschikbar: {{visibleCount}}."
+      "title": "Er zijn nieuwe opdrachten toegevoegd",
+      "message": "Er zijn nieuwe opdrachten beschikbaar die bij u passen: {{visibleCount}}."
     },
     "order_pool_summary_training": {
-      "title": "Neue Charge Trainingsaufträge hinzugefügt",
-      "message": "Neue für Sie passende Trainingsaufträge sind jetzt beschikbar: {{visibleCount}}."
+      "title": "Er zijn nieuwe trainingsopdrachten toegevoegd",
+      "message": "Er zijn nieuwe trainingsopdrachten beschikbaar die bij u passen: {{visibleCount}}."
     },
     "order_review_reminder": {
-      "title": "Bewerten Sie Uw Erfahrung mit dem Freelancer",
-      "message": "Erzählen Sie uns von Uw abgeslotenen Projekt — es dauert weniger als eine Minute."
+      "title": "Beoordeel uw ervaring met de freelancer",
+      "message": "Vertel ons over uw voltooide project. Het duurt minder dan een minuut."
     },
     "order_revision_requested": {
-      "title": "Überarbeitungen angefordert",
-      "message": "Der Klant hat Überarbeitungen der Lieferung angefordert."
+      "title": "Wijzigingen gevraagd",
+      "message": "De klant heeft om wijzigingen in de oplevering gevraagd."
     },
     "pantry_bid_refunded": {
-      "title": "Bids zurückgegeben",
-      "message": "Uw beschikbaren Bids zijn zurückgegeben, nachdem der Bayt-Al-Mooneh-Opdracht ohne Zuweisung gesloten wurde."
+      "title": "Bids teruggegeven",
+      "message": "Uw beschikbare Bids zijn teruggegeven nadat de Bayt Al-Mooneh-opdracht zonder toewijzing is gesloten."
     },
     "payment_client_order_failed": {
-      "title": "Betaling fehlgeschlagen",
-      "message": "Die Betaling für den Opdracht kon niet abgesloten werden. Probeer het opnieuw."
+      "title": "Betaling mislukt",
+      "message": "De betaling voor de opdracht kon niet worden voltooid. Probeer het opnieuw."
     },
     "payment_client_order_succeeded": {
-      "title": "Betaling erfolgreich",
-      "message": "Die Betaling is erhalten und der Opdracht ist jetzt für Freelancer offen."
+      "title": "Betaling geslaagd",
+      "message": "Uw betaling voor de opdracht is ontvangen."
     },
     "plan_created": {
-      "title": "Neues Pakket erstellt",
-      "message": "Ein neues Pakket is erstellt."
+      "title": "Nieuw pakket aangemaakt",
+      "message": "Er is een nieuw pakket aangemaakt."
     },
     "plan_deleted": {
-      "title": "Pakket deaktiviert",
-      "message": "Ein Pakket is deaktiviert oder für neue Nutzung ausgeblendet."
+      "title": "Pakket uitgeschakeld",
+      "message": "Een pakket is uitgeschakeld of verborgen voor nieuw gebruik."
     },
     "plan_updated": {
-      "title": "Pakket aktualisiert",
-      "message": "Die Einstellungen eines Pakkets zijn aktualisiert."
+      "title": "Pakket bijgewerkt",
+      "message": "De instellingen van een pakket zijn bijgewerkt."
     },
     "referral_bonus": {
       "title": "Doorverwijzingsbonus",
-      "message": "Ein Doorverwijzingsbonus is Uw beschikbaren Guthaben gutgeschrieben."
+      "message": "Er is een doorverwijzingsbonus aan uw beschikbare saldo toegevoegd."
     },
     "referral_commission_available": {
-      "title": "Doorverwijzingsprovision beschikbar",
-      "message": "Eine Doorverwijzingsprovision steht jetzt zur Auszahlung bereit."
+      "title": "Doorverwijzingscommissie beschikbaar",
+      "message": "Er is een doorverwijzingscommissie beschikbaar voor opname."
     },
     "referral_commission_pending": {
-      "title": "Doorverwijzingsprovision ausstehend",
-      "message": "Eine Doorverwijzingsprovision is erfasst und befindet sich in der Haltefrist."
+      "title": "Doorverwijzingscommissie in behandeling",
+      "message": "Er is een doorverwijzingscommissie geregistreerd; deze zit nog in de wachtperiode."
     },
     "referral_registration": {
-      "title": "Neue Doorverwijzingsregistrierung",
-      "message": "Ein neuer Nutzer ist über Uw Doorverwijzingslink beigetreten."
+      "title": "Nieuwe registratie via doorverwijzing",
+      "message": "Er heeft zich een nieuwe gebruiker aangemeld via uw doorverwijzingslink."
     },
     "subscription_assigned": {
-      "title": "Ihnen is ein Abonnement zugewiesen",
-      "message": "Die Administration hat Uw Konto ein Abonnementpaket zugewiesen."
+      "title": "Er is een abonnement aan u toegewezen",
+      "message": "Het beheer heeft een abonnementspakket aan uw account toegewezen."
     },
     "subscription_company_activated": {
-      "title": "Uw Abonnement is aktiviert",
-      "message": "Uw Abonnement is freigegeben und U kunt Projekte erhalten."
+      "title": "Uw abonnement is geactiveerd",
+      "message": "Uw abonnement is goedgekeurd en u kunt projecten ontvangen."
     },
     "subscription_company_activation_pending": {
-      "title": "Abonnement wartet auf Aktivierung",
-      "message": "Ein Abonnement is bezahlt und wartet auf Aktivierung durch das Unternehmen."
+      "title": "Abonnement wacht op activering",
+      "message": "Er is een abonnement betaald dat wacht op activering door het bedrijf."
     },
     "subscription_payment_started": {
-      "title": "Abonnementzahlung gestartet",
-      "message": "Eine Betalingssitzung für das Abonnement is erstellt. Schließen Sie die Betaling ab, um fortzufahren."
+      "title": "Betaling van abonnement gestart",
+      "message": "Er is een betaalsessie voor het abonnement aangemaakt. Rond de betaling af om verder te gaan."
     },
     "subscription_started": {
-      "title": "Uw Abonnement hat begonnen",
-      "message": "Uw Abonnement begann mit Uw ersten angenommenen Projekt."
+      "title": "Uw abonnement is begonnen",
+      "message": "Uw abonnement is begonnen met uw eerste geaccepteerde project."
     },
     "subscription_renewal_failed": {
-      "title": "Abonnementverlängerung fehlgeschlagen",
-      "message": "Die Betaling für Uw Abonnementverlängerung ist fehlgeschlagen. Aktualisieren Sie Uw Betalingsmethode, um Uw Abonnement zu behalten."
+      "title": "Verlenging van abonnement mislukt",
+      "message": "De betaling voor de verlenging van uw abonnement is mislukt. Werk uw betaalmethode bij om uw abonnement te behouden."
     },
     "payment_success": {
-      "title": "Abonnement aktiviert",
-      "message": "Uw Freelancer-Abonnement is erfolgreich aktiviert."
+      "title": "Abonnement geactiveerd",
+      "message": "Uw freelancerabonnement is succesvol geactiveerd."
     },
     "payment_failed": {
-      "title": "Betaling fehlgeschlagen",
-      "message": "Die Abonnementzahlung kon niet abgesloten werden. Probeer het opnieuw."
+      "title": "Betaling mislukt",
+      "message": "De betaling van het abonnement kon niet worden voltooid. Probeer het opnieuw."
     },
     "payment_cancelled": {
-      "title": "Betaling storniert",
-      "message": "Die Abonnementzahlung is storniert."
+      "title": "Betaling geannuleerd",
+      "message": "De betaling van het abonnement is geannuleerd."
     },
     "user_account_activated": {
-      "title": "Uw account is aktiviert",
-      "message": "Uw account ist aktiv und U kunt die Plattform jetzt nutzen."
+      "title": "Uw account is geactiveerd",
+      "message": "Uw account is actief en u kunt het platform nu gebruiken."
     },
     "user_account_deactivated": {
-      "title": "Uw account is deaktiviert",
-      "message": "Uw account is deaktiviert. Wenden Sie sich bei Fragen an den support."
+      "title": "Uw account is gedeactiveerd",
+      "message": "Uw account is gedeactiveerd. Neem bij vragen contact op met support."
     },
     "user_account_reactivated": {
-      "title": "Uw account is reaktiviert",
-      "message": "Uw account ist wieder aktiv und U kunt die Plattform nutzen."
+      "title": "Uw account is opnieuw geactiveerd",
+      "message": "Uw account is weer actief en u kunt het platform gebruiken."
     },
     "user_account_suspended": {
-      "title": "Uw account is gesperrt",
-      "message": "Uw account is gesperrt. Wenden Sie sich bei Fragen an den support."
+      "title": "Uw account is opgeschort",
+      "message": "Uw account is opgeschort. Neem bij vragen contact op met support."
     },
     "user_registered": {
       "title": "Uw account is erstellt",
-      "message": "Willkommen bei Orderz House."
+      "message": "Welkom bij Orderz House."
     },
     "external_order_intake_rejected": {
       "title": "WhatsApp-opdracht niet goedgekeurd",
@@ -316,8 +316,8 @@
       "message": "Er wacht een nieuw toewijzingsaanbod op uw antwoord."
     },
     "finance_reward_approved": {
-      "title": "Je beloning is goedgekeurd",
-      "message": "Een maandelijkse beloningsperiode voor medewerkers is goedgekeurd. Bekijk je bedrag bij Mijn beloningen."
+      "title": "Uw beloning is goedgekeurd",
+      "message": "Een maandelijkse beloningsperiode voor medewerkers is goedgekeurd. Bekijk uw bedrag bij Mijn beloningen."
     },
     "order_assignment_accepted": {
       "title": "Toewijzing geaccepteerd",
@@ -334,6 +334,114 @@
     "order_terms_change_requested": {
       "title": "Wijziging van uw voorwaarden gevraagd",
       "message": "Uw huidige voorwaarden blijven gelden tot u akkoord gaat."
+    },
+    "order_created_owner": {
+      "title": "Uw opdracht is aangemaakt",
+      "message": "Uw opdracht is succesvol aangemaakt."
+    },
+    "financial_claim_created_staff": {
+      "title": "Nieuwe betalingsclaim",
+      "message": "Er is een nieuwe betalingsclaim ontvangen die moet worden beoordeeld."
+    },
+    "staff_identity_submitted": {
+      "title": "Nieuw verzoek tot identiteitsverificatie",
+      "message": "Er wacht een verzoek op beoordeling."
+    },
+    "staff_identity_resubmitted": {
+      "title": "Identiteitsverificatie opnieuw ingediend",
+      "message": "Een freelancer heeft de identiteitsdocumenten opnieuw ingediend. Het verzoek wacht op beoordeling."
+    },
+    "staff_subscription_paid": {
+      "title": "Nieuw betaald abonnement",
+      "message": "Een abonnementsbetaling van {{amount}} {{currency}} is bevestigd."
+    },
+    "staff_subscription_renewed": {
+      "title": "Betaald abonnement verlengd",
+      "message": "Een betaling voor abonnementsverlenging van {{amount}} {{currency}} is bevestigd."
+    },
+    "identity_recapture_requested": {
+      "title": "Nieuwe foto van uw identiteitsbewijs nodig",
+      "message": "Open de app om uw identiteitsbewijs opnieuw te fotograferen."
+    },
+    "identity_rejected": {
+      "title": "Identiteitsverificatie niet goedgekeurd",
+      "message": "Uw identiteitsverificatie is niet goedgekeurd. Bekijk de details en dien uw documenten opnieuw in."
+    },
+    "identity_approved": {
+      "title": "Identiteit geverifieerd",
+      "message": "Uw identiteitsverificatie is goedgekeurd."
+    },
+    "article_application_submitted": {
+      "title": "Aanmelding voor artikel ingediend",
+      "message": "Uw aanmelding is ontvangen en de vereiste Bids zijn gereserveerd."
+    },
+    "article_application_selected": {
+      "title": "U bent geselecteerd voor een artikel",
+      "message": "Uw aanmelding is geselecteerd en u kunt aan het artikel beginnen."
+    },
+    "article_application_rejected": {
+      "title": "Update over uw aanmelding voor een artikel",
+      "message": "Uw aanmelding voor dit artikel is niet geselecteerd."
+    },
+    "article_final_approved": {
+      "title": "Uw artikel is goedgekeurd",
+      "message": "Uw artikel is goedgekeurd en uw inkomsten zijn verrekend volgens uw lidmaatschap."
+    },
+    "article_campaign_auto_stopped": {
+      "title": "Artikelcampagne automatisch gestopt",
+      "message": "Een artikelcampagne is automatisch gestopt. Bekijk deze in het artikelbeheer."
+    },
+    "pantry_bid_submitted": {
+      "title": "Aanmelding voor Bayt Al-Mooneh ingediend",
+      "message": "Uw aanmelding is ontvangen."
+    },
+    "pantry_bid_submitted_staff": {
+      "title": "Nieuw bod voor Bayt Al-Mooneh",
+      "message": "Een freelancer heeft een bod uitgebracht op een Bayt Al-Mooneh-opdracht."
+    },
+    "pantry_bid_accepted": {
+      "title": "Uw bod voor Bayt Al-Mooneh is geaccepteerd",
+      "message": "Uw bod is geaccepteerd en de opdracht is aan u toegewezen."
+    },
+    "pantry_applicant_target_reached": {
+      "title": "Vereist aantal kandidaten voor Bayt Al-Mooneh bereikt",
+      "message": "Een Bayt Al-Mooneh-opdracht heeft het vereiste aantal kandidaten bereikt."
+    },
+    "pantry_delivery_submitted": {
+      "title": "Nieuwe oplevering voor Bayt Al-Mooneh",
+      "message": "Een freelancer heeft werk ingediend voor een Bayt Al-Mooneh-opdracht. Beoordeel het."
+    },
+    "pantry_delivery_approved": {
+      "title": "Oplevering voor Bayt Al-Mooneh goedgekeurd",
+      "message": "Uw oplevering voor Bayt Al-Mooneh is goedgekeurd."
+    },
+    "pantry_revision_requested": {
+      "title": "Wijzigingen gevraagd in uw oplevering voor Bayt Al-Mooneh",
+      "message": "Het beheer heeft om wijzigingen in uw oplevering gevraagd."
+    },
+    "order_assignment_offer_cancelled": {
+      "title": "Toewijzingsaanbod ingetrokken",
+      "message": "Een aan u gestuurd toewijzingsaanbod is ingetrokken. U hoeft niets te doen."
+    },
+    "order_assignment_offer_expired": {
+      "title": "Toewijzingsaanbod verlopen",
+      "message": "Het toewijzingsaanbod is zonder reactie verlopen."
+    },
+    "order_compensation_change_responded": {
+      "title": "Reactie op de wijziging van de voorwaarden",
+      "message": "De freelancer heeft gereageerd op de gevraagde wijziging van de voorwaarden."
+    },
+    "order_completed_customer": {
+      "title": "Uw opdracht is voltooid",
+      "message": "Uw opdracht is voltooid. U vindt het resultaat bij uw opdrachten."
+    },
+    "user_account_restricted": {
+      "title": "Beperking op uw account",
+      "message": "Sommige marktplaatsactiviteiten van uw account zijn momenteel beperkt. Neem bij vragen contact op met de klantenservice."
+    },
+    "user_account_restriction_lifted": {
+      "title": "Accountbeperking opgeheven",
+      "message": "Een beperking op uw account is opgeheven."
     }
   }
 }

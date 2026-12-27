@@ -473,6 +473,19 @@ async function runPool(items, limit, worker) {
   return results;
 }
 
+/** Wait for the response buffer to flush; a disconnect must also end the wait (it holds the export lock). */
+function waitForDrainOrClose(res) {
+  if (res.destroyed) return Promise.resolve();
+  return new Promise((resolve) => {
+    const events = ["drain", "close", "error"];
+    const settle = () => {
+      for (const e of events) res.removeListener(e, settle);
+      resolve();
+    };
+    for (const e of events) res.once(e, settle);
+  });
+}
+
 /**
  * Stream the approved-identities ZIP into `res`. The ticket is single-use.
  * Writes nothing to disk; pending/rejected requests are never selected.
@@ -510,11 +523,16 @@ async function streamApprovedExport({ token, res, onClose }) {
 
   let aborted = false;
   const archive = new ZipArchive({ store: true });
+  let markClosed;
+  const closed = new Promise((resolve) => {
+    markClosed = resolve;
+  });
   res.on("close", () => {
     if (!res.writableFinished) {
       aborted = true;
       archive.abort();
     }
+    markClosed();
     if (onClose) onClose();
   });
 
@@ -561,15 +579,18 @@ async function streamApprovedExport({ token, res, onClose }) {
       });
       // Back-pressure: let the archive flush before fetching the next page.
       if (res.writableNeedDrain) {
-        await new Promise((resolve) => res.once("drain", resolve));
+        await waitForDrainOrClose(res);
       }
+      if (res.destroyed && !res.writableFinished) aborted = true;
     }
     if (aborted) {
       outcome = "aborted";
     } else {
       archive.append(buildReport(job), { name: "EXPORT_REPORT.txt", date: generatedAt });
       outcome = job.failed.length ? "partial" : "complete";
-      await archive.finalize();
+      // finalize() may never settle once the client is gone.
+      await Promise.race([archive.finalize(), closed]);
+      if (aborted) outcome = "aborted";
     }
   } catch (err) {
     outcome = "failed";
@@ -616,6 +637,7 @@ module.exports = {
   canExportApprovedIdentities,
   composeIdentitySheetJpg,
   identityFileName,
+  waitForDrainOrClose,
   summarizeApprovedExport,
   buildApprovedIdentityImage,
   createApprovedExportTicket,

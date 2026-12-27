@@ -81,6 +81,13 @@ export default function ConvertAccountPage() {
         ? t("dashboard.roles.client")
         : "—";
 
+  // The server sends a stable code; the sentence itself comes from the reader's own language.
+  const blockedKey = `apiErrors.codes.${eligibility?.blockedCode}`;
+  const blockedText =
+    eligibility?.blockedCode && t(blockedKey) !== blockedKey
+      ? t(blockedKey)
+      : t("dashboard.convertAccount.notAllowed");
+
   return (
     <div className="oh-account-page" dir={dir}>
       <DashboardPageHeader
@@ -120,7 +127,7 @@ export default function ConvertAccountPage() {
               <p className="oh-account-error" style={{ margin: 0 }}>
                 {eligibility?.alreadyConverted
                   ? t("dashboard.convertAccount.alreadyConverted")
-                  : t("dashboard.convertAccount.notAllowed")}
+                  : blockedText}
               </p>
             ) : (
               <>

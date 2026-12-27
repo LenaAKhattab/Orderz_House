@@ -89,7 +89,7 @@ function handle(sql, params = []) {
     return { rows: [] };
   }
   if (s.includes("SELECT COUNT(*)::int AS n FROM client_order_payments")) return { rows: [{ n: db.payments.length }] };
-  if (s.includes("FROM users")) return { rows: [{ email: "client@example.test" }] };
+  if (s.includes("FROM users")) return { rows: [{ email: "client@example.test", is_active: db.freelancerActive !== false }] };
   if (s.includes("SET stripe_checkout_session_id = $2")) {
     db.order.stripe_checkout_session_id = params[1];
     return { rows: [] };
@@ -139,6 +139,7 @@ beforeEach(() => {
   ]);
   db.payments = [];
   db.failInsert = false;
+  db.freelancerActive = true;
 });
 
 const select = (bidId) => quiet(() => checkout.createClientSelectedBidCheckoutSession({ clientUserId: 42, orderId: 601, bidId }));
@@ -206,6 +207,16 @@ describe("selected-bid payment: one canonical Checkout Session per order", () =>
     assert.equal(stripeState.creates[0].payload.payment_intent_data.statement_descriptor_suffix, "ORDERZHOUSE");
     assert.equal(db.order.order_status, "awaiting_payment_after_bid_selection");
     assert.equal(db.bids.get(77).status, "selected_pending_payment");
+  });
+
+  it("offers stay selectable after applications close; a deactivated freelancer cannot be selected", async () => {
+    db.order.is_open_for_pool = false;
+    db.freelancerActive = false;
+    await assert.rejects(() => select(77), (e) => e.statusCode === 409 && e.publicCode === "FREELANCER_ACCOUNT_INACTIVE");
+    assert.equal(stripeState.creates.length, 0);
+    db.freelancerActive = true;
+    assert.equal((await select(77)).resumed, false);
+    assert.equal(stripeState.creates.length, 1);
   });
 
   it("Back / «Continue payment» for the same offer resumes the SAME Session", async () => {

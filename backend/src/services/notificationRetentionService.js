@@ -77,6 +77,8 @@ const POLICY_RULES = Object.freeze([
   { type: "user.account.deactivated", class: C.SECURITY },
   { type: "user.account.suspended", class: C.SECURITY },
   { type: "user.account.reactivated", class: C.SECURITY },
+  { type: "user.account.restricted", class: C.SECURITY },
+  { type: "user.account.restriction_lifted", class: C.SECURITY },
 
   { type: "feedback.created", class: C.MODERATION },
   { type: "feedback.status.resolved", class: C.MODERATION },

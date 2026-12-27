@@ -241,6 +241,7 @@ async function resolveCurrentAnnualMembershipOrderValueRange(freelancerUserId, c
         WHERE m.freelancer_user_id = $1
           AND m.is_current = TRUE
           AND m.status IN ('active', 'cancel_at_period_end', 'purchased_pending_start')
+          AND (m.paid_term_ends_at IS NULL OR m.paid_term_ends_at > NOW())
           AND p.catalog_category = 'annual'
         LIMIT 1`,
       [Number(freelancerUserId)],

@@ -301,6 +301,25 @@ describe("bulk export", () => {
     await done;
   });
 
+  it("a client disconnect during back-pressure releases the export lock and is audited", async () => {
+    responder = approvedResponder();
+    const t = await exporter.createApprovedExportTicket({
+      actorUserId: 1, roleNames: ["admin"], password: "Correct-Horse-1",
+    });
+    const res = fakeRes();
+    // Buffer reported full, then the browser goes away: "drain" will never come.
+    Object.defineProperty(res, "writableNeedDrain", {
+      get: () => {
+        setImmediate(() => res.destroy());
+        return true;
+      },
+    });
+    const job = await exporter.streamApprovedExport({ token: t.token, res });
+    assert.equal(job.outcome, "aborted");
+    assert.equal(exporter.getExportProgress(1).running, false);
+    assert.equal(audits.filter((a) => a.action === "kyc_approved_identities_exported").length, 1);
+  });
+
   it("never writes export files to disk", () => {
     const src = fs.readFileSync(path.join(__dirname, "..", "src", "services", "approvedIdentityExportService.js"), "utf8");
     assert.ok(!/writeFile|createWriteStream|mkdtemp|tmpdir/.test(src));

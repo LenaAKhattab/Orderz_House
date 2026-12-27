@@ -240,7 +240,7 @@ async function findActiveRecurringSubscriptionForPlan({ freelancerUserId, planId
        AND is_current = TRUE
        AND billing_mode = 'recurring_stripe'
        AND stripe_subscription_id IS NOT NULL
-       AND payment_status IN ('paid', 'pending')
+       AND payment_status IN ('paid', 'pending', 'failed')
        AND status NOT IN ('cancelled', 'expired')
      ORDER BY id DESC
      LIMIT 1`,

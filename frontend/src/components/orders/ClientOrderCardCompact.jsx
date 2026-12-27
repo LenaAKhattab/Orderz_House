@@ -130,11 +130,12 @@ export default function ClientOrderCardCompact({
   // Awaiting payment for a selected offer: «Continue payment» (footer) resumes it; the offers list stays
   // reachable so the client can choose another offer instead.
   const awaitingSelectedBidPayment = order?.orderStatus === "awaiting_payment_after_bid_selection";
+  // isOpenForPool only gates NEW bids: received offers stay selectable after applications close.
   const showBiddingOffersButton =
     isClientOrder &&
     pricedBidding &&
     (order?.orderStatus === "open_for_bids" || awaitingSelectedBidPayment) &&
-    order?.isOpenForPool &&
+    order?.isPublished &&
     !orderHasAssignment(order) &&
     !order?.isArchived;
 

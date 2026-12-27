@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "../../i18n/LanguageProvider";
 import { getOnboardingGettingStartedRequest } from "../../services/api";
+import { localizeOnboardingItem } from "../../utils/onboardingItemCopy";
 import { CTA_CLASS } from "./FreelancerOnboardingPanel";
 
 export default function OpportunityHelpTrigger({ conditionKey, label }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const oh = "orders.opportunityHelp";
   const resolvedLabel = label ?? t(`${oh}.defaultLabel`);
   const [open, setOpen] = useState(false);
-  const [item, setItem] = useState(null);
+  const [storedItem, setItem] = useState(null);
+  const item = localizeOnboardingItem(storedItem, t, locale);
 
   useEffect(() => {
     if (!open) return;

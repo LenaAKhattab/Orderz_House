@@ -108,12 +108,12 @@
       "message": "تم تحديث إعدادات إشعارات المتصفح."
     },
     "order_applications_admin_review_required": {
-      "title": "انتهى موعد التقديم",
-      "message": "تم إغلاق باب التقديم عند حلول الموعد. يمكنك المتابعة بالمتقدمين الحاليين."
+      "title": "مطلوب مراجعة الإدارة",
+      "message": "انتهى موعد التقديم قبل اكتمال العدد المطلوب. الطلب بانتظار مراجعة الإدارة."
     },
     "order_applications_deadline_cancelled": {
-      "title": "الطلب بحاجة لمراجعة الإدارة",
-      "message": "انتهى موعد التقديم قبل الوصول للعدد المطلوب من المتقدمين، ويلزم مراجعة من الإدارة."
+      "title": "أُلغي الطلب بعد انتهاء الموعد",
+      "message": "انتهى موعد التقديم قبل اكتمال العدد المطلوب وتم إلغاء الطلب."
     },
     "order_applications_deadline_reached": {
       "title": "انتهى موعد التقديم",
@@ -205,7 +205,7 @@
     },
     "payment_client_order_succeeded": {
       "title": "تم الدفع بنجاح",
-      "message": "تم استلام الدفع وفتح الطلب للمستقلين."
+      "message": "تم استلام دفعتك للطلب."
     },
     "plan_created": {
       "title": "تم إنشاء باقة جديدة",
@@ -334,6 +334,114 @@
     "order_terms_change_requested": {
       "title": "طلب تعديل على الشروط",
       "message": "الشروط الحالية سارية حتى توافق."
+    },
+    "order_created_owner": {
+      "title": "تم إنشاء الطلب",
+      "message": "تم إنشاء طلبك بنجاح."
+    },
+    "financial_claim_created_staff": {
+      "title": "مطالبة مالية جديدة",
+      "message": "تم استلام مطالبة مالية جديدة وتحتاج إلى مراجعة."
+    },
+    "staff_identity_submitted": {
+      "title": "طلب توثيق هوية جديد",
+      "message": "يوجد طلب بانتظار المراجعة."
+    },
+    "staff_identity_resubmitted": {
+      "title": "إعادة إرسال طلب توثيق هوية",
+      "message": "أعاد مستقل إرسال وثائق الهوية — الطلب بانتظار المراجعة."
+    },
+    "staff_subscription_paid": {
+      "title": "اشتراك مدفوع جديد",
+      "message": "تم تأكيد دفعة اشتراك بقيمة {{amount}} {{currency}}."
+    },
+    "staff_subscription_renewed": {
+      "title": "تجديد اشتراك مدفوع",
+      "message": "تم تأكيد دفعة تجديد اشتراك بقيمة {{amount}} {{currency}}."
+    },
+    "identity_recapture_requested": {
+      "title": "مطلوب تحديث صورة الهوية",
+      "message": "يرجى فتح التطبيق لإعادة تصوير وثيقة الهوية."
+    },
+    "identity_rejected": {
+      "title": "لم يتم اعتماد توثيق الهوية",
+      "message": "لم يتم اعتماد طلب توثيق هويتك. راجع التفاصيل وأعد إرسال الوثائق."
+    },
+    "identity_approved": {
+      "title": "تم توثيق هويتك",
+      "message": "تم اعتماد طلب توثيق هويتك."
+    },
+    "article_application_submitted": {
+      "title": "تم تقديم طلب المقال",
+      "message": "تم استلام طلبك وحجز العروض المطلوبة."
+    },
+    "article_application_selected": {
+      "title": "تم اختيار طلب المقال",
+      "message": "تم اختيارك لمقال على المنصة."
+    },
+    "article_application_rejected": {
+      "title": "تحديث طلب المقال",
+      "message": "لم يتم اختيار طلبك لهذا المقال."
+    },
+    "article_final_approved": {
+      "title": "تم اعتماد مقالك",
+      "message": "تم اعتماد المقال وتسوية الأرباح وفق عضويتك."
+    },
+    "article_campaign_auto_stopped": {
+      "title": "توقفت حملة مقال تلقائياً",
+      "message": "تم إيقاف حملة مقال تلقائياً. راجعها في إدارة المقالات."
+    },
+    "pantry_bid_submitted": {
+      "title": "تم تقديم طلبك في بيت المونة",
+      "message": "تم استلام طلبك."
+    },
+    "pantry_bid_submitted_staff": {
+      "title": "عرض جديد في بيت المونة",
+      "message": "قدّم مستقل عرضاً على أحد طلبات بيت المونة."
+    },
+    "pantry_bid_accepted": {
+      "title": "تم قبول عرضك في بيت المونة",
+      "message": "تم قبول عرضك وإسناد الطلب إليك."
+    },
+    "pantry_applicant_target_reached": {
+      "title": "اكتمل عدد المتقدمين في بيت المونة",
+      "message": "اكتمل عدد المتقدمين المطلوب لأحد طلبات بيت المونة."
+    },
+    "pantry_delivery_submitted": {
+      "title": "تسليم جديد في بيت المونة",
+      "message": "سلّم مستقل عملاً على أحد طلبات بيت المونة — يرجى المراجعة."
+    },
+    "pantry_delivery_approved": {
+      "title": "تم اعتماد تسليمك في بيت المونة",
+      "message": "تم اعتماد عملك في بيت المونة."
+    },
+    "pantry_revision_requested": {
+      "title": "طلب تعديل على تسليم بيت المونة",
+      "message": "طلبت الإدارة تعديلاً على تسليمك."
+    },
+    "order_assignment_offer_cancelled": {
+      "title": "تم إلغاء عرض الإسناد",
+      "message": "تم إلغاء عرض إسناد كان مرسلاً إليك. لا يلزمك أي إجراء."
+    },
+    "order_assignment_offer_expired": {
+      "title": "انتهت مهلة عرض الإسناد",
+      "message": "انتهت مهلة عرض الإسناد دون رد."
+    },
+    "order_compensation_change_responded": {
+      "title": "رد على طلب تعديل الشروط",
+      "message": "ردّ المستقل على طلب تعديل الشروط."
+    },
+    "order_completed_customer": {
+      "title": "اكتمل طلبك",
+      "message": "تم إنجاز طلبك. يمكنك الاطلاع على النتيجة في طلباتك."
+    },
+    "user_account_restricted": {
+      "title": "تم تقييد حسابك",
+      "message": "بعض أنشطة السوق على حسابك مقيّدة حالياً. تواصل مع الدعم إن كانت لديك أسئلة."
+    },
+    "user_account_restriction_lifted": {
+      "title": "تم رفع التقييد عن حسابك",
+      "message": "تم رفع تقييد كان مفروضاً على حسابك."
     }
   }
 }

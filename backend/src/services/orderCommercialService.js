@@ -15,6 +15,7 @@ const { createPublicApiError } = require("../utils/publicApiError");
 const { getPrimaryClientUrl } = require("../config/clientUrl");
 const { amountMajorToStripeMinor } = require("../utils/stripeMoney");
 const { buildClientOrderCheckoutReturnUrls } = require("../utils/checkoutReturnUrls");
+const { getStaffNotificationTarget } = require("../utils/staffNotificationTarget");
 
 const QUOTE_CURRENCIES = Object.freeze(["JOD", "AED"]);
 const TAX_TREATMENTS = Object.freeze(["not_applicable", "taxable", "zero_rated", "exempt", "out_of_scope"]);
@@ -125,6 +126,25 @@ async function notify(client, payload, dedupeKey) {
   }
 }
 
+/** Account manager notification: role + deep link follow the manager's own dashboard (Admin / Super Admin). */
+async function notifyAccountManager(client, order, payload, dedupeKey) {
+  if (!order?.account_manager_admin_id) return;
+  const target = await getStaffNotificationTarget(order.account_manager_admin_id, client);
+  await notify(
+    client,
+    {
+      recipientUserId: Number(order.account_manager_admin_id),
+      recipientRole: target.role,
+      actorUserId: null,
+      entityType: "order",
+      entityId: Number(order.id),
+      link: `${target.base}/orders?orderId=${encodeURIComponent(String(order.id))}`,
+      ...payload,
+    },
+    dedupeKey,
+  );
+}
+
 async function loadCustomerOrderForUpdate(client, orderId) {
   const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]);
   const o = rows[0];
@@ -141,7 +161,13 @@ async function loadCustomerOrderForUpdate(client, orderId) {
 // Lazy expiration (no polling): applied on every read/write that touches these rows
 // ---------------------------------------------------------------------------
 
-async function expireDue(client, { orderId = null, freelancerUserId = null } = {}) {
+async function expireStripeSession(sid) {
+  const stripe = getStripe();
+  if (stripe) await stripe.checkout.sessions.expire(sid).catch(() => {});
+}
+
+/** `after`: the withTx post-COMMIT queue; open Checkout Sessions of expired quotes are closed there. */
+async function expireDue(client, { orderId = null, freelancerUserId = null, after = null } = {}) {
   const params = [];
   let filterQ = "";
   let filterO = "";
@@ -156,10 +182,17 @@ async function expireDue(client, { orderId = null, freelancerUserId = null } = {
   const { rows: q } = await client.query(
     `UPDATE order_quotes SET status = 'expired', updated_at = NOW()
       WHERE status IN ('issued', 'accepted') AND payment_status = 'unpaid' AND expires_at <= NOW() ${filterQ}
-      RETURNING id, order_id, version`,
+      RETURNING id, order_id, version, stripe_checkout_session_id`,
     params.slice(0, filterQ ? 1 : 0),
   );
   for (const r of q) await event(client, { orderId: r.order_id, action: "quote_expired", detail: { quoteId: String(r.id), version: r.version } });
+  const staleSessions = q.map((r) => r.stripe_checkout_session_id).filter(Boolean);
+  if (after && staleSessions.length) {
+    // Not awaited: this also runs on read paths, which must not wait for Stripe.
+    after.push(() => {
+      for (const sid of staleSessions) void expireStripeSession(sid).catch(() => {});
+    });
+  }
   const { rows: o } = await client.query(
     `UPDATE order_assignment_offers SET status = 'expired', updated_at = NOW()
       WHERE id IN (
@@ -175,6 +208,35 @@ async function expireDue(client, { orderId = null, freelancerUserId = null } = {
       action: "offer_expired",
       detail: { offerId: String(r.id), freelancerUserId: String(r.freelancer_user_id) },
     });
+  }
+  if (o.length) {
+    const { rows: orders } = await client.query(
+      `SELECT id, order_code, account_manager_admin_id FROM orders WHERE id = ANY($1::bigint[]) AND account_manager_admin_id IS NOT NULL`,
+      [o.map((r) => Number(r.order_id))],
+    );
+    const byId = new Map(orders.map((x) => [String(x.id), x]));
+    for (const r of o) {
+      const order = byId.get(String(r.order_id));
+      if (!order) continue;
+      // eslint-disable-next-line no-await-in-loop
+      await notifyAccountManager(
+        client,
+        order,
+        {
+          type: "order.assignment_offer.expired",
+          title: "انتهت مهلة عرض الإسناد",
+          message: `لم يرد المستقل على عرض الإسناد للطلب ${order.order_code} قبل انتهاء المهلة؛ يمكنك إسناده لمستقل آخر.`,
+          priority: "high",
+          metadata: {
+            orderId: String(order.id),
+            offerId: String(r.id),
+            titleEn: "Assignment offer expired",
+            messageEn: `The freelancer did not answer the assignment offer for order ${order.order_code} in time. You can offer it to another freelancer.`,
+          },
+        },
+        `order_assignment_expired_${r.id}`,
+      );
+    }
   }
   return { quotes: q.length, offers: o.length };
 }
@@ -213,11 +275,14 @@ async function startWorkIfReady(client, orderId, { actorUserId = null, actorRole
   );
   if (!acc[0] || !(await isFinanciallyReady(client, o))) return false;
   const now = new Date();
-  const { rows: t } = await client.query(
-    `SELECT due_at FROM order_financial_terms WHERE order_id = $1 ORDER BY terms_version DESC LIMIT 1`,
+  // The duration counts from the actual start; only an approved change with an explicit date overrides it.
+  const { rows: c } = await client.query(
+    `SELECT new_due_at FROM order_commercial_changes
+      WHERE order_id = $1 AND status IN ('approved', 'applied') AND new_due_at IS NOT NULL
+      ORDER BY id DESC LIMIT 1`,
     [o.id],
   );
-  const dueAt = t[0]?.due_at || computeDueAt(now, o.duration_value, o.duration_unit);
+  const dueAt = c[0]?.new_due_at || computeDueAt(now, o.duration_value, o.duration_unit);
   await client.query(
     `UPDATE orders SET order_status = 'in_progress', started_at = $2, due_at = $3, updated_at = NOW() WHERE id = $1`,
     [o.id, now, dueAt],
@@ -292,7 +357,7 @@ async function issueQuote({ orderId, input, actorUserId, actorRole }) {
     if (["completed", "cancelled"].includes(order.order_status)) {
       throw cErr(409, "SMART_ORDER_ACTION_NOT_ALLOWED", "لا يمكن تسعير طلب مغلق.");
     }
-    await expireDue(client, { orderId: order.id });
+    await expireDue(client, { orderId: order.id, after });
     const { rows: paid } = await client.query(
       `SELECT 1 FROM order_quotes WHERE order_id = $1 AND payment_status = 'paid' LIMIT 1`,
       [order.id],
@@ -318,10 +383,7 @@ async function issueQuote({ orderId, input, actorUserId, actorRole }) {
       });
       if (live[0].stripe_checkout_session_id) {
         const sid = live[0].stripe_checkout_session_id;
-        after.push(async () => {
-          const stripe = getStripe();
-          if (stripe) await stripe.checkout.sessions.expire(sid).catch(() => {});
-        });
+        after.push(() => expireStripeSession(sid));
       }
     }
     const { rows: snapRows } = await client.query(
@@ -436,10 +498,7 @@ async function cancelQuote({ orderId, reason, actorUserId, actorRole }) {
     });
     if (q.stripe_checkout_session_id) {
       const sid = q.stripe_checkout_session_id;
-      after.push(async () => {
-        const stripe = getStripe();
-        if (stripe) await stripe.checkout.sessions.expire(sid).catch(() => {});
-      });
+      after.push(() => expireStripeSession(sid));
     }
     return { ok: true };
   });
@@ -447,12 +506,12 @@ async function cancelQuote({ orderId, reason, actorUserId, actorRole }) {
 
 /** New guest link for the live quote (previous link stops working). */
 async function regenerateGuestLink({ orderId, actorUserId, actorRole }) {
-  return withTx(async (client) => {
+  return withTx(async (client, after) => {
     const order = await loadCustomerOrderForUpdate(client, orderId);
     if (order.customer_mode !== "guest" || order.customer_user_id) {
       throw cErr(409, "SMART_ORDER_ACTION_NOT_ALLOWED", "رابط الدفع المستقل متاح لطلبات الضيوف فقط.");
     }
-    await expireDue(client, { orderId: order.id });
+    await expireDue(client, { orderId: order.id, after });
     const { rows } = await client.query(
       `SELECT * FROM order_quotes WHERE order_id = $1 AND status IN ('issued', 'accepted') FOR UPDATE`,
       [order.id],
@@ -632,11 +691,11 @@ function getStripe() {
   return new Stripe(key);
 }
 
-/** Stripe accepts 30 min – 24 h; never let a session outlive the quote when avoidable. */
+/** Stripe accepts 30 min – 24 h; a session outlives the quote by at most that 30 min minimum. */
 function sessionExpiry(quoteExpiresAt) {
   const now = Math.floor(Date.now() / 1000);
   const end = Math.min(Math.floor(new Date(quoteExpiresAt).getTime() / 1000), now + 23 * 3600);
-  return end >= now + 31 * 60 ? { expires_at: end } : {};
+  return { expires_at: Math.max(end, now + 31 * 60) };
 }
 
 async function readSessionState(stripe, sid) {
@@ -857,7 +916,15 @@ async function applyQuoteCheckoutCompletedTx(session, dbPool) {
       await client.query("COMMIT");
       return { status: "already_applied", duplicate: true };
     }
-    const live = LIVE_QUOTE.includes(q.status) || q.status === "expired";
+    let live = LIVE_QUOTE.includes(q.status);
+    if (q.status === "expired") {
+      // A late payment revives an expired quote only when no newer quote replaced it (one live quote per order).
+      const { rows: other } = await client.query(
+        `SELECT 1 FROM order_quotes WHERE order_id = $1 AND id <> $2 AND status IN ('issued', 'accepted') LIMIT 1`,
+        [q.order_id, q.id],
+      );
+      live = !other[0];
+    }
     if (!live || !amountOk) {
       // Old / superseded / cancelled quote or mismatched amount: keep the money trail, never fulfil v2 with v1.
       await client.query(
@@ -881,26 +948,19 @@ async function applyQuoteCheckoutCompletedTx(session, dbPool) {
         action: "payment_on_inactive_quote",
         detail: { quoteId: String(q.id), version: q.version, sessionId: String(session.id), amountOk },
       });
-      const { rows: o } = await client.query(`SELECT account_manager_admin_id, order_code FROM orders WHERE id = $1`, [q.order_id]);
-      if (o[0]?.account_manager_admin_id) {
-        await notify(
-          client,
-          {
-            recipientUserId: Number(o[0].account_manager_admin_id),
-            recipientRole: "admin",
-            actorUserId: null,
-            type: "order.quote.payment_review",
-            title: "دفعة تحتاج مراجعة",
-            message: `وصلت دفعة لعرض سعر غير فعّال للطلب ${o[0].order_code}. راجعها يدويًا.`,
-            entityType: "order",
-            entityId: Number(q.order_id),
-            link: `/dashboard/admin/orders?orderId=${encodeURIComponent(String(q.order_id))}`,
-            priority: "high",
-            metadata: { orderId: String(q.order_id), quoteId: String(q.id) },
-          },
-          `order_quote_paid_inactive_${q.id}`,
-        );
-      }
+      const { rows: o } = await client.query(`SELECT id, account_manager_admin_id, order_code FROM orders WHERE id = $1`, [q.order_id]);
+      await notifyAccountManager(
+        client,
+        o[0],
+        {
+          type: "order.quote.payment_review",
+          title: "دفعة تحتاج مراجعة",
+          message: `وصلت دفعة لعرض سعر غير فعّال للطلب ${o[0]?.order_code}. راجعها يدويًا.`,
+          priority: "high",
+          metadata: { orderId: String(q.order_id), quoteId: String(q.id) },
+        },
+        `order_quote_paid_inactive_${q.id}`,
+      );
       await client.query("COMMIT");
       return { status: "applied", outcome: "paid_inactive" };
     }
@@ -917,31 +977,30 @@ async function applyQuoteCheckoutCompletedTx(session, dbPool) {
       action: "payment_confirmed",
       detail: { quoteId: String(q.id), version: q.version, sessionId: String(session.id), attemptRows: pay.length },
     });
-    const { rows: o } = await client.query(`SELECT customer_user_id, account_manager_admin_id, order_code FROM orders WHERE id = $1`, [q.order_id]);
-    for (const [uid, role] of [
-      [o[0]?.customer_user_id, "client"],
-      [o[0]?.account_manager_admin_id, "admin"],
-    ]) {
-      if (!uid) continue;
-      // eslint-disable-next-line no-await-in-loop
+    const { rows: o } = await client.query(`SELECT id, customer_user_id, account_manager_admin_id, order_code FROM orders WHERE id = $1`, [q.order_id]);
+    const paidPayload = {
+      actorUserId: null,
+      type: "order.quote.paid",
+      title: "تم تأكيد الدفع",
+      message: `تم تأكيد دفع الطلب ${o[0]?.order_code}.`,
+      entityType: "order",
+      entityId: Number(q.order_id),
+      priority: "high",
+      metadata: { orderId: String(q.order_id), quoteVersion: q.version },
+    };
+    if (o[0]?.customer_user_id) {
       await notify(
         client,
         {
-          recipientUserId: Number(uid),
-          recipientRole: role,
-          actorUserId: null,
-          type: "order.quote.paid",
-          title: "تم تأكيد الدفع",
-          message: `تم تأكيد دفع الطلب ${o[0].order_code}.`,
-          entityType: "order",
-          entityId: Number(q.order_id),
-          link: role === "client" ? `/dashboard/client/my-orders?orderId=${q.order_id}` : `/dashboard/admin/orders?orderId=${q.order_id}`,
-          priority: "high",
-          metadata: { orderId: String(q.order_id), quoteVersion: q.version },
+          ...paidPayload,
+          recipientUserId: Number(o[0].customer_user_id),
+          recipientRole: "client",
+          link: `/dashboard/client/my-orders?orderId=${q.order_id}`,
         },
-        `order_quote_paid_${q.id}_${role}`,
+        `order_quote_paid_${q.id}_client`,
       );
     }
+    await notifyAccountManager(client, o[0], paidPayload, `order_quote_paid_${q.id}_admin`);
     await startWorkIfReady(client, q.order_id);
     await client.query("COMMIT");
     return { status: "applied", outcome: "paid" };
@@ -999,7 +1058,7 @@ function parseOfferInput(input, order) {
   return { freelancerUserId: fid, cents, hours };
 }
 
-async function createOfferInTransaction(client, { order, input, actorUserId, actorRole }) {
+async function createOfferInTransaction(client, { order, input, actorUserId, actorRole, after = null }) {
   const p = parseOfferInput(input, order);
   if (order.project_type !== "fixed") {
     // Agreed pay is orders.budget (fixed). Bidding-type orders keep their marketplace flow.
@@ -1007,7 +1066,7 @@ async function createOfferInTransaction(client, { order, input, actorUserId, act
   }
   if (order.assigned_freelancer_id) throw cErr(409, "SMART_ORDER_ALREADY_ASSIGNED", "الطلب مُسند بالفعل.");
   if (["completed", "cancelled"].includes(order.order_status)) throw cErr(409, "SMART_ORDER_ACTION_NOT_ALLOWED", "لا يمكن إسناد طلب مغلق.");
-  await expireDue(client, { orderId: order.id });
+  await expireDue(client, { orderId: order.id, after });
   const { rows: live } = await client.query(
     `SELECT id FROM order_assignment_offers WHERE order_id = $1 AND status IN ('pending', 'accepted') LIMIT 1`,
     [order.id],
@@ -1015,6 +1074,7 @@ async function createOfferInTransaction(client, { order, input, actorUserId, act
   if (live[0]) throw cErr(409, "SMART_ORDER_OFFER_EXISTS", "يوجد عرض إسناد قائم لهذا الطلب.");
   const ordersService = require("./ordersService");
   await ordersService.assertAssignableFreelancer({ freelancerUserId: p.freelancerUserId }, client);
+  await require("./freelancerAccountRestrictionsService").assertOrderAssignmentAllowed(p.freelancerUserId, client);
   const { rows } = await client.query(
     `INSERT INTO order_assignment_offers (order_id, freelancer_user_id, compensation_amount, expires_at, offered_by_admin_id)
      VALUES ($1, $2, $3, NOW() + make_interval(hours => $4), $5) RETURNING *`,
@@ -1049,17 +1109,17 @@ async function createOfferInTransaction(client, { order, input, actorUserId, act
 }
 
 async function createOffer({ orderId, input, actorUserId, actorRole }) {
-  return withTx(async (client) => {
+  return withTx(async (client, after) => {
     const order = await loadCustomerOrderForUpdate(client, orderId);
-    const offer = await createOfferInTransaction(client, { order, input, actorUserId, actorRole });
+    const offer = await createOfferInTransaction(client, { order, input, actorUserId, actorRole, after });
     return { offerId: String(offer.id), expiresAt: offer.expires_at };
   });
 }
 
 async function cancelOffer({ orderId, reason, actorUserId, actorRole }) {
-  return withTx(async (client) => {
+  return withTx(async (client, after) => {
     const order = await loadCustomerOrderForUpdate(client, orderId);
-    await expireDue(client, { orderId: order.id });
+    await expireDue(client, { orderId: order.id, after });
     const { rows } = await client.query(
       `UPDATE order_assignment_offers SET status = 'cancelled', cancelled_by_admin_id = $2, cancel_reason = $3, updated_at = NOW()
         WHERE order_id = $1 AND status = 'pending' RETURNING id, freelancer_user_id`,
@@ -1073,6 +1133,28 @@ async function cancelOffer({ orderId, reason, actorUserId, actorRole }) {
       actorRole: staffRole(actorRole),
       detail: { offerId: String(rows[0].id), freelancerUserId: String(rows[0].freelancer_user_id) },
     });
+    await notify(
+      client,
+      {
+        recipientUserId: Number(rows[0].freelancer_user_id),
+        recipientRole: "freelancer",
+        actorUserId: Number(actorUserId),
+        type: "order.assignment_offer.cancelled",
+        title: "تم إلغاء عرض الإسناد",
+        message: "ألغت الإدارة عرض الإسناد قبل ردك؛ لم يعد مطلوبًا منك أي إجراء.",
+        entityType: "order",
+        entityId: Number(order.id),
+        link: "/dashboard/freelancer/assignment-offers",
+        priority: "high",
+        metadata: {
+          orderId: String(order.id),
+          offerId: String(rows[0].id),
+          titleEn: "Assignment offer cancelled",
+          messageEn: "The team cancelled the assignment offer before you answered. No action is needed.",
+        },
+      },
+      `order_assignment_cancelled_${rows[0].id}`,
+    );
     return { ok: true };
   });
 }
@@ -1112,7 +1194,7 @@ function mapFreelancerOffer(r) {
 }
 
 async function listFreelancerOffers({ freelancerUserId }) {
-  await withTx((client) => expireDue(client, { freelancerUserId }));
+  await withTx((client, after) => expireDue(client, { freelancerUserId, after }));
   const { rows } = await pool.query(
     `SELECT f.*, o.order_code, o.title, o.description, o.duration_value, o.duration_unit,
             (SELECT row_to_json(s) FROM (SELECT service_code, service_version, definition, field_values, quantity::text AS quantity,
@@ -1144,6 +1226,21 @@ async function lockOfferForFreelancer(client, { offerId, freelancerUserId }) {
   return { order: o[0], offer };
 }
 
+/** Eligibility may have changed since the offer was sent: same checks as creating it, with a freelancer-facing error. */
+async function assertFreelancerMayAcceptOffer(client, freelancerUserId) {
+  try {
+    await require("./ordersService").assertAssignableFreelancer({ freelancerUserId }, client);
+  } catch (err) {
+    if (!err?.assigneeReason) throw err;
+    throw cErr(
+      409,
+      "SMART_ORDER_FREELANCER_NOT_ELIGIBLE",
+      "لا يمكنك قبول عرض الإسناد حاليًا. تأكد من توثيق الهوية وفعالية اشتراكك ثم حاول مجددًا.",
+    );
+  }
+  await require("./freelancerAccountRestrictionsService").assertOrderAssignmentAllowed(freelancerUserId, client);
+}
+
 async function acceptOffer({ freelancerUserId, offerId }) {
   return withTx(async (client) => {
     const { order, offer } = await lockOfferForFreelancer(client, { offerId, freelancerUserId });
@@ -1156,9 +1253,11 @@ async function acceptOffer({ freelancerUserId, offerId }) {
     if (order.assigned_freelancer_id || ["completed", "cancelled"].includes(order.order_status)) {
       throw cErr(409, "SMART_ORDER_OFFER_NOT_PENDING", "لم يعد عرض الإسناد متاحًا.");
     }
+    await assertFreelancerMayAcceptOffer(client, offer.freelancer_user_id);
     const now = new Date();
     const ready = await isFinanciallyReady(client, order);
-    const dueAt = computeDueAt(now, order.duration_value, order.duration_unit);
+    // Not ready yet → no deadline: startWorkIfReady computes it when work actually starts.
+    const dueAt = ready ? computeDueAt(now, order.duration_value, order.duration_unit) : null;
     const { rows: q } = await client.query(
       `SELECT id, version FROM order_quotes WHERE order_id = $1 AND status IN ('issued', 'accepted') ORDER BY version DESC LIMIT 1`,
       [order.id],
@@ -1188,6 +1287,10 @@ async function acceptOffer({ freelancerUserId, offerId }) {
       const fairDist = require("./marketplaceFairDistributionService");
       await fairDist.recordAwarded({ client, order: fresh[0], freelancerUserId: Number(offer.freelancer_user_id), reason: "direct_admin_assignment", actorRole: "freelancer", actorUserId: Number(freelancerUserId) });
       await fairDist.recordEffectiveAssignment({ client, order: fresh[0], freelancerUserId: Number(offer.freelancer_user_id), reason: "direct_admin_assignment", actorRole: "freelancer", actorUserId: Number(freelancerUserId) });
+      await require("./subscriptionsService").activateCurrentSubscriptionOnFirstAcceptedOrder(
+        { freelancerUserId: String(offer.freelancer_user_id), orderId: Number(order.id), activatedAt: now },
+        client,
+      );
     }
     await event(client, { orderId: order.id, action: "offer_accepted", actorUserId: freelancerUserId, actorRole: "freelancer", detail: { offerId: String(offer.id) } });
     await event(client, {
@@ -1198,25 +1301,19 @@ async function acceptOffer({ freelancerUserId, offerId }) {
       detail: { offerId: String(offer.id), compensation: String(offer.compensation_amount), termsVersion: Number(tv[0].v) },
     });
     if (ready) await event(client, { orderId: order.id, action: "work_started", actorUserId: freelancerUserId, actorRole: "freelancer", detail: {} });
-    if (order.account_manager_admin_id) {
-      await notify(
-        client,
-        {
-          recipientUserId: Number(order.account_manager_admin_id),
-          recipientRole: "admin",
-          actorUserId: Number(freelancerUserId),
-          type: "order.assignment.accepted",
-          title: "قبل المستقل عرض الإسناد",
-          message: `قبل المستقل تنفيذ الطلب ${order.order_code}.`,
-          entityType: "order",
-          entityId: Number(order.id),
-          link: `/dashboard/admin/orders?orderId=${order.id}`,
-          priority: "medium",
-          metadata: { orderId: String(order.id), offerId: String(offer.id) },
-        },
-        `order_assignment_accepted_${offer.id}`,
-      );
-    }
+    await notifyAccountManager(
+      client,
+      order,
+      {
+        actorUserId: Number(freelancerUserId),
+        type: "order.assignment.accepted",
+        title: "قبل المستقل عرض الإسناد",
+        message: `قبل المستقل تنفيذ الطلب ${order.order_code}.`,
+        priority: "medium",
+        metadata: { orderId: String(order.id), offerId: String(offer.id) },
+      },
+      `order_assignment_accepted_${offer.id}`,
+    );
     return { ok: true, workStarted: ready, orderId: String(order.id) };
   });
 }
@@ -1233,25 +1330,19 @@ async function rejectOffer({ freelancerUserId, offerId, reasonCode }) {
       [offer.id, reason],
     );
     await event(client, { orderId: order.id, action: "offer_rejected", actorUserId: freelancerUserId, actorRole: "freelancer", detail: { offerId: String(offer.id), reason } });
-    if (order.account_manager_admin_id) {
-      await notify(
-        client,
-        {
-          recipientUserId: Number(order.account_manager_admin_id),
-          recipientRole: "admin",
-          actorUserId: Number(freelancerUserId),
-          type: "order.assignment.rejected",
-          title: "رفض المستقل عرض الإسناد",
-          message: `رفض المستقل عرض الإسناد للطلب ${order.order_code}؛ يمكنك إسناده لمستقل آخر.`,
-          entityType: "order",
-          entityId: Number(order.id),
-          link: `/dashboard/admin/orders?orderId=${order.id}`,
-          priority: "high",
-          metadata: { orderId: String(order.id), offerId: String(offer.id), reason },
-        },
-        `order_assignment_rejected_${offer.id}`,
-      );
-    }
+    await notifyAccountManager(
+      client,
+      order,
+      {
+        actorUserId: Number(freelancerUserId),
+        type: "order.assignment.rejected",
+        title: "رفض المستقل عرض الإسناد",
+        message: `رفض المستقل عرض الإسناد للطلب ${order.order_code}؛ يمكنك إسناده لمستقل آخر.`,
+        priority: "high",
+        metadata: { orderId: String(order.id), offerId: String(offer.id), reason },
+      },
+      `order_assignment_rejected_${offer.id}`,
+    );
     return { ok: true };
   });
 }
@@ -1304,11 +1395,22 @@ async function requestCompensationChange({ orderId, newAmount, newDueAt = null, 
     const order = await loadCustomerOrderForUpdate(client, orderId);
     const terms = await currentTerms(client, order.id);
     if (!terms) throw cErr(409, "SMART_ORDER_NO_TERMS", "لا توجد شروط متفق عليها بعد لهذا الطلب.");
+    if (["completed", "cancelled"].includes(order.order_status)) {
+      throw cErr(409, "SMART_ORDER_ACTION_NOT_ALLOWED", "لا يمكن تعديل شروط طلب مغلق.");
+    }
     const oldCents = toCents(String(terms.compensation_amount));
+    const appliesNow = cents > oldCents && !due;
+    if (!appliesNow) {
+      const { rows: pending } = await client.query(
+        `SELECT 1 FROM order_commercial_changes WHERE order_id = $1 AND status = 'pending_freelancer' LIMIT 1`,
+        [order.id],
+      );
+      if (pending[0]) throw cErr(409, "SMART_ORDER_CHANGE_PENDING", "يوجد طلب تعديل بانتظار رد المستقل على هذا الطلب.");
+    }
     const { rows } = await client.query(
       `INSERT INTO order_commercial_changes (order_id, offer_id, old_amount, new_amount, old_due_at, new_due_at, reason, status, requested_by_admin_id)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-      [order.id, terms.offer_id, terms.compensation_amount, centsToText(cents), terms.due_at, due, r, cents > oldCents && !due ? "applied" : "pending_freelancer", Number(actorUserId)],
+      [order.id, terms.offer_id, terms.compensation_amount, centsToText(cents), terms.due_at, due, r, appliesNow ? "applied" : "pending_freelancer", Number(actorUserId)],
     );
     const change = rows[0];
     await event(client, {
@@ -1353,6 +1455,9 @@ async function respondToChange({ freelancerUserId, changeId, approve }) {
     const terms = await currentTerms(client, change.order_id);
     if (!terms || Number(terms.freelancer_user_id) !== Number(freelancerUserId)) throw cErr(404, "SMART_ORDER_CHANGE_NOT_FOUND", "طلب التعديل غير موجود.");
     if (change.status !== "pending_freelancer") throw cErr(409, "SMART_ORDER_ACTION_NOT_ALLOWED", "تمت معالجة طلب التعديل بالفعل.");
+    if (approve && ["completed", "cancelled"].includes(o[0].order_status)) {
+      throw cErr(409, "SMART_ORDER_ACTION_NOT_ALLOWED", "لا يمكن تعديل شروط طلب مغلق.");
+    }
     await client.query(
       `UPDATE order_commercial_changes SET status = $2, decided_by_user_id = $3, decided_at = NOW() WHERE id = $1`,
       [change.id, approve ? "approved" : "rejected", Number(freelancerUserId)],
@@ -1365,6 +1470,29 @@ async function respondToChange({ freelancerUserId, changeId, approve }) {
       detail: { changeId: String(change.id) },
     });
     if (approve) await applyTermsChange(client, { order: o[0], terms, change, actorUserId: freelancerUserId });
+    await notifyAccountManager(
+      client,
+      o[0],
+      {
+        actorUserId: Number(freelancerUserId),
+        type: "order.compensation_change.responded",
+        title: approve ? "وافق المستقل على تعديل الشروط" : "رفض المستقل تعديل الشروط",
+        message: approve
+          ? `وافق المستقل على تعديل شروط الطلب ${o[0].order_code} وأصبحت الشروط الجديدة سارية.`
+          : `رفض المستقل تعديل شروط الطلب ${o[0].order_code}؛ الشروط الحالية ما زالت سارية.`,
+        priority: "high",
+        metadata: {
+          orderId: String(o[0].id),
+          changeId: String(change.id),
+          approved: Boolean(approve),
+          titleEn: approve ? "Terms change approved" : "Terms change rejected",
+          messageEn: approve
+            ? `The freelancer approved the terms change for order ${o[0].order_code}. The new terms now apply.`
+            : `The freelancer rejected the terms change for order ${o[0].order_code}. The current terms still apply.`,
+        },
+      },
+      `order_change_responded_${change.id}`,
+    );
     return { ok: true };
   });
 }
@@ -1374,7 +1502,7 @@ async function respondToChange({ freelancerUserId, changeId, approve }) {
 // ---------------------------------------------------------------------------
 
 async function getAdminCommercial(orderId) {
-  await withTx((client) => expireDue(client, { orderId }));
+  await withTx((client, after) => expireDue(client, { orderId, after }));
   const oid = Number(orderId);
   const [{ rows: o }, { rows: quotes }, { rows: offers }, { rows: terms }, { rows: changes }, { rows: auths }, { rows: events }] = await Promise.all([
     pool.query(`SELECT id, order_code, source_type, customer_mode, customer_user_id, order_status, assigned_freelancer_id, budget, duration_value, duration_unit FROM orders WHERE id = $1`, [oid]),

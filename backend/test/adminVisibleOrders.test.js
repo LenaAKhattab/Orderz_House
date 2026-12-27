@@ -70,6 +70,9 @@ function loadFakeOrdersServiceWithMockPool(mockPool) {
 
 
 
+/** One clock for all rows: per-row Date.now() crossed a millisecond boundary and reordered ties. */
+const VISIBLE_BASE_MS = Date.now();
+
 function makeVisibleOrderRow(id, applicantsCount = 0, visibleUntilOffsetMs = 3600_000) {
 
   return {
@@ -86,7 +89,7 @@ function makeVisibleOrderRow(id, applicantsCount = 0, visibleUntilOffsetMs = 360
 
     round_id: 319,
 
-    visible_until: new Date(Date.now() + visibleUntilOffsetMs).toISOString(),
+    visible_until: new Date(VISIBLE_BASE_MS + visibleUntilOffsetMs).toISOString(),
 
     round_status: "active",
 

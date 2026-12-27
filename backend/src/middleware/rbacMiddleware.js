@@ -134,6 +134,23 @@ async function attachAuthContext(req, res, next) {
 
     }
 
+    if (authService.isTokenRevokedForUser(req.user, legacyUser)) {
+
+      // Public routes: a revoked token is worth as much as an expired one, i.e. a guest.
+      if (req.authOptional) {
+
+        delete req.user;
+
+        return next();
+
+      }
+
+      logAccessDenied(req, { type: "unauthenticated", message: "session_revoked" });
+
+      return res.status(401).json({ success: false, message: "رمز الدخول غير صالح.", code: "INVALID_TOKEN" });
+
+    }
+
 
 
     const authz = await rbacService.resolveAuthzContext({ userId: legacyUser.id, legacyRole: legacyUser.role });
@@ -163,6 +180,8 @@ async function attachAuthContext(req, res, next) {
       mustChangePassword: Boolean(legacyUser.must_change_password),
 
     };
+
+    req[VERIFIED_AUTH] = req.auth;
 
 
 
@@ -196,7 +215,13 @@ async function attachAuthContext(req, res, next) {
 
 
 
+// Many routers share one mount path and each guards itself, so one request can reach requireAuth
+// up to a dozen times. The identity it proved stays valid for that request only (never across requests).
+const VERIFIED_AUTH = Symbol("verifiedAuth");
+
 function requireAuth(req, res, next) {
+
+  if (req.auth && req.user && req[VERIFIED_AUTH] === req.auth) return next();
 
   return authenticate(req, res, (err) => {
 
@@ -215,6 +240,8 @@ function optionalAuth(req, res, next) {
   return optionalAuthenticate(req, res, (err) => {
 
     if (err) return next(err);
+
+    req.authOptional = true;
 
     return attachAuthContext(req, res, next);
 

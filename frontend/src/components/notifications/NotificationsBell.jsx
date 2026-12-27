@@ -14,6 +14,11 @@ import { getNotificationDetails, getNotificationText } from "../../utils/notific
 import { resolveNotificationNavPath } from "../../utils/resolveNotificationNavPath";
 import { pickIntlTag } from "../../i18n/intlLocale";
 
+/** Tells the notifications page, the sidebar badge and this bell that read state changed on the server. */
+function announceNotificationsChanged() {
+  window.dispatchEvent(new CustomEvent(NOTIFICATIONS_REFRESH_EVENT));
+}
+
 function fmtDate(value, locale) {
   if (!value) return "";
   const d = new Date(value);
@@ -106,12 +111,14 @@ export default function NotificationsBell({ notificationsPagePath, variant = "na
   const handleGo = useCallback(
     async (n) => {
       try {
-        if (!n?.isRead) await markNotificationReadRequest(n.id);
+        if (!n?.isRead) {
+          await markNotificationReadRequest(n.id);
+          announceNotificationsChanged();
+        }
       } catch {
         // ignore read error and continue navigation
       }
       setOpen(false);
-      setUnreadCount((v) => Math.max(0, v - (n?.isRead ? 0 : 1)));
       navigate(resolveNotificationNavPath(n, notificationsPagePath));
     },
     [navigate, notificationsPagePath],
@@ -122,6 +129,7 @@ export default function NotificationsBell({ notificationsPagePath, variant = "na
       await markAllNotificationsReadRequest();
       setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
       setUnreadCount(0);
+      announceNotificationsChanged();
     } catch {
       // no-op
     }

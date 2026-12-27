@@ -480,8 +480,8 @@ function buildSmartInsights(ctx) {
         type: "reviews",
         titleAr: line,
         descriptionAr: "بناءً على تقييمات عملائك الموثّقة.",
-        actionLabel: "عرض التقييمات",
-        actionUrl: "/dashboard/freelancer/profile",
+        actionLabel: null,
+        actionUrl: null, // the rating is on the dashboard home, where this insight is shown
       });
     }
   }
@@ -493,8 +493,8 @@ function buildSmartInsights(ctx) {
       type: "reviews",
       titleAr: "تقييماتك ممتازة",
       descriptionAr: `متوسط ${reviewsSummary.averageRating} من ${reviewsSummary.totalReviews} تقييم.`,
-      actionLabel: "عرض التفاصيل",
-      actionUrl: "/dashboard/freelancer/profile",
+      actionLabel: null,
+      actionUrl: null, // the rating is on the dashboard home, where this insight is shown
     });
   }
 

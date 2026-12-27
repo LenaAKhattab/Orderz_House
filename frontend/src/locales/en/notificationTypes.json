@@ -108,12 +108,12 @@
       "message": "Your browser notification settings were updated."
     },
     "order_applications_admin_review_required": {
-      "title": "Application deadline reached",
-      "message": "Applications closed at the deadline. You can continue with the current applicants."
-    },
-    "order_applications_deadline_cancelled": {
       "title": "Order needs admin review",
       "message": "The application deadline passed before the target number of applicants was reached. An admin review is required."
+    },
+    "order_applications_deadline_cancelled": {
+      "title": "Order cancelled after the deadline",
+      "message": "The application deadline passed before the target number of applicants was reached, so the order was cancelled."
     },
     "order_applications_deadline_reached": {
       "title": "Application deadline reached",
@@ -205,7 +205,7 @@
     },
     "payment_client_order_succeeded": {
       "title": "Payment successful",
-      "message": "The payment was received and the order is now open to freelancers."
+      "message": "Your payment for the order was received."
     },
     "plan_created": {
       "title": "New plan created",
@@ -334,6 +334,114 @@
     "order_terms_change_requested": {
       "title": "Change to your terms requested",
       "message": "Your current terms stay valid until you agree."
+    },
+    "order_created_owner": {
+      "title": "Your order was created",
+      "message": "Your order was created successfully."
+    },
+    "financial_claim_created_staff": {
+      "title": "New payment claim",
+      "message": "A new payment claim was received and needs review."
+    },
+    "staff_identity_submitted": {
+      "title": "New identity verification request",
+      "message": "A request is waiting for review."
+    },
+    "staff_identity_resubmitted": {
+      "title": "Identity verification resubmitted",
+      "message": "A freelancer resubmitted their identity documents. The request is waiting for review."
+    },
+    "staff_subscription_paid": {
+      "title": "New paid subscription",
+      "message": "A subscription payment of {{amount}} {{currency}} was confirmed."
+    },
+    "staff_subscription_renewed": {
+      "title": "Paid subscription renewed",
+      "message": "A subscription renewal payment of {{amount}} {{currency}} was confirmed."
+    },
+    "identity_recapture_requested": {
+      "title": "New ID photo required",
+      "message": "Please open the app to retake the photo of your ID document."
+    },
+    "identity_rejected": {
+      "title": "Identity verification not approved",
+      "message": "Your identity verification was not approved. Review the details and submit your documents again."
+    },
+    "identity_approved": {
+      "title": "Identity verified",
+      "message": "Your identity verification was approved."
+    },
+    "article_application_submitted": {
+      "title": "Article application submitted",
+      "message": "Your application was received and the required Bids were reserved."
+    },
+    "article_application_selected": {
+      "title": "You were selected for an article",
+      "message": "Your application was selected and you can start on the article."
+    },
+    "article_application_rejected": {
+      "title": "Article application update",
+      "message": "Your application for this article was not selected."
+    },
+    "article_final_approved": {
+      "title": "Your article was approved",
+      "message": "Your article was approved and your earnings were settled according to your membership."
+    },
+    "article_campaign_auto_stopped": {
+      "title": "Article campaign stopped automatically",
+      "message": "An article campaign was stopped automatically. Review it in article management."
+    },
+    "pantry_bid_submitted": {
+      "title": "Bayt Al-Mooneh application submitted",
+      "message": "Your application was received."
+    },
+    "pantry_bid_submitted_staff": {
+      "title": "New Bayt Al-Mooneh bid",
+      "message": "A freelancer submitted a bid on a Bayt Al-Mooneh order."
+    },
+    "pantry_bid_accepted": {
+      "title": "Your Bayt Al-Mooneh bid was accepted",
+      "message": "Your bid was accepted and the order was assigned to you."
+    },
+    "pantry_applicant_target_reached": {
+      "title": "Bayt Al-Mooneh applicant target reached",
+      "message": "A Bayt Al-Mooneh order reached the required number of applicants."
+    },
+    "pantry_delivery_submitted": {
+      "title": "New Bayt Al-Mooneh delivery",
+      "message": "A freelancer submitted work on a Bayt Al-Mooneh order. Please review it."
+    },
+    "pantry_delivery_approved": {
+      "title": "Bayt Al-Mooneh delivery approved",
+      "message": "Your Bayt Al-Mooneh delivery was approved."
+    },
+    "pantry_revision_requested": {
+      "title": "Changes requested to your Bayt Al-Mooneh delivery",
+      "message": "The administration requested changes to your delivery."
+    },
+    "order_assignment_offer_cancelled": {
+      "title": "Assignment offer cancelled",
+      "message": "An assignment offer sent to you was cancelled. No action is needed."
+    },
+    "order_assignment_offer_expired": {
+      "title": "Assignment offer expired",
+      "message": "The assignment offer expired without a response."
+    },
+    "order_compensation_change_responded": {
+      "title": "Response to the terms change",
+      "message": "The freelancer responded to the requested change to the terms."
+    },
+    "order_completed_customer": {
+      "title": "Your order is complete",
+      "message": "Your order was completed. You can view the result in your orders."
+    },
+    "user_account_restricted": {
+      "title": "Restriction on your account",
+      "message": "Some marketplace activities on your account are currently restricted. Contact support if you have questions."
+    },
+    "user_account_restriction_lifted": {
+      "title": "Account restriction lifted",
+      "message": "A restriction on your account was lifted."
     }
   }
 }

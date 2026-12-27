@@ -89,29 +89,6 @@ function computeExpiry({ startDate, durationDays }) {
   return new Date(start.getTime() + ms);
 }
 
-async function hasFreelancerEverHadAcceptedOrder({ freelancerUserId, excludeOrderId = null }, client) {
-  const runner = client || pool;
-  const uid = Number(freelancerUserId);
-  const ex = excludeOrderId != null ? Number(excludeOrderId) : null;
-  const values = [uid];
-  let excludeClause = "";
-  if (Number.isInteger(ex) && ex > 0) {
-    values.push(ex);
-    excludeClause = ` AND id <> $2`;
-  }
-  const { rows } = await runner.query(
-    `SELECT 1
-     FROM orders
-     WHERE assigned_freelancer_id = $1
-       AND received_at IS NOT NULL
-       AND order_status IN ('assigned', 'in_progress', 'pending_client_review', 'completed', 'cancelled')
-       ${excludeClause}
-     LIMIT 1`,
-    values,
-  );
-  return Boolean(rows[0]);
-}
-
 function normalizeSubscriptionSource(raw) {
   if (raw === null || raw === undefined) return null;
   const value = String(raw).trim();
@@ -788,12 +765,8 @@ async function activateCurrentSubscriptionOnFirstAcceptedOrder(
   const sub = rows[0];
   if (!sub) return null;
 
-  const hadAcceptedOrderBefore = await hasFreelancerEverHadAcceptedOrder({
-    freelancerUserId,
-    excludeOrderId: oid,
-  }, runner);
-  if (hadAcceptedOrderBefore) return mapSubscription(sub);
-
+  // Per-subscription idempotency lives in planFirstRealOrderStart (has_first_order): orders accepted
+  // under an earlier subscription must not keep this one from starting.
   if (sub.activation_status !== SUBSCRIPTION_ACTIVATION_STATUSES.COMPANY_APPROVED) return mapSubscription(sub);
   if (
     sub.payment_status !== SUBSCRIPTION_PAYMENT_STATUSES.PAID &&
@@ -1113,14 +1086,6 @@ async function activateCompanyApprovalForSubscription({
          company_activated_by_user_id = COALESCE($2, company_activated_by_user_id),
          notes = COALESCE($3, notes),
          status = CASE WHEN has_first_order THEN status ELSE 'assigned_not_started' END,
-         payment_status = CASE
-           WHEN payment_status = 'pending' THEN 'paid'
-           ELSE payment_status
-         END,
-         paid_at = CASE
-           WHEN payment_status = 'pending' THEN COALESCE(paid_at, NOW())
-           ELSE paid_at
-         END,
          updated_at = NOW()
      WHERE id = $1
      RETURNING *`,
@@ -1149,8 +1114,8 @@ async function activateCompanyApprovalForSubscription({
 
 /**
  * Freelancer self-service account activation (replaces admin company approval gate).
- * No payment/course/admin restrictions: ensures a current plan, marks company-approved,
- * waives yearly activation fee if due, and starts the subscription period from now.
+ * Only confirms an account that is already approved and started; first approval goes through KYC review.
+ * Never records or waives the yearly activation fee.
  * Also ensures Marketplace Membership: keep existing current membership, else grant STARTER.
  */
 async function ensureMarketplaceMembershipForSelfActivate(freelancerUserId, now = new Date()) {
@@ -1218,14 +1183,6 @@ async function selfActivateFreelancerAccount({ freelancerUserId }, client) {
       String(existing.status || "").toLowerCase() === SUBSCRIPTION_STATUSES.ACTIVE;
 
     if (alreadyApproved && periodAlreadyStarted) {
-      await markActivationFeePaidOffline(
-        {
-          adminUserId: uid,
-          freelancerUserId: uid,
-          notes: "freelancer_self_activate_idempotent",
-        },
-        runner,
-      );
       if (ownTxn) await runner.query("COMMIT");
       bootstrapFastPathCache.delete(uid);
       const marketplace =
@@ -1326,14 +1283,8 @@ async function activateAccountAfterKycApproval({
            company_activated_at = COALESCE(company_activated_at, $2::timestamptz),
            company_activated_by_user_id = COALESCE($3, company_activated_by_user_id),
            payment_status = CASE
-             WHEN payment_status IN ('pending', 'failed', 'cancelled') THEN 'paid'
              WHEN payment_status IS NULL OR TRIM(payment_status) = '' THEN 'not_required'
              ELSE payment_status
-           END,
-           paid_at = CASE
-             WHEN payment_status IN ('pending', 'failed', 'cancelled')
-               OR paid_at IS NULL THEN COALESCE(paid_at, $2::timestamptz)
-             ELSE paid_at
            END,
            status = CASE
              WHEN has_first_order = TRUE THEN status
@@ -1460,6 +1411,64 @@ async function recalculateSubscriptionDates({ subscriptionId }, client) {
   return updated[0];
 }
 
+/**
+ * Status / notes edits, and every edit of a Stripe recurring row: the stored period is left alone.
+ * Recurring periods belong to Stripe, so an admin first-order date only takes the stored period end.
+ */
+async function updateSubscriptionKeepingDates(
+  { existing, patch, notes, hasFirstOrder, firstOrderDate, datesChanged },
+  client,
+) {
+  let actualStartDate = existing.actual_start_date;
+  let expiryDate = existing.expiry_date;
+  if (datesChanged) {
+    actualStartDate = hasFirstOrder ? firstOrderDate : null;
+    expiryDate = hasFirstOrder ? existing.current_period_end || existing.expiry_date : null;
+    if (hasFirstOrder && !expiryDate) {
+      const err = new Error("Stripe billing period is not available for this subscription.");
+      err.statusCode = 409;
+      throw err;
+    }
+  }
+
+  let nextStatus = existing.status;
+  let nextNotes = notes;
+  const closing = [SUBSCRIPTION_STATUSES.CANCELLED, SUBSCRIPTION_STATUSES.INACTIVE].includes(patch.status);
+  if (closing) {
+    nextStatus = patch.status;
+    // freelancer_subscriptions_check allows a dated window without a first order only while
+    // active/expired, so closing such a row has to clear it. Keep the window readable in notes.
+    if (!hasFirstOrder && (actualStartDate || expiryDate)) {
+      const day = (value) => (value ? new Date(value).toISOString() : "-");
+      const stamp = `Entitlement window before ${patch.status}: ${day(actualStartDate)} -> ${day(expiryDate)}`;
+      nextNotes = nextNotes && String(nextNotes).trim() ? `${String(nextNotes).trim()}\n${stamp}` : stamp;
+      actualStartDate = null;
+      expiryDate = null;
+    }
+  } else if (patch.status !== undefined || datesChanged) {
+    // Status stays consistent with the stored dates (same rule as recalculateSubscriptionDates).
+    if (!actualStartDate || !expiryDate) nextStatus = SUBSCRIPTION_STATUSES.ASSIGNED_NOT_STARTED;
+    else if (new Date() > new Date(expiryDate)) nextStatus = SUBSCRIPTION_STATUSES.EXPIRED;
+    else nextStatus = SUBSCRIPTION_STATUSES.ACTIVE;
+  }
+
+  const { rows } = await client.query(
+    `UPDATE freelancer_subscriptions
+     SET has_first_order = $2,
+         first_order_date = $3,
+         actual_start_date = $4,
+         expiry_date = $5,
+         notes = $6,
+         status = $7::text,
+         cancelled_at = CASE WHEN $7::text = 'cancelled' THEN COALESCE(cancelled_at, NOW()) ELSE cancelled_at END,
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [Number(existing.id), hasFirstOrder, firstOrderDate, actualStartDate, expiryDate, nextNotes, nextStatus],
+  );
+  return rows[0];
+}
+
 async function updateSubscription({ actorUserId, subscriptionId, patch }) {
   const client = await pool.connect();
   try {
@@ -1503,6 +1512,20 @@ async function updateSubscription({ actorUserId, subscriptionId, patch }) {
     }
 
     const notes = patch.notes !== undefined ? patch.notes : existing.notes;
+
+    const instantOf = (value) => (value ? new Date(value).getTime() : null);
+    const datesChanged =
+      hasFirstOrder !== Boolean(existing.has_first_order) ||
+      instantOf(firstOrderDate) !== instantOf(existing.first_order_date);
+    const isRecurring = existing.billing_mode === "recurring_stripe";
+    if (!datesChanged || isRecurring) {
+      const updated = await updateSubscriptionKeepingDates(
+        { existing, patch, notes, hasFirstOrder, firstOrderDate, datesChanged },
+        client,
+      );
+      await client.query("COMMIT");
+      return mapSubscription(updated);
+    }
 
     // Prepare dates so the table CHECK constraint is satisfied at UPDATE time.
     // The table requires:
@@ -1582,6 +1605,7 @@ async function listSubscriptions({
   where.push(`NOT (
     fs.payment_status = 'pending'
     AND fs.source = 'stripe'
+    AND COALESCE(fs.activation_status, '') <> 'company_approved'
   )`);
 
   // Hide superseded pending attempts: a pending row is a historical attempt when a
@@ -2006,6 +2030,35 @@ function applyActivationFeeEligibilityGate(eligibility, feeStatus) {
   };
 }
 
+/**
+ * The default free row runs out by date while a purchased marketplace membership is still valid.
+ * Only the plan-expiry result is replaced; approval and payment were already checked by the evaluator,
+ * and hold / fee / identity stay with the caller.
+ */
+async function applyPaidMembershipOverExpiredFreePlan(base, sub, now = new Date()) {
+  if (base?.eligible || base?.reason !== "expired") return base;
+  if (!isOrderzhouseFreePlan(sub?.plan || { id: sub?.planId })) return base;
+  try {
+    const { resolveCurrentMarketplaceMembershipForFreelancer } = require("./marketplaceMembershipsService");
+    const {
+      isPaidMarketplaceMembershipTier,
+      isPurchasedPendingStartStatus,
+    } = require("../utils/marketplaceMembershipPendingStart");
+    const { isBenefitUsableStatus } = require("../constants/marketplaceMemberships");
+    const membership = await resolveCurrentMarketplaceMembershipForFreelancer(sub.freelancerUserId, { now });
+    if (!membership || !isPaidMarketplaceMembershipTier(membership.plan?.tierCode)) return base;
+    const valid =
+      isPurchasedPendingStartStatus(membership.status) ||
+      (isBenefitUsableStatus(membership.status) &&
+        Boolean(membership.paidTermEndsAt) &&
+        new Date(membership.paidTermEndsAt) > now);
+    return valid ? { eligible: true, reason: "marketplace_membership" } : base;
+  } catch (err) {
+    if (err?.code === "42P01" || err?.code === "42703") return base;
+    throw err;
+  }
+}
+
 async function canFreelancerTakeOrders(freelancerUserId) {
   const hold = await getActiveMarketplaceBlockingHold(freelancerUserId);
   if (hold) {
@@ -2020,7 +2073,10 @@ async function canFreelancerTakeOrders(freelancerUserId) {
     };
   }
   const sub = await getCurrentSubscriptionForFreelancer(freelancerUserId);
-  const base = evaluateFreelancerTakeOrdersEligibility(sub);
+  const base = await applyPaidMembershipOverExpiredFreePlan(
+    evaluateFreelancerTakeOrdersEligibility(sub),
+    sub,
+  );
   const feeStatus = await getActivationFeeStatus(freelancerUserId);
   const gated = applyActivationFeeEligibilityGate(base, feeStatus);
   if (!gated?.eligible) {
@@ -2055,10 +2111,19 @@ function shouldRetainCurrentSubscription(sub) {
   if (!sub || sub.isCurrent !== true) return false;
   const ps = normalizePaymentStatus(sub.paymentStatus);
   const st = String(sub.status || "").trim().toLowerCase();
+  if (st === SUBSCRIPTION_STATUSES.CANCELLED) return false;
+  // Failed renewal: Stripe still owns the subscription and may collect on retry. Keep the row current
+  // (blocked by payment_status + hold) until Stripe reports it deleted (status = cancelled).
+  if (
+    ps === SUBSCRIPTION_PAYMENT_STATUSES.FAILED &&
+    sub.billingMode === "recurring_stripe" &&
+    sub.stripeSubscriptionId
+  ) {
+    return true;
+  }
   if (ps === SUBSCRIPTION_PAYMENT_STATUSES.FAILED || ps === SUBSCRIPTION_PAYMENT_STATUSES.CANCELLED) {
     return false;
   }
-  if (st === SUBSCRIPTION_STATUSES.CANCELLED) return false;
   return true;
 }
 
@@ -2217,6 +2282,7 @@ async function findAbandonedStripePendingSubscriptionRows({ minAgeHours = 24 } =
        fs.stripe_payment_intent_id
      FROM freelancer_subscriptions fs
      WHERE fs.payment_status = 'pending'
+       AND COALESCE(fs.activation_status, '') <> 'company_approved'
        AND fs.source = 'stripe'
        AND fs.paid_at IS NULL
        AND fs.first_order_id IS NULL
@@ -2286,6 +2352,7 @@ async function cleanupAbandonedStripePendingSubscriptionsWithFreePlanFallback({
     const deleteRes = await client.query(
       `DELETE FROM freelancer_subscriptions fs
        WHERE fs.payment_status = 'pending'
+         AND COALESCE(fs.activation_status, '') <> 'company_approved'
          AND fs.source = 'stripe'
          AND fs.paid_at IS NULL
          AND fs.first_order_id IS NULL
@@ -2413,7 +2480,8 @@ async function adminClearPaymentFailureHold({
 /**
  * Explicit Super Admin entitlement: company-approved package, countdown not started.
  * Duration is stored separately. Start and expiry stay NULL until the first real order.
- * A subscription that already started keeps its start timestamp.
+ * A live countdown keeps its start timestamp. A row that is no longer live, or whose old start would
+ * make the new package already expired, is replaced by a new row that waits for the next real order.
  * Does not mark fees, Stripe, wallet, or invoices.
  */
 async function activateAdminPackageEntitlement({
@@ -2459,8 +2527,16 @@ async function activateAdminPackageEntitlement({
       [Number(freelancerUserId)],
     );
     const current = currentRows[0];
-    if (current && current.has_first_order === true && current.actual_start_date) {
-      const expiry = addMonthsUtc(new Date(current.actual_start_date), duration.months);
+    const now = new Date();
+    const expiry =
+      current?.has_first_order === true && current.actual_start_date
+        ? addMonthsUtc(new Date(current.actual_start_date), duration.months)
+        : null;
+    const countdownIsLive =
+      expiry != null &&
+      String(current.status) === SUBSCRIPTION_STATUSES.ACTIVE &&
+      (!current.expiry_date || new Date(current.expiry_date) > now);
+    if (countdownIsLive && expiry > now) {
       const { rows: kept } = await client.query(
         `UPDATE freelancer_subscriptions
          SET plan_id = $2,

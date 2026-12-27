@@ -27,6 +27,7 @@ import {
 import {
   FEEDBACK_TYPES,
   feedbackCategoryDisplayLabel,
+  feedbackCategoryLabel,
   feedbackStatusLabel,
   feedbackStatusTone,
   formatFeedbackDate,
@@ -303,7 +304,7 @@ export default function ProblemsSuggestionsPage() {
                         onChange={() => onCategoryChange(cat.id)}
                       />
                       <span className="ps-feedback-type-option__text">
-                        {useLegacyTypes && cat.labelKey ? t(cat.labelKey) : cat.label}
+                        {useLegacyTypes && cat.labelKey ? t(cat.labelKey) : feedbackCategoryLabel(cat.label, locale)}
                       </span>
                     </label>
                   ))}

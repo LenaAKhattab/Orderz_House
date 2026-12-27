@@ -40,8 +40,8 @@ async function getUserPermissionKeys(userId) {
   return rows.map((r) => r.key);
 }
 
-async function getUserDirectPermissionKeys(userId) {
-  const { rows } = await pool.query(
+async function getUserDirectPermissionKeys(userId, client = null) {
+  const { rows } = await (client || pool).query(
     `SELECT p.key
      FROM user_permissions up
      JOIN permissions p ON p.id = up.permission_id
@@ -52,22 +52,31 @@ async function getUserDirectPermissionKeys(userId) {
   return rows.map((r) => r.key);
 }
 
-async function setUserPermissions({ userId, permissionKeys, grantedBy = null }) {
+async function writeUserPermissions(runner, { userId, keys, grantedBy }) {
+  await runner.query(`DELETE FROM user_permissions WHERE user_id = $1::bigint`, [userId]);
+  if (keys.length) {
+    await runner.query(
+      `INSERT INTO user_permissions (user_id, permission_id, granted_by)
+       SELECT $1::bigint, p.id, $2::bigint
+       FROM permissions p
+       WHERE p.key = ANY($3::text[])
+       ON CONFLICT (user_id, permission_id) DO NOTHING`,
+      [userId, grantedBy, keys],
+    );
+  }
+}
+
+/** With `client`, writes join the caller's transaction; otherwise it runs its own. */
+async function setUserPermissions({ userId, permissionKeys, grantedBy = null, client: txClient = null }) {
   const keys = Array.isArray(permissionKeys) ? [...new Set(permissionKeys.map((k) => String(k).trim()).filter(Boolean))] : [];
+  if (txClient) {
+    await writeUserPermissions(txClient, { userId, keys, grantedBy });
+    return getUserDirectPermissionKeys(userId, txClient);
+  }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query(`DELETE FROM user_permissions WHERE user_id = $1::bigint`, [userId]);
-    if (keys.length) {
-      await client.query(
-        `INSERT INTO user_permissions (user_id, permission_id, granted_by)
-         SELECT $1::bigint, p.id, $2::bigint
-         FROM permissions p
-         WHERE p.key = ANY($3::text[])
-         ON CONFLICT (user_id, permission_id) DO NOTHING`,
-        [userId, grantedBy, keys],
-      );
-    }
+    await writeUserPermissions(client, { userId, keys, grantedBy });
     await client.query("COMMIT");
   } catch (err) {
     await client.query("ROLLBACK");
@@ -146,9 +155,59 @@ async function ensureUserRole({ userId, roleName, client = null }) {
   }
 }
 
+/**
+ * Replace every RBAC role of a user with exactly one (role change). Must run on the caller's
+ * transaction: authorization is the union of users.role and user_roles, so a leftover row keeps
+ * the old privileges. Direct permission grants only belong to admins and are cleared otherwise.
+ */
+async function replaceUserRole({ userId, roleName, client }) {
+  await client.query(`DELETE FROM user_roles WHERE user_id = $1::bigint`, [userId]);
+  const { rowCount } = await client.query(
+    `INSERT INTO user_roles (user_id, role_id)
+     SELECT $1::bigint, r.id FROM roles r WHERE r.name = $2::text
+     ON CONFLICT (user_id, role_id) DO NOTHING`,
+    [userId, roleName],
+  );
+  if (rowCount !== 1) {
+    throw new Error(`RBAC role not found: ${roleName}`);
+  }
+  if (roleName !== "admin" && roleName !== "super_admin") {
+    await client.query(`DELETE FROM user_permissions WHERE user_id = $1::bigint`, [userId]);
+  }
+}
+
+const OPPOSITE_MARKETPLACE_ROLE = Object.freeze({ client: "freelancer", freelancer: "client" });
+
+/** client ↔ freelancer are mutually exclusive; null for every other role (staff roles are never touched). */
+function oppositeMarketplaceRole(roleName) {
+  return OPPOSITE_MARKETPLACE_ROLE[String(roleName || "").trim()] || null;
+}
+
+/** Drop the stale opposite client/freelancer role. No-op for any other role. */
+async function removeOppositeMarketplaceRole({ userId, roleName, client = null }) {
+  const opposite = oppositeMarketplaceRole(roleName);
+  if (!opposite) return;
+  try {
+    await (client || pool).query(
+      `DELETE FROM user_roles ur
+        USING roles r
+        WHERE ur.role_id = r.id
+          AND ur.user_id = $1::bigint
+          AND r.name = $2::text`,
+      [userId, opposite],
+    );
+  } catch (err) {
+    if (isMissingTableError(err)) return;
+    throw err;
+  }
+}
+
 module.exports = {
   resolveAuthzContext,
   ensureUserRole,
+  replaceUserRole,
+  oppositeMarketplaceRole,
+  removeOppositeMarketplaceRole,
   pickPrimaryRole,
   getUserDirectPermissionKeys,
   setUserPermissions,

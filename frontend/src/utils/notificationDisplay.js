@@ -121,34 +121,38 @@ export function getNotificationDetails(n, canShowOrderReference = false, options
   return parts.join(" - ");
 }
 
-/**
- * Title/message for the viewer's locale. Rows store Arabic; producers that also have English copy send it in
- * metadata.titleEn / metadata.messageEn (e.g. order.pool.summary). Falls back to the stored text.
- */
 function typeCatalogEntry(key) {
   const types = resources.en && resources.en.notificationTypes && resources.en.notificationTypes.types;
   return types && Object.prototype.hasOwnProperty.call(types, key) ? types[key] : null;
 }
 
+/** Catalog key of a row; types sent to two audiences with different meanings have one entry per audience. */
+function typeCatalogKey(n, meta) {
+  const key = String(n?.type || "").trim().replace(/\./g, "_");
+  if (key === "order_pool_summary" && /training/i.test(String(meta.titleEn || ""))) return "order_pool_summary_training";
+  if (key === "order_created" && String(n?.link || "").startsWith("/dashboard/client/")) return "order_created_owner";
+  const forStaff = n?.recipientRole === "admin" || n?.recipientRole === "super_admin";
+  if (forStaff && (key === "financial_claim_created" || key === "pantry_bid_submitted")) return `${key}_staff`;
+  return key;
+}
+
 /**
- * German / Dutch / Romanian: rows store Arabic text, so the title / message come from the type catalog
- * (notificationTypes.types.<type with "_">), interpolating only reliable numeric metadata. Unknown types get a
- * localized category title. User content referenced by the row (project names …) is shown by the details line.
+ * Title / message from the type catalog (notificationTypes.types.<type with "_">), interpolating only reliable
+ * metadata: numbers, and an amount with its currency code. Null when the type has no entry. User content
+ * referenced by the row (project names …) is shown by the details line.
  */
-function newLocaleNotificationText(n, locale) {
-  const type = String(n?.type || "").trim();
+function catalogNotificationText(n, locale) {
   const meta = n?.metadata && typeof n.metadata === "object" ? n.metadata : {};
-  let key = type.replace(/\./g, "_");
-  if (key === "order_pool_summary" && /training/i.test(String(meta.titleEn || ""))) key = "order_pool_summary_training";
+  const key = typeCatalogKey(n, meta);
   const entry = typeCatalogEntry(key);
-  if (!entry) {
-    return { title: pt(`notificationTypes.fallback.${getNotificationTypeIconKind(type)}`, undefined, locale), message: "" };
-  }
+  if (!entry) return null;
   const vars = {};
   for (const [k, v] of Object.entries(meta)) {
     if (typeof v === "number" && Number.isFinite(v)) vars[k] = v;
     else if (typeof v === "string" && /^\d{1,9}$/.test(v.trim())) vars[k] = Number(v.trim());
   }
+  if (/^\d{1,9}\.\d{1,3}$/.test(String(meta.amount ?? ""))) vars.amount = String(meta.amount);
+  if (/^[A-Z]{3}$/.test(String(meta.currency ?? ""))) vars.currency = meta.currency;
   const needed = [...String(entry.message || "").matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
   const message = needed.every((name) => vars[name] !== undefined)
     ? pt(`notificationTypes.types.${key}.message`, vars, locale)
@@ -156,15 +160,40 @@ function newLocaleNotificationText(n, locale) {
   return { title: pt(`notificationTypes.types.${key}.title`, vars, locale), message };
 }
 
+const ARABIC_TEXT = /[\u0600-\u06FF]/;
+
+/**
+ * Title/message for the viewer's locale. Rows store Arabic (a few producers store English only).
+ * - German / Dutch / Romanian: type catalog; unknown types get a localized category title.
+ * - English: metadata.titleEn / metadata.messageEn, then stored text that is already English, then the catalog,
+ *   then the stored text.
+ * - Arabic: the stored text; the catalog only when the stored text has no Arabic.
+ */
 export function getNotificationText(n, locale = "ar") {
   const title = String(n?.title || "").trim();
   const message = String(n?.message || "").trim();
-  if (isNewLocale(locale)) return newLocaleNotificationText(n, locale);
-  if (locale !== "en") return { title, message };
+  if (isNewLocale(locale)) {
+    return (
+      catalogNotificationText(n, locale) || {
+        title: pt(
+          `notificationTypes.fallback.${getNotificationTypeIconKind(String(n?.type || "").trim())}`,
+          undefined,
+          locale,
+        ),
+        message: "",
+      }
+    );
+  }
+  const storedIsArabic = ARABIC_TEXT.test(`${title} ${message}`);
+  if (locale !== "en") {
+    const catalog = storedIsArabic ? null : catalogNotificationText(n, "ar");
+    return catalog ? { title: catalog.title, message: catalog.message || message } : { title, message };
+  }
   const meta = n?.metadata && typeof n.metadata === "object" ? n.metadata : {};
+  const base = (storedIsArabic && catalogNotificationText(n, "en")) || { title, message };
   return {
-    title: String(meta.titleEn || "").trim() || title,
-    message: String(meta.messageEn || "").trim() || message,
+    title: String(meta.titleEn || "").trim() || base.title,
+    message: String(meta.messageEn || "").trim() || base.message,
   };
 }
 

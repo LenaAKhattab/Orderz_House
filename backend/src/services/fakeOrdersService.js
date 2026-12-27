@@ -793,10 +793,8 @@ async function activateFakeOrdersInRound(client, { roundId, orders, startsAt, vi
     startsAtMs,
     expiresAtMs: untilMs,
   });
-  let activated = 0;
+  const items = [];
   for (let i = 0; i < orders.length; i += 1) {
-    const order = orders[i];
-    const fakeOrderId = Number(order.id);
     const slot = schedule[i] || { visibleFromMs: startsAtMs, visibleUntilMs: untilMs };
     const itemUntil = new Date(slot.visibleUntilMs);
     // Immediate batch must use DB NOW() — Node/Postgres clock skew can make JS timestamps
@@ -808,26 +806,34 @@ async function activateFakeOrdersInRound(client, { roundId, orders, startsAt, vi
     if (!isImmediateBatch && !(visibleFrom.getTime() < itemUntil.getTime())) {
       continue;
     }
-    // eslint-disable-next-line no-await-in-loop
-    await client.query(
-      `UPDATE fake_orders
-       SET fake_round_id = $1,
-           fake_status = 'active',
-           fake_expires_at = $2,
-           show_fake_badge = $3,
-           updated_at = NOW()
-       WHERE id = $4`,
-      [rid, itemUntil, showBadge, fakeOrderId],
-    );
-    // eslint-disable-next-line no-await-in-loop
-    await client.query(
-      `INSERT INTO fake_order_round_items (round_id, fake_order_id, visible_from, visible_until, status, created_at, updated_at)
-       VALUES ($1, $2, COALESCE($3::timestamptz, NOW()), $4, 'active', NOW(), NOW())`,
-      [rid, fakeOrderId, visibleFrom, itemUntil],
-    );
-    activated += 1;
+    items.push({ fakeOrderId: Number(orders[i].id), visibleFrom, itemUntil });
   }
-  return activated;
+  if (!items.length) return 0;
+
+  // Two set-based statements for the whole round: one pair per order cost ~200 ms of network round
+  // trips each while the generation lock was held.
+  const ids = items.map((it) => it.fakeOrderId);
+  const untils = items.map((it) => it.itemUntil.toISOString());
+  const froms = items.map((it) => (it.visibleFrom ? it.visibleFrom.toISOString() : null));
+  await client.query(
+    `UPDATE fake_orders fo
+     SET fake_round_id = $1,
+         fake_status = 'active',
+         fake_expires_at = x.until_at,
+         show_fake_badge = $2,
+         updated_at = NOW()
+     FROM unnest($3::bigint[], $4::timestamptz[]) AS x(id, until_at)
+     WHERE fo.id = x.id`,
+    [rid, showBadge, ids, untils],
+  );
+  await client.query(
+    `INSERT INTO fake_order_round_items (round_id, fake_order_id, visible_from, visible_until, status, created_at, updated_at)
+     SELECT $1, x.id, COALESCE(x.from_at, NOW()), x.until_at, 'active', NOW(), NOW()
+     FROM unnest($2::bigint[], $3::timestamptz[], $4::timestamptz[]) WITH ORDINALITY AS x(id, from_at, until_at, ord)
+     ORDER BY x.ord`,
+    [rid, ids, froms, untils],
+  );
+  return items.length;
 }
 
 /**

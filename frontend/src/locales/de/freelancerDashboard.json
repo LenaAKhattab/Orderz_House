@@ -1313,5 +1313,101 @@
       "failed": "Kamera konnte nicht gestartet werden.",
       "process": "Foto konnte nicht verarbeitet werden. Bitte erneut aufnehmen."
     }
+  },
+  "onboardingItems": {
+    "welcome": {
+      "title": "Willkommen bei Orderz House",
+      "body": "Wir begleiten Sie Schritt für Schritt, bis Ihr Konto für Aufträge bereit ist.",
+      "cta": "Jetzt starten",
+      "compact": "Beginnen Sie auf der Startseite für Einsteiger, um die nächsten Schritte zu sehen."
+    },
+    "profile": {
+      "title": "Konto verifizieren",
+      "body": "Vervollständigen Sie Ihre Daten und verifizieren Sie Ihr Konto, bevor Sie Aufträge erhalten.",
+      "cta": "Verifizierung abschließen",
+      "compact": "Noch ein Schritt bis zur Kontoaktivierung: Daten vervollständigen."
+    },
+    "verification": {
+      "title": "E-Mail-Adresse bestätigen",
+      "body": "Die Bestätigung schützt Ihr Konto und schließt die Verifizierung vor dem Aktivierungsantrag ab.",
+      "cta": "Verifizierung abschließen",
+      "compact": "Noch ein Schritt bis zur Kontoaktivierung: E-Mail-Adresse bestätigen."
+    },
+    "training": {
+      "title": "Training abschließen",
+      "body": "Bevor Sie Aufträge erhalten, schließen Sie das Training ab. Darin lernen Sie Plattform, Angebote, Lieferung, Qualität und Verdienste kennen.",
+      "cta": "Training jetzt abschließen",
+      "compact": "Noch ein Schritt bis zur Kontoaktivierung: Training abschließen."
+    },
+    "request_activation": {
+      "title": "Ihr Konto ist bereit für die Aktivierung",
+      "body": "Sie haben alle Voraussetzungen erfüllt und können jetzt die Prüfung und Aktivierung Ihres Arbeitskontos beantragen.",
+      "cta": "Aktivierung beantragen",
+      "compact": "Noch ein Schritt: Kontoaktivierung beantragen."
+    },
+    "pending_review": {
+      "title": "Ihr Konto wird geprüft",
+      "body": "Ihr Aktivierungsantrag ist beim Team eingegangen und wird geprüft. Wir informieren Sie, sobald er genehmigt ist.",
+      "cta": "Kontostatus anzeigen",
+      "compact": "Ihr Aktivierungsantrag wird geprüft."
+    },
+    "activation_rejected": {
+      "title": "Aktivierung erneut beantragen",
+      "body": "Ihr Aktivierungsantrag wurde nicht genehmigt. Lesen Sie die Hinweise in Ihrem Konto und stellen Sie den Antrag erneut, sobald Sie bereit sind.",
+      "cta": "Kontostatus anzeigen",
+      "compact": "Prüfen Sie Ihr Konto und beantragen Sie die Aktivierung erneut."
+    },
+    "gs_how_to_start": {
+      "title": "Wie fange ich an?",
+      "body": "Vervollständigen Sie Ihre Daten, schließen Sie das Training ab und beantragen Sie die Kontoaktivierung. Nach der Genehmigung können Sie sich im Rahmen Ihres Abonnements auf Aufträge bewerben."
+    },
+    "gs_what_is_tender": {
+      "title": "Was ist ein Angebot?",
+      "body": "Mit einem Angebot bewerben Sie sich auf einen Auftrag. Es verbraucht eines der Angebote Ihres Abonnements; vor der Zuweisung werden die Bewerber bewertet."
+    },
+    "gs_mini_bid": {
+      "title": "Was ist ein Mini Bid?",
+      "body": "Ein Mini Bid ist ein kleiner oder klar abgegrenzter Auftrag, auf den Sie sich mit einem Angebot aus Ihrem Abonnement bewerben. Danach werden die Bewerber bewertet. Werden Sie ausgewählt, erscheint der Auftrag in Ihrem Konto zur Bearbeitung und Lieferung."
+    },
+    "gs_mini_bid_article": {
+      "title": "Was ist ein Mini Bid Article?",
+      "body": "Ein Mini Bid Article ist ein Schreibauftrag mit festgelegtem Titel, Bedingungen, Wortzahl und Anforderungen. Für die Bewerbung nutzen Sie ein Angebot. Werden Sie ausgewählt, schreiben und liefern Sie den Artikel über die Plattform. Nach Prüfung und Genehmigung wird der Verdienst Ihrem Konto gutgeschrieben."
+    },
+    "gs_how_selected": {
+      "title": "Wie wird ein Freelancer ausgewählt?",
+      "body": "Bewerber werden nach Kontobereitschaft, Angebot und Erfüllung der Anforderungen bewertet. Eine Bewerbung garantiert keine Auswahl."
+    },
+    "gs_after_assign": {
+      "title": "Was passiert, nachdem ich einen Auftrag erhalten habe?",
+      "body": "Nach der Zuweisung erscheint der Auftrag mit Frist und Anforderungen unter „Meine Aufträge“. Arbeiten Sie auf der Plattform und liefern Sie nicht über externe Kanäle."
+    },
+    "gs_how_deliver": {
+      "title": "Wie liefere ich?",
+      "body": "Laden Sie die geforderten Dateien oder Texte vor Ablauf der Frist auf der Auftragsseite hoch. Maßgeblich für die Prüfung ist nur die Lieferung über die Plattform."
+    },
+    "gs_revision": {
+      "title": "Was bedeutet „Überarbeitung angefordert“?",
+      "body": "Bei der Prüfung wurde eine bestimmte Verbesserung gewünscht. Nehmen Sie die Änderung vor und liefern Sie im selben Auftrag erneut, bis die Arbeit genehmigt ist."
+    },
+    "gs_approved": {
+      "title": "Wann gilt meine Arbeit als genehmigt?",
+      "body": "Die Arbeit gilt als genehmigt, sobald die Lieferung gemäß den Auftragsbedingungen angenommen wurde. Darauf beruht die Berechnung Ihrer Verdienste."
+    },
+    "gs_payout": {
+      "title": "Wann werden Verdienste ausgezahlt?",
+      "body": "Nach der Genehmigung erscheinen Ihre Verdienste gemäß den Plattformrichtlinien bei den Abrechnungsanträgen. Offizielle Beträge sind in jordanischen Dinar angegeben."
+    },
+    "gs_not_assigned": {
+      "title": "Was passiert, wenn ich nicht ausgewählt werde?",
+      "body": "Werden Sie nicht ausgewählt, wird Ihnen der Auftrag nicht zugewiesen. Das verwendete Angebot wird nur nach den Regeln Ihres Abonnements zurückerstattet."
+    },
+    "gs_remaining_bids": {
+      "title": "Wie sehe ich meine verbleibenden Angebote?",
+      "body": "Ihre verfügbaren Angebote finden Sie in der Übersicht Ihres Abonnements oder Pakets. Prüfen Sie Ihr Paket, bevor Sie sich erneut bewerben."
+    },
+    "gs_ai_helper": {
+      "title": "Wie nutze ich den OrderzHouse-KI-Assistenten?",
+      "body": "Der Assistent erklärt, wie die Plattform funktioniert. Er ändert weder Auftragsstatus noch Verdienste und stellt keine finanzielle Zusage dar."
+    }
   }
 }

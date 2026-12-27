@@ -108,8 +108,12 @@ function finalizeWebhookApplyResult(eventId, eventType, applyResult) {
 /**
  * Atomically claim this Stripe event for processing (concurrency-safe).
  * 1) INSERT ... ON CONFLICT DO NOTHING with status = processing — first delivery wins.
- * 2) If id exists: processed → skip; processing → skip (duplicate / in-flight); failed → reclaim via UPDATE for Stripe retry.
+ * 2) If id exists: processed → skip; failed → reclaim via UPDATE for Stripe retry; processing → skip while in flight,
+ *    reclaim once older than WEBHOOK_PROCESSING_STALE_MINUTES (the process died mid-handler).
+ * received_at is refreshed on every reclaim: it is the start of the current attempt.
  */
+const WEBHOOK_PROCESSING_STALE_MINUTES = 10;
+
 async function claimStripeWebhookEvent(eventId, db = pool) {
   if (!eventId) return false;
   const id = String(eventId);
@@ -124,12 +128,25 @@ async function claimStripeWebhookEvent(eventId, db = pool) {
 
   const { rows } = await runner.query(`SELECT status FROM stripe_webhook_events WHERE id = $1 LIMIT 1`, [id]);
   const current = rows[0]?.status;
-  if (current === "processed" || current === "processing") return false;
+  if (current === "processed") return false;
+
+  if (current === "processing") {
+    const stale = await runner.query(
+      `UPDATE stripe_webhook_events
+       SET received_at = NOW(),
+           last_error = 'reclaimed_stale_processing'
+       WHERE id = $1 AND status = 'processing'
+         AND received_at < NOW() - make_interval(mins => $2)`,
+      [id, WEBHOOK_PROCESSING_STALE_MINUTES],
+    );
+    return stale.rowCount === 1;
+  }
 
   if (current === "failed") {
     const reclaimed = await runner.query(
       `UPDATE stripe_webhook_events
        SET status = 'processing',
+           received_at = NOW(),
            failed_at = NULL,
            last_error = NULL
        WHERE id = $1 AND status = 'failed'`,
@@ -139,6 +156,20 @@ async function claimStripeWebhookEvent(eventId, db = pool) {
   }
 
   return false;
+}
+
+/** Only a processed event may be acknowledged as a duplicate; anything else must be retried by Stripe. */
+async function isStripeWebhookEventProcessed(eventId, db = pool) {
+  const { rows } = await (db || pool).query(`SELECT status FROM stripe_webhook_events WHERE id = $1 LIMIT 1`, [
+    String(eventId),
+  ]);
+  return rows[0]?.status === "processed";
+}
+
+/** Delivered long after it was created (retry / reclaim): its object snapshot may be older than local state. */
+function isDelayedStripeEvent(event, now = Date.now()) {
+  const createdMs = Number(event?.created) * 1000;
+  return Number.isFinite(createdMs) && createdMs > 0 && now - createdMs > WEBHOOK_PROCESSING_STALE_MINUTES * 60 * 1000;
 }
 
 /** Mark successful webhook handling (idempotent row stays; duplicates skip via processed status). */
@@ -205,6 +236,10 @@ async function handleStripeWebhook(req, res) {
 
   const claimed = await claimStripeWebhookEvent(eventId);
   if (!claimed) {
+    if (!(await isStripeWebhookEventProcessed(eventId))) {
+      logStripeWebhook({ eventId, type: eventType, outcome: "in_flight_retry_later" });
+      return res.status(409).json({ received: false, retryable: true });
+    }
     logStripeWebhook({ eventId, type: eventType, outcome: "duplicate_skip" });
     return res.status(200).json({ received: true, duplicate: true });
   }
@@ -229,12 +264,14 @@ async function handleStripeWebhook(req, res) {
     } else if (eventType === "invoice.paid" || eventType === "invoice.payment_succeeded") {
       applyResult = await applyInvoicePaidEvent(event.data.object);
     } else if (eventType === "invoice.payment_failed") {
-      applyResult = await applyInvoicePaymentFailedEvent(event.data.object);
+      applyResult = await applyInvoicePaymentFailedEvent(event.data.object, { delayed: isDelayedStripeEvent(event) });
     } else if (
       eventType === "customer.subscription.updated" ||
       eventType === "customer.subscription.deleted"
     ) {
-      applyResult = await applyCustomerSubscriptionEvent(event.data.object, eventType);
+      applyResult = await applyCustomerSubscriptionEvent(event.data.object, eventType, {
+        delayed: isDelayedStripeEvent(event),
+      });
     } else if (
       eventType === "charge.refunded" ||
       eventType === "charge.dispute.created" ||
@@ -248,6 +285,11 @@ async function handleStripeWebhook(req, res) {
       // Bid package: record only — Bid economic reversal is PRODUCT_DECISION_REQUIRED.
       applyResult = await applyBidPackageProviderRefundOrDisputeRecordOnly(event.data.object, eventType);
       if (quoteFin.status === "applied" && applyResult?.status === "ignored") applyResult = quoteFin;
+      const clientOrderReversal = await require("../services/finance/clientOrderPaymentReversal").applyClientOrderRefundOrDispute(
+        event.data.object,
+        eventType,
+      );
+      if (clientOrderReversal.status === "applied" && applyResult?.status === "ignored") applyResult = clientOrderReversal;
       const disputeLost = eventType === "charge.dispute.closed" && String(event.data.object?.status || "") === "lost";
       if (eventType === "charge.refunded" || disputeLost) {
         const referralBridge = require("../services/referralPaymentBridge");
@@ -470,9 +512,16 @@ async function applyInvoicePaidEvent(invoice) {
   }
 }
 
-async function applyInvoicePaymentFailedEvent(invoice) {
+async function applyInvoicePaymentFailedEvent(invoice, { delayed = false } = {}) {
   const { stripeSubscription, subId } = await retrieveSubscriptionForInvoice(invoice);
   if (!subId) return { status: "ignored", reason: "invoice_no_subscription" };
+  if (delayed) {
+    // A late failure must not re-apply a payment hold after the renewal was paid.
+    if (!stripeSubscription) return { status: "retryable_failure", reason: "invoice_subscription_retrieve_failed" };
+    if (["active", "trialing"].includes(String(stripeSubscription.status || ""))) {
+      return { status: "ignored", reason: "invoice_failure_superseded" };
+    }
+  }
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -493,8 +542,14 @@ async function applyInvoicePaymentFailedEvent(invoice) {
   }
 }
 
-async function applyCustomerSubscriptionEvent(stripeSubscription, eventType) {
-  if (!stripeSubscription?.id) return { status: "ignored", reason: "missing_subscription" };
+async function applyCustomerSubscriptionEvent(eventSubscription, eventType, { delayed = false } = {}) {
+  if (!eventSubscription?.id) return { status: "ignored", reason: "missing_subscription" };
+  let stripeSubscription = eventSubscription;
+  if (delayed) {
+    // Sync the current state, not the old snapshot carried by a late event.
+    stripeSubscription = (await retrieveSubscriptionForInvoice({ subscription: eventSubscription.id })).stripeSubscription;
+    if (!stripeSubscription) return { status: "retryable_failure", reason: "subscription_retrieve_failed" };
+  }
   const db = await pool.connect();
   try {
     await db.query("BEGIN");
@@ -638,7 +693,7 @@ async function applyCheckoutSessionClientOrderCompleted(session, meta, purpose, 
       await client.query("ROLLBACK");
       return { status: "retryable_failure", reason: "order_not_found" };
     }
-    if (order.payment_status === "paid") {
+    if (["paid", "refunded"].includes(order.payment_status)) {
       await client.query("COMMIT");
       return { status: "already_applied" };
     }
@@ -1175,6 +1230,15 @@ async function applyPaymentIntentOutcome(pi, outcomePaymentStatus, dbPool = pool
     try {
       await db.query("BEGIN");
       if (outcomePaymentStatus === "paid") {
+        // This event carries no Session id, so a re-run is recognised by its PaymentIntent.
+        const { rows: alreadyPaid } = await db.query(
+          `SELECT id FROM freelancer_subscriptions WHERE stripe_payment_intent_id = $1 LIMIT 1`,
+          [pi.id || null],
+        );
+        if (alreadyPaid[0]) {
+          await db.query("COMMIT");
+          return { status: "already_applied" };
+        }
         const sub = await subscriptionsService.fulfillFreelancerSubscriptionStripePayment(
           {
             freelancerUserId,
@@ -1261,7 +1325,7 @@ async function applyPaymentIntentOutcome(pi, outcomePaymentStatus, dbPool = pool
     }
 
     if (outcomePaymentStatus === "paid") {
-      if (order.payment_status === "paid") {
+      if (["paid", "refunded"].includes(order.payment_status)) {
         await client.query("COMMIT");
         return { status: "already_applied" };
       }
@@ -1533,7 +1597,7 @@ async function applyPaymentIntentOutcome(pi, outcomePaymentStatus, dbPool = pool
             priority: "high",
             metadata: { orderId: String(orderId), source: "stripe_webhook" },
           },
-          `payment_failed_${String(orderId)}`,
+          `payment_failed_${String(orderId)}_${String(pi.id || "unknown")}`,
           client,
           ),
         );
@@ -1583,7 +1647,7 @@ async function applyPaymentIntentOutcome(pi, outcomePaymentStatus, dbPool = pool
             priority: "high",
             metadata: { orderId: String(orderId), source: "stripe_webhook" },
           },
-          `payment_failed_${String(orderId)}`,
+          `payment_failed_${String(orderId)}_${String(pi.id || "unknown")}`,
           client,
           ),
         );
@@ -1642,6 +1706,9 @@ async function applyBidPackageProviderRefundOrDisputeRecordOnly(obj, eventType) 
 
 module.exports = {
   handleStripeWebhook,
+  isDelayedStripeEvent,
+  applyInvoicePaymentFailedEvent,
+  applyCustomerSubscriptionEvent,
   applyCheckoutSessionCompleted,
   applyCheckoutSessionExpired,
   applyPaymentIntentOutcome,

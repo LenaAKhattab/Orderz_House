@@ -37,6 +37,13 @@ import { pickIntlTag } from "../../i18n/intlLocale";
 
 const PAGE_SIZE = 8;
 
+/** Marks refresh events sent by this page: bell and sidebar react, the page itself is already up to date. */
+const REFRESH_SOURCE = "notifications-page";
+
+function announceNotificationsChanged() {
+  window.dispatchEvent(new CustomEvent(NOTIFICATIONS_REFRESH_EVENT, { detail: { source: REFRESH_SOURCE } }));
+}
+
 function sortNewestFirst(list) {
   return [...list].sort((a, b) => {
     const ta = new Date(a?.createdAt).getTime();
@@ -187,6 +194,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     const onRefresh = (ev) => {
+      if (ev?.detail?.source === REFRESH_SOURCE) return;
       const incoming = ev?.detail?.notification;
       if (incoming?.id) {
         setItems((prev) => {
@@ -238,6 +246,7 @@ export default function NotificationsPage() {
       await markNotificationReadRequest(n.id);
       setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
       setUnreadCount((v) => Math.max(0, v - 1));
+      announceNotificationsChanged();
     } catch {
       // no-op
     }
@@ -256,6 +265,7 @@ export default function NotificationsPage() {
       await markAllNotificationsReadRequest();
       setItems((prev) => prev.map((x) => ({ ...x, isRead: true })));
       setUnreadCount(0);
+      announceNotificationsChanged();
     } catch {
       // no-op
     }
@@ -283,6 +293,7 @@ export default function NotificationsPage() {
       setSelectedIds(new Set());
       setConfirmDeleteOpen(false);
       void fetchData();
+      announceNotificationsChanged();
     } catch {
       // no-op
     } finally {

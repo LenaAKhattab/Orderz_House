@@ -195,6 +195,14 @@ async function receiveSettlement(body, { idempotencyKey = null } = {}) {
     });
   }
 
+  if (currency !== "JOD") {
+    // The cash wallet holds JOD only; crediting another currency's amount would misstate it.
+    throw createAppError("التسوية يجب أن تكون بالدينار الأردني (JOD).", 400, {
+      exposeToClient: true,
+      publicCode: "UNSUPPORTED_SETTLEMENT_CURRENCY",
+    });
+  }
+
   const existing = await findExistingSettlement({
     fazatSettlementId,
     idempotencyKey: idempotencyKey || null,
@@ -547,6 +555,27 @@ async function approveSettlement({ settlementId, adminUserId, adminNote = null }
         exposeToClient: true,
         publicCode: "SETTLEMENT_NOT_APPROVABLE",
       });
+    }
+
+    if (String(row.currency || "JOD").toUpperCase() !== "JOD") {
+      throw createAppError("التسوية يجب أن تكون بالدينار الأردني (JOD).", 409, {
+        exposeToClient: true,
+        publicCode: "UNSUPPORTED_SETTLEMENT_CURRENCY",
+      });
+    }
+    // The same work must not be paid through a financial claim and a wallet credit.
+    if (row.orderz_order_id != null) {
+      const { rowCount: claimed } = await client.query(
+        `SELECT 1 FROM financial_claims
+          WHERE project_id = $1 AND freelancer_id = $2 AND status <> 'rejected' LIMIT 1`,
+        [row.orderz_order_id, row.freelancer_user_id],
+      );
+      if (claimed > 0) {
+        throw createAppError("توجد مطالبة مالية على هذا الطلب. ارفضها أولاً قبل اعتماد التسوية.", 409, {
+          exposeToClient: true,
+          publicCode: "SETTLEMENT_ORDER_ALREADY_CLAIMED",
+        });
+      }
     }
 
     finalAmount =

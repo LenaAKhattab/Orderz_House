@@ -547,7 +547,23 @@ async function applyMarketplaceMembershipCheckoutSessionCompleted(
   if (!plan) {
     return { status: "ignored", reason: "marketplace_membership_plan_not_found" };
   }
-  if (!plan.isActive) {
+
+  // The buyer paid the terms stored on the checkout attempt. A later admin change of the live plan
+  // (price, sale, active flag) must not void that payment. Looked up only when the live plan disagrees.
+  let soldTermsMatch = null;
+  const paidAsSold = async () => {
+    if (soldTermsMatch == null) {
+      const find =
+        deps.findAttemptMatchingPaidSession ||
+        require("./marketplaceMembershipCheckoutAttemptsService").findAttemptMatchingPaidSession;
+      soldTermsMatch = Boolean(
+        await find(session, { freelancerUserId, marketplacePlanId: Number(plan.id) }, dbPool),
+      );
+    }
+    return soldTermsMatch;
+  };
+
+  if (!plan.isActive && !(await paidAsSold())) {
     return { status: "ignored", reason: "marketplace_membership_plan_inactive" };
   }
   if (!isPaidMarketplaceMembershipTier(plan.tierCode)) {
@@ -588,7 +604,7 @@ async function applyMarketplaceMembershipCheckoutSessionCompleted(
 
   const payable = resolveMarketplaceMembershipPayablePricing(plan);
   const priceJod = Number(payable?.effectivePriceJod);
-  if (!Number.isFinite(priceJod) || priceJod <= 0) {
+  if ((!Number.isFinite(priceJod) || priceJod <= 0) && !(await paidAsSold())) {
     return { status: "ignored", reason: "marketplace_membership_invalid_price" };
   }
   const expectedAmountMinor = amountMajorToStripeMinor(
@@ -626,17 +642,25 @@ async function applyMarketplaceMembershipCheckoutSessionCompleted(
     Number.isInteger(metaExpected) &&
     metaExpected >= 1 &&
     Number.isInteger(expectedAmountMinor) &&
-    metaExpected !== expectedAmountMinor
+    metaExpected !== expectedAmountMinor &&
+    !(await paidAsSold())
   ) {
     return { status: "ignored", reason: "marketplace_membership_expected_amount_mismatch" };
   }
 
-  if (!isSpecialOfferPurchase && referralDiscountMinor >= expectedAmountMinor) {
+  if (
+    !isSpecialOfferPurchase &&
+    referralDiscountMinor >= expectedAmountMinor &&
+    !soldTermsMatch
+  ) {
     return { status: "ignored", reason: "marketplace_membership_referral_discount_invalid" };
   }
   if (!isSpecialOfferPurchase && session.amount_total != null) {
     const paidTotal = Number(session.amount_total);
-    if (!Number.isInteger(paidTotal) || paidTotal !== expectedAmountMinor - referralDiscountMinor) {
+    if (
+      (!Number.isInteger(paidTotal) || paidTotal !== expectedAmountMinor - referralDiscountMinor) &&
+      !soldTermsMatch
+    ) {
       return { status: "ignored", reason: "marketplace_membership_amount_mismatch" };
     }
   }
@@ -671,6 +695,7 @@ async function applyMarketplaceMembershipCheckoutSessionCompleted(
       purchasedAt,
       now: purchasedAt,
       notes: `Stripe Checkout ${sessionId}`,
+      allowInactivePlan: !plan.isActive,
       client: deps.client || null,
     });
 
