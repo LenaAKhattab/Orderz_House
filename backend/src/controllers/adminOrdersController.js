@@ -113,6 +113,21 @@ const listInternalOrders = async (req, res, next) => {
   }
 };
 
+const listOrderFollowUp = async (req, res, next) => {
+  try {
+    const role = req.auth?.primaryRole || req.auth?.legacyRole;
+    const data = await require("../services/orderFollowUpService").listOrderFollowUp({
+      kind: req.query.kind,
+      limit: req.query.limit,
+      offset: req.query.offset,
+      isSuperAdmin: req.auth?.isSuperAdmin === true || role === "super_admin",
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+};
+
 const getInternalOrder = async (req, res, next) => {
   try {
     const order = await ordersService.getOrderById(req.params.id);
@@ -321,6 +336,7 @@ const getFreelancerRegistrationProfile = async (req, res, next) => {
 module.exports = {
   createInternalOrder,
   listInternalOrders,
+  listOrderFollowUp,
   getInternalOrder,
   searchFreelancers,
   activateArchivedOrder,

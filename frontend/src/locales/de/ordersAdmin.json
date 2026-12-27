@@ -266,6 +266,35 @@
       "title": "Auftragsanhänge",
       "empty": "Dieser Auftrag hat keine Anhänge.",
       "loadFailed": "Die Auftragsanhänge konnten nicht geladen werden"
+    },
+    "followUp": {
+      "tab": "Nachverfolgung",
+      "hint": "Aufträge, die eine Aktion erfordern. Über diese Liste wird nichts geändert.",
+      "loadFailed": "Die Liste konnte nicht geladen werden",
+      "empty": "Keine Aufträge in dieser Gruppe.",
+      "refresh": "Aktualisieren",
+      "more": "Mehr anzeigen",
+      "order": "Auftrag",
+      "who": "Person",
+      "amount": "Betrag",
+      "age": "Seit",
+      "action": "Aktion",
+      "days": "{{count}} Tage",
+      "bids": "Gebote: {{count}}",
+      "partner": "Partnerauftrag: erst nach Absprache mit dem Partner handeln",
+      "openReview": "Lieferung prüfen",
+      "openOrder": "Auftrag öffnen",
+      "openClaims": "Finanzforderungen",
+      "openClient": "Kundenprofil öffnen",
+      "freelancer": "Freelancer",
+      "client": "Kunde",
+      "kinds": {
+        "overdue_review": "Lieferungen warten auf Prüfung",
+        "overdue_active": "Überfällig",
+        "completed_without_claim": "Abgeschlossen ohne Forderung",
+        "unpaid_client": "Unbezahlte Kundenaufträge",
+        "old_bidding": "Alte Ausschreibungen"
+      }
     }
   },
   "orderCard": {

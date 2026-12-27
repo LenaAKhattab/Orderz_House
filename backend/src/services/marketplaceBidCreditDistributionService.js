@@ -569,6 +569,41 @@ async function reconcileFreelancerBidDistributions({
 /**
  * Housekeeping tick: reconcile a batch of open distribution months + expire grants.
  */
+/**
+ * Clean-up only: closes ended allowance months that no usable membership owns, and expires credits past their own
+ * expiry date. Unlike the full tick it never grants an allowance and never closes article or pantry collections.
+ */
+async function reconcileEndedBidCredits({ now = new Date() } = {}) {
+  const at = new Date(now).toISOString();
+  const client = await pool.connect();
+  try {
+    if (!(await marketplaceBidCreditsSchemaReady(client))) return { skipped: true, reason: "SCHEMA_NOT_READY" };
+    await client.query("BEGIN");
+    const { rowCount } = await client.query(
+      `UPDATE marketplace_membership_bid_distribution_months d
+          SET status = 'closed', closed_at = COALESCE(closed_at, NOW()), updated_at = NOW()
+        WHERE d.status = 'open' AND d.window_ends_at <= $1
+          AND NOT EXISTS (SELECT 1 FROM freelancer_marketplace_memberships m
+                           WHERE m.id = d.membership_id AND m.is_current = TRUE
+                             AND m.status IN ('active', 'cancel_at_period_end', 'suspended'))`,
+      [at],
+    );
+    const expired = await accounting.expireDueBidCreditGrants({ client, now, limit: 500 });
+    const poolReturns = await require("./marketplaceBidDistributionPoolService").reconcileExpiredPoolAllocationReturns({
+      client,
+      now,
+      limit: 200,
+    });
+    await client.query("COMMIT");
+    return { monthsClosed: rowCount, expired, poolReturns };
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 async function runBidCreditReconcileTick({ limit = 100, now = new Date() } = {}) {
   const client = await pool.connect();
   try {
@@ -695,6 +730,7 @@ module.exports = {
   ensureDistributionMonthForCycle,
   reconcileDistributionMonth,
   reconcileFreelancerBidDistributions,
+  reconcileEndedBidCredits,
   runBidCreditReconcileTick,
   closeOpenDistributionMonthsForMembership,
   mapDistributionMonth,

@@ -33,6 +33,7 @@ import { getSafeApiErrorMessage } from "../../utils/apiErrorMessage";
 import { statusLabel as bidStatusLabel } from "../../i18n/statusRegistry.js";
 import "../../i18n/smartOrdersResources";
 import "../../styles/smartOrders.css";
+import OrderFollowUpPanel from "../../components/orders/OrderFollowUpPanel";
 import CustomerModeBadge from "../../components/orders/smart/CustomerModeBadge";
 import AdminOrderCustomerPanel from "../../components/orders/smart/AdminOrderCustomerPanel";
 import AdminOrderCommercialPanel from "../../components/orders/smart/AdminOrderCommercialPanel";
@@ -79,7 +80,9 @@ export default function AdminOrdersPage() {
 
   const [orders, setOrders] = useState([]);
   const [busy, setBusy] = useState(true);
-  const [view, setView] = useState("cards"); // cards | table
+  const [view, setView] = useState(() =>
+    new URLSearchParams(location.search || "").get("view") === "follow-up" ? "followUp" : "cards",
+  ); // cards | table | followUp
   // Smart Orders S1: customer-mode filter, per-order customer panel, aggregate summary.
   const [customerFilter, setCustomerFilter] = useState("");
   const [customerPanelOrderId, setCustomerPanelOrderId] = useState(null);
@@ -220,7 +223,7 @@ export default function AdminOrdersPage() {
     if (busy) return undefined;
     async function tick() {
       try {
-        const res = await adminListInternalOrdersRequest({ limit: 50, offset: 0 });
+        const res = await adminListInternalOrdersRequest({ limit: 50, offset: 0, ...(customerFilter ? { customerMode: customerFilter } : {}) });
         setOrders(res?.data?.orders || []);
       } catch {
         /* ignore */
@@ -237,7 +240,7 @@ export default function AdminOrdersPage() {
       clearInterval(intervalId);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [busy]);
+  }, [busy, customerFilter]);
 
   const openAdminDeliveryModal = useCallback(async (orderId, variant) => {
     const key = String(orderId);
@@ -426,6 +429,14 @@ export default function AdminOrdersPage() {
               >
                 {t("ordersAdmin.listPage.header.viewTable")}
               </button>
+              <button
+                type="button"
+                className={`btn btn-secondary ${view === "followUp" ? "nav-link-active" : ""}`.trim()}
+                data-testid="admin-orders-follow-up"
+                onClick={() => setView("followUp")}
+              >
+                {t("ordersAdmin.listPage.followUp.tab")}
+              </button>
               <Link className="btn btn-primary" to={createPath}>
                 {t("ordersAdmin.listPage.header.createOrder")}
               </Link>
@@ -505,7 +516,14 @@ export default function AdminOrdersPage() {
             onChanged={() => void reloadOrders()}
           />
           <div className="oh-internal-orders__list" aria-busy={busy}>
-            {busy ? (
+            {view === "followUp" ? (
+              <OrderFollowUpPanel
+                role={role}
+                onOpenOrder={(id, status) =>
+                  void openAdminDeliveryModal(id, status === "completed" ? "archive" : "workflow")
+                }
+              />
+            ) : busy ? (
               <DashboardLoadingState label={t("ordersAdmin.listPage.loading")}>
                 <OrderCardsGridSkeleton count={4} />
               </DashboardLoadingState>

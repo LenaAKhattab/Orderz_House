@@ -1,22 +1,34 @@
 name: iOS
 
-# compile: every pull request that touches the iOS project, no signing and no secrets.
+# compile: every pull request that changes code or files the iOS app is built from, no signing and no secrets.
+# simulator: starts the real app on an iPhone simulator and runs the delivery sheet tests there. By hand once the
+#   repository is private, to save minutes.
 # testflight: started by hand from main; signs in Apple's cloud and uploads to TestFlight. Never submits for review.
-# This repository is public, so the app is never stored as a workflow artifact.
+# The app is never stored as a workflow artifact.
+# In a private repository macOS minutes count ten times against the plan's free allowance, so a newer push
+# to the same pull request cancels the older compile.
 on:
   pull_request:
     paths:
       - "mobile/orderzhouse_app/ios/**"
+      - "mobile/orderzhouse_app/lib/**"
+      - "mobile/orderzhouse_app/assets/**"
       - "mobile/orderzhouse_app/pubspec.*"
       - ".github/workflows/ios.yml"
   workflow_dispatch:
+    inputs:
+      target:
+        description: "testflight: sign and upload. simulator: launch the app and run the delivery sheet on an iPhone simulator."
+        type: choice
+        options: [testflight, simulator]
+        default: simulator
 
 permissions:
   contents: read
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   FLUTTER_VERSION: "3.44.2"
@@ -51,8 +63,59 @@ jobs:
             echo "$key: $(plutil -extract $key raw "$APP")"
           done
 
+  simulator:
+    if: >-
+      (github.event_name == 'pull_request' && !github.event.repository.private) ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'simulator')
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Start a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Launch the app
+        working-directory: ${{ env.APP_DIR }}
+        env:
+          IOS_GOOGLE_SERVICE_INFO_B64: ${{ secrets.IOS_GOOGLE_SERVICE_INFO_B64 }}
+        run: |
+          test -n "$IOS_GOOGLE_SERVICE_INFO_B64" || { echo "::error::Missing secret IOS_GOOGLE_SERVICE_INFO_B64"; exit 1; }
+          printf '%s' "$IOS_GOOGLE_SERVICE_INFO_B64" | base64 -d > ios/Runner/GoogleService-Info.plist
+          flutter pub get
+          flutter build ios --simulator --debug
+          xcrun simctl install "$UDID" build/ios/iphonesimulator/Runner.app
+          PID=$(xcrun simctl launch "$UDID" "$BUNDLE_ID" | awk '{print $2}')
+          sleep 40
+          ps -p "$PID" > /dev/null || { echo "::error::The app stopped after launch"; exit 1; }
+          xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Runner"' > "$RUNNER_TEMP/app.log" || true
+          grep -iE "firebase|flutter:|exception" "$RUNNER_TEMP/app.log" | cut -c1-220 | tail -40 || true
+          if grep -qE "FIRApp.*(no app|not been configured)|Could not locate configuration file" "$RUNNER_TEMP/app.log"; then
+            echo "::error::Firebase was not configured"; exit 1
+          fi
+      - name: Run the delivery sheet on the simulator
+        working-directory: ${{ env.APP_DIR }}
+        run: |
+          flutter pub add 'dev:integration_test:{"sdk":"flutter"}'
+          mkdir -p integration_test
+          cat > integration_test/delivery_sheet_test.dart <<'DART'
+          import 'package:integration_test/integration_test.dart';
+          import '../test/submit_freelancer_delivery_sheet_test.dart' as sheet;
+
+          void main() {
+            IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+            sheet.main();
+          }
+          DART
+          flutter test integration_test/delivery_sheet_test.dart -d "$UDID"
+
   testflight:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'testflight' && github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 90
     environment: ios-release
@@ -84,6 +147,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           flutter pub get
+          grep -q "https://orderzhouse.com/api" lib/core/config/environment_config.dart || { echo "::error::Unexpected API address"; exit 1; }
           flutter build ios --release --config-only --no-codesign
           (cd ios && pod install)
           # Ad-hoc signature keeps the entitlements; the export step signs with the company's

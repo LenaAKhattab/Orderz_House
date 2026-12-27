@@ -266,6 +266,35 @@
       "title": "Order attachments",
       "empty": "This order has no attachments.",
       "loadFailed": "Could not load the order attachments"
+    },
+    "followUp": {
+      "tab": "Follow-up",
+      "hint": "Orders that need action. Nothing changes from this list.",
+      "loadFailed": "Could not load the follow-up list",
+      "empty": "No orders in this group.",
+      "refresh": "Refresh",
+      "more": "Show more",
+      "order": "Order",
+      "who": "Person",
+      "amount": "Amount",
+      "age": "For",
+      "action": "Action",
+      "days": "{{count}} days",
+      "bids": "Bids: {{count}}",
+      "partner": "Partner order: take no action before coordinating with them",
+      "openReview": "Review delivery",
+      "openOrder": "Open order",
+      "openClaims": "Financial claims",
+      "openClient": "Open client profile",
+      "freelancer": "Freelancer",
+      "client": "Client",
+      "kinds": {
+        "overdue_review": "Deliveries awaiting review",
+        "overdue_active": "Past due",
+        "completed_without_claim": "Completed without a claim",
+        "unpaid_client": "Unpaid client orders",
+        "old_bidding": "Old bidding orders"
+      }
     }
   },
   "orderCard": {
