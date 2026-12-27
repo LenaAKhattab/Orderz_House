@@ -4354,17 +4354,19 @@ async function submitFreelancerOrderDelivery({ freelancerUserId, orderId, upload
     try {
       const fazatWebhookOutboundService = require("./fazatWebhookOutboundService");
       const { writePartnerAudit } = require("./fazatAuditService");
-      await fazatWebhookOutboundService.notifyIfPartnerOrderByOrderzId(
+      const isPartnerOrder = await fazatWebhookOutboundService.notifyIfPartnerOrderByOrderzId(
         orderId,
         "orderz.partner_delivery.submitted",
         { status: "delivery_submitted", submissionId: String(submissionRow.id) },
       );
-      await writePartnerAudit({
-        action: "fazat.partner_delivery.submitted",
-        entityType: "order",
-        entityId: String(orderId),
-        detail: { submissionId: String(submissionRow.id) },
-      });
+      if (isPartnerOrder) {
+        await writePartnerAudit({
+          action: "fazat.partner_delivery.submitted",
+          entityType: "order",
+          entityId: String(orderId),
+          detail: { submissionId: String(submissionRow.id) },
+        });
+      }
     } catch {
       /* partner webhook is best-effort */
     }

@@ -67,3 +67,19 @@ describe("dry run", () => {
     assert.equal(seen.some((s) => /^(INSERT|UPDATE|DELETE|COMMIT)/i.test(s)), false);
   });
 });
+
+describe("partner events", () => {
+  it("an order that is not a partner order is reported as such and sends nothing", async () => {
+    const { pool } = require("../src/config/db");
+    const original = pool.query;
+    const seen = [];
+    pool.query = async (sql) => { seen.push(String(sql)); return { rows: [], rowCount: 0 }; };
+    try {
+      const { notifyIfPartnerOrderByOrderzId } = require("../src/services/fazatWebhookOutboundService");
+      assert.equal(await notifyIfPartnerOrderByOrderzId(5, "orderz.partner_delivery.submitted", { status: "x" }), false);
+      assert.equal(seen.length, 1);
+    } finally {
+      pool.query = original;
+    }
+  });
+});
