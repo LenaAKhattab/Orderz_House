@@ -266,6 +266,35 @@
       "title": "Atașamentele comenzii",
       "empty": "Această comandă nu are atașamente.",
       "loadFailed": "Atașamentele comenzii nu au putut fi încărcate"
+    },
+    "followUp": {
+      "tab": "Urmărire",
+      "hint": "Comenzi care necesită acțiune. Nimic nu se modifică din această listă.",
+      "loadFailed": "Lista nu a putut fi încărcată",
+      "empty": "Nicio comandă în acest grup.",
+      "refresh": "Actualizează",
+      "more": "Arată mai multe",
+      "order": "Comandă",
+      "who": "Persoană",
+      "amount": "Sumă",
+      "age": "De",
+      "action": "Acțiune",
+      "days": "{{count}} zile",
+      "bids": "Oferte: {{count}}",
+      "partner": "Comandă de la partener: nu acționa înainte de a discuta cu partenerul",
+      "openReview": "Verifică livrarea",
+      "openOrder": "Deschide comanda",
+      "openClaims": "Solicitări financiare",
+      "openClient": "Deschide profilul clientului",
+      "freelancer": "Freelancer",
+      "client": "Client",
+      "kinds": {
+        "overdue_review": "Livrări în așteptarea verificării",
+        "overdue_active": "Termen depășit",
+        "completed_without_claim": "Finalizate fără solicitare",
+        "unpaid_client": "Comenzi client neplătite",
+        "old_bidding": "Licitații vechi"
+      }
     }
   },
   "orderCard": {

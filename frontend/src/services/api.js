@@ -2233,6 +2233,11 @@ export const adminListInternalOrdersRequest = async (params = {}) => {
   return data;
 };
 
+export const adminOrderFollowUpRequest = async (params = {}) => {
+  const { data } = await api.get("/admin/orders/follow-up", { params, timeout: 60000 });
+  return data;
+};
+
 export const adminGetInternalOrderRequest = async (orderId) => {
   const { data } = await api.get(`/admin/orders/${orderId}`, {
     params: { _ts: Date.now() },

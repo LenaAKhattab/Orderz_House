@@ -30,6 +30,7 @@ const createOrderPerm = requirePermission("dashboard.admin.create_order");
 const freelancersSearchPerm = (req, res, next) => next();
 
 router.get("/orders", ordersPerm, listOrdersValidators, validateRequest, adminOrdersController.listInternalOrders);
+router.get("/orders/follow-up", ordersPerm, listOrdersValidators, validateRequest, adminOrdersController.listOrderFollowUp);
 router.get("/orders/:id", ordersPerm, orderIdParam, validateRequest, adminOrdersController.getInternalOrder);
 router.get("/freelancers", freelancersSearchPerm, adminFreelancersSearchValidators, validateRequest, adminOrdersController.searchFreelancers);
 router.get(

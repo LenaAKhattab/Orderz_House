@@ -266,6 +266,35 @@
       "title": "Opdrachtbijlagen",
       "empty": "Deze opdracht heeft geen bijlagen.",
       "loadFailed": "Kan de bijlagen van de opdracht niet laden"
+    },
+    "followUp": {
+      "tab": "Opvolging",
+      "hint": "Opdrachten die actie vragen. Vanuit deze lijst verandert er niets.",
+      "loadFailed": "De lijst kon niet worden geladen",
+      "empty": "Geen opdrachten in deze groep.",
+      "refresh": "Vernieuwen",
+      "more": "Meer tonen",
+      "order": "Opdracht",
+      "who": "Persoon",
+      "amount": "Bedrag",
+      "age": "Sinds",
+      "action": "Actie",
+      "days": "{{count}} dagen",
+      "bids": "Biedingen: {{count}}",
+      "partner": "Partneropdracht: onderneem niets zonder overleg met de partner",
+      "openReview": "Levering beoordelen",
+      "openOrder": "Opdracht openen",
+      "openClaims": "Financiële claims",
+      "openClient": "Klantprofiel openen",
+      "freelancer": "Freelancer",
+      "client": "Klant",
+      "kinds": {
+        "overdue_review": "Leveringen wachten op beoordeling",
+        "overdue_active": "Over de deadline",
+        "completed_without_claim": "Voltooid zonder claim",
+        "unpaid_client": "Onbetaalde klantopdrachten",
+        "old_bidding": "Oude biedopdrachten"
+      }
     }
   },
   "orderCard": {
