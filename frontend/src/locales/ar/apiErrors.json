@@ -362,6 +362,17 @@
     "REWARD_PERIOD_OPEN_MONTH": "لا يمكن اعتماد فترة قبل انتهاء الشهر.",
     "REWARD_PERIOD_NOT_APPROVED": "عدّل أوزان الفترة المسودة مباشرة.",
     "REWARD_PERIOD_NOT_PAYABLE": "لا يمكن تعليم هذه الفترة كمصروفة.",
-    "REWARD_PAYMENT_REFERENCE_REQUIRED": "مرجع الصرف مطلوب."
+    "REWARD_PAYMENT_REFERENCE_REQUIRED": "مرجع الصرف مطلوب.",
+    "DELIVERY_IN_PROGRESS": "يجري الآن رفع ملفات أخرى لهذا الطلب. انتظر حتى يكتمل الرفع ثم حدّث الصفحة.",
+    "FREELANCER_ACCOUNT_INACTIVE": "حساب المستقل غير مفعّل حالياً، ولا يمكن إسناد الطلب إليه.",
+    "SMART_ORDER_FREELANCER_NOT_ELIGIBLE": "هذا المستقل غير مؤهل لاستلام هذا الطلب حالياً.",
+    "SMART_ORDER_CHANGE_PENDING": "يوجد تعديل على الشروط بانتظار الرد. أكمله أولاً.",
+    "FINANCIAL_CLAIM_ALREADY_PAID": "لا يمكن تعديل مطالبة مدفوعة أو مسجّلة عليها دفعة.",
+    "FINANCIAL_CLAIM_MANAGED_ORDER": "أُضيفت أرباح هذا الطلب إلى رصيدك، ولا تحتاج إلى مطالبة مالية.",
+    "BONUS_ROW_HAS_PAID_SHARES": "لا يمكن تعديل هذه المكافأة لأن حصصاً منها دُفعت.",
+    "ROLE_CONVERSION_ACTIVE_ORDERS": "لا يمكن تحويل الحساب مع وجود طلبات نشطة. أكملها أولاً.",
+    "ROLE_CONVERSION_FINANCIAL_HISTORY": "لا يمكن تحويل الحساب لوجود سجل مالي مرتبط به. تواصل مع الدعم.",
+    "UNSUPPORTED_SETTLEMENT_CURRENCY": "التسوية يجب أن تكون بالدينار الأردني (JOD).",
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "توجد مطالبة مالية على هذا الطلب. ارفضها أولاً قبل اعتماد التسوية."
   }
 }

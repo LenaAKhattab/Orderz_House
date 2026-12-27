@@ -208,9 +208,44 @@ describe("getNotificationText (training-round summary, R1A)", () => {
     });
   });
 
-  it("English locale falls back to stored text when no English copy exists", () => {
+  it("English locale uses the type catalog when no English copy exists, then the stored text", () => {
     const legacy = { type: "order.created", title: "طلب جديد متاح", message: "نص", metadata: {} };
-    assert.deepEqual(getNotificationText(legacy, "en"), { title: "طلب جديد متاح", message: "نص" });
+    assert.deepEqual(getNotificationText(legacy, "en"), {
+      title: "New bidding project",
+      message: "A new project was published for bidding.",
+    });
+    const unknown = { type: "mystery.event", title: "عنوان", message: "نص", metadata: {} };
+    assert.deepEqual(getNotificationText(unknown, "en"), { title: "عنوان", message: "نص" });
+  });
+
+  it("keeps stored English text for English and shows the catalog for Arabic", () => {
+    const row = {
+      type: "article_campaign_auto_stopped",
+      title: "Article campaign auto-stopped",
+      message: "Campaign 7 stopped: budget",
+      metadata: {},
+    };
+    assert.deepEqual(getNotificationText(row, "en"), { title: row.title, message: row.message });
+    assert.match(getNotificationText(row, "ar").title, /[\u0600-\u06FF]/);
+    assert.match(getNotificationText(row, "ar").message, /[\u0600-\u06FF]/);
+    const unknown = { type: "mystery.event", title: "Plain", message: "Text" };
+    assert.deepEqual(getNotificationText(unknown, "ar"), { title: "Plain", message: "Text" });
+  });
+
+  it("distinguishes audiences that share a type", () => {
+    const ar = { title: "تم", message: "تم", metadata: {} };
+    const text = (row) => getNotificationText({ ...ar, ...row }, "en").title;
+    assert.equal(text({ type: "order.created", link: "/dashboard/client/my-orders" }), "Your order was created");
+    assert.equal(text({ type: "financial_claim.created", recipientRole: "super_admin" }), "New payment claim");
+    assert.equal(text({ type: "financial_claim.created", recipientRole: "freelancer" }), "Your payment claim was submitted");
+    assert.equal(text({ type: "pantry_bid_submitted", recipientRole: "admin" }), "New Bayt Al-Mooneh bid");
+  });
+
+  it("keeps the subscription amount, and never shows an empty amount", () => {
+    const row = { type: "staff.subscription.paid", title: "اشتراك مدفوع جديد", message: "تم" };
+    const paid = { ...row, metadata: { amount: "480.00", currency: "USD" } };
+    assert.equal(getNotificationText(paid, "en").message, "A subscription payment of 480.00 USD was confirmed.");
+    assert.equal(getNotificationText({ ...row, metadata: { amount: null, currency: null } }, "en").message, "");
   });
 
   it("summary has no order details line and an order icon", () => {

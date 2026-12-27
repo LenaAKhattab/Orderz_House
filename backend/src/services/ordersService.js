@@ -12,6 +12,9 @@ const { uploadBuffer, destroyByPublicId } = require("./cloudinaryUploadService")
 const fileStorage = require("./fileStorageService");
 const { decodeMultipartFilename, sanitizeOriginalFilename } = require("../utils/orderUploadValidation");
 const orderSubmissionHistoryService = require("./orderSubmissionHistoryService");
+const { createPublicApiError } = require("../utils/publicApiError");
+const { assertFreelancerAccountActive } = require("../utils/freelancerAccountActive");
+const { getStaffNotificationTarget } = require("../utils/staffNotificationTarget");
 const {
   mapCachedEnglishFields,
   scheduleRealOrderTranslation,
@@ -535,8 +538,20 @@ async function discardUploadedObjects(files) {
 /** @deprecated name kept for existing callers; storage is provider-neutral. */
 const uploadFilesToCloudinary = uploadOrderFiles;
 
-async function getOrderById(orderId, client) {
+const POSITIVE_ID = (v) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
+
+/**
+ * Loads full orders for a page of ids with a constant number of statements (never N per order).
+ * Returned in the order of `orderIds`; unknown ids are skipped.
+ */
+async function getOrdersByIds(orderIds, client) {
   const runner = client || pool;
+  const ids = [...new Set((orderIds || []).map(POSITIVE_ID).filter(Boolean))];
+  if (!ids.length) return [];
+
   const { rows } = await runner.query(
     `SELECT o.*,
        (SELECT row_to_json(fs) FROM (
@@ -558,157 +573,146 @@ async function getOrderById(orderId, client) {
      FROM orders o
      LEFT JOIN institutional_order_storages ios ON ios.id = o.institutional_storage_id
      LEFT JOIN institutional_stored_orders iso ON iso.id = o.institutional_stored_order_id
-     WHERE o.id = $1
-     LIMIT 1`,
-    [Number(orderId)],
+     WHERE o.id = ANY($1::bigint[])`,
+    [ids],
   );
-  const base = mapOrderBase(rows[0]);
-  if (!base) return null;
+  const loaded = rows.map((row) => ({ row, base: mapOrderBase(row) })).filter((x) => x.base);
+  if (!loaded.length) return [];
 
   const { rows: skillRows } = await runner.query(
-    `SELECT s.id, s.name
+    `SELECT os.order_id, s.id, s.name
      FROM order_skills os
      JOIN skills s ON s.id = os.skill_id
-     WHERE os.order_id = $1
+     WHERE os.order_id = ANY($1::bigint[])
      ORDER BY s.name ASC`,
-    [Number(orderId)],
+    [ids],
   );
 
   const { rows: fileRows } = await runner.query(
-    `SELECT id, file_path, file_url, secure_url, public_id, original_name, mime_type, size_bytes, uploaded_at, purpose, submission_id, revision_id, source_missing_at
+    `SELECT id, order_id, file_path, file_url, secure_url, public_id, original_name, mime_type, size_bytes, uploaded_at, purpose, submission_id, revision_id, source_missing_at
      FROM order_files
-     WHERE order_id = $1
+     WHERE order_id = ANY($1::bigint[])
      ORDER BY id ASC`,
-    [Number(orderId)],
+    [ids],
   );
 
-  let orderBidRows;
-  try {
-    ({ rows: orderBidRows } = await runner.query(
-      `SELECT b.id, b.amount, b.status, b.created_at, b.order_id,
+  const bidsSql = (moderation) => `SELECT b.id, b.amount, b.status, b.created_at, b.order_id,
               u.id AS user_id, u.first_name, u.father_name, u.family_name, u.email
        FROM order_freelancer_bids b
        JOIN users u ON u.id = b.freelancer_user_id
-       WHERE b.order_id = $1
-         AND (
-           b.moderation_status IS NULL
-           OR b.moderation_status IN ('published', 'released')
-         )
-       ORDER BY b.created_at DESC, b.id DESC`,
-      [Number(orderId)],
+       WHERE b.order_id = ANY($1::bigint[])${moderation}
+       ORDER BY b.created_at DESC, b.id DESC`;
+  let bidRows;
+  try {
+    ({ rows: bidRows } = await runner.query(
+      bidsSql(` AND (b.moderation_status IS NULL OR b.moderation_status IN ('published', 'released'))`),
+      [ids],
     ));
   } catch (bidModErr) {
     if (bidModErr?.code !== "42703") throw bidModErr;
-    ({ rows: orderBidRows } = await runner.query(
-      `SELECT b.id, b.amount, b.status, b.created_at, b.order_id,
-              u.id AS user_id, u.first_name, u.father_name, u.family_name, u.email
-       FROM order_freelancer_bids b
-       JOIN users u ON u.id = b.freelancer_user_id
-       WHERE b.order_id = $1
-       ORDER BY b.created_at DESC, b.id DESC`,
-      [Number(orderId)],
-    ));
+    ({ rows: bidRows } = await runner.query(bidsSql(""), [ids]));
   }
 
-  const { rows: catRows } = await runner.query(`SELECT id, slug, name, name_en FROM categories WHERE id = $1 LIMIT 1`, [
-    Number(base.categoryId),
-  ]);
-  const category = catRows[0]
-    ? { id: String(catRows[0].id), slug: catRows[0].slug, name: catRows[0].name, name_en: catRows[0].name_en || null }
-    : null;
+  // Taxonomy referenced anywhere on the page (primary + extra selections).
+  const catIds = new Set();
+  const subIds = new Set();
+  const ssIds = new Set();
+  const add = (set, v) => {
+    const n = POSITIVE_ID(v);
+    if (n) set.add(n);
+  };
+  for (const { base } of loaded) {
+    add(catIds, base.categoryId);
+    add(subIds, base.subcategoryId);
+    add(ssIds, base.subSubcategoryId);
+    const details = base.extraCategoryDetails && typeof base.extraCategoryDetails === "object" ? base.extraCategoryDetails : {};
+    for (const cid of Array.isArray(base.extraCategoryIds) ? base.extraCategoryIds : []) {
+      add(catIds, cid);
+      add(ssIds, details[String(Number(cid))]);
+    }
+  }
+  const lookup = async (set, sql) => {
+    if (!set.size) return new Map();
+    const { rows: found } = await runner.query(sql, [[...set]]);
+    return new Map(found.map((r) => [Number(r.id), r]));
+  };
+  const catById = await lookup(catIds, `SELECT id, slug, name, name_en FROM categories WHERE id = ANY($1::bigint[])`);
+  const subById = await lookup(
+    subIds,
+    `SELECT id, slug, name, name_en, category_id FROM subcategories WHERE id = ANY($1::bigint[])`,
+  );
+  const ssById = await lookup(
+    ssIds,
+    `SELECT id, slug, name, name_en, subcategory_id FROM sub_subcategories WHERE id = ANY($1::bigint[])`,
+  );
+
+  const groupByOrder = (list) => {
+    const map = new Map();
+    for (const r of list) {
+      const key = String(r.order_id);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(r);
+    }
+    return map;
+  };
+  const skillsByOrder = groupByOrder(skillRows);
+  const filesByOrder = groupByOrder(fileRows);
+  const bidsByOrder = groupByOrder(bidRows);
+
+  const byId = new Map(
+    loaded.map(({ row, base }) => {
+      const key = String(base.id);
+      return [
+        key,
+        assembleOrder({
+          row,
+          base,
+          skillRows: skillsByOrder.get(key) || [],
+          fileRows: filesByOrder.get(key) || [],
+          orderBidRows: bidsByOrder.get(key) || [],
+          catById,
+          subById,
+          ssById,
+        }),
+      ];
+    }),
+  );
+  return ids.map((id) => byId.get(String(id))).filter(Boolean);
+}
+
+async function getOrderById(orderId, client) {
+  const [order] = await getOrdersByIds([orderId], client);
+  return order || null;
+}
+
+function assembleOrder({ row, base, skillRows, fileRows, orderBidRows, catById, subById, ssById }) {
+  const taxon = (r) => (r ? { id: String(r.id), slug: r.slug, name: r.name, name_en: r.name_en || null } : null);
+
+  const category = taxon(catById.get(Number(base.categoryId)));
+  const subRow = base.subcategoryId ? subById.get(Number(base.subcategoryId)) : null;
+  const subcategory = subRow ? { ...taxon(subRow), categoryId: String(subRow.category_id) } : null;
+  const ssRow = base.subSubcategoryId ? ssById.get(Number(base.subSubcategoryId)) : null;
+  const subSubcategory = ssRow ? { ...taxon(ssRow), subcategoryId: String(ssRow.subcategory_id) } : null;
 
   // Extra categories + their optional detailed selections (if provided)
-  const extraCategories = [];
-  const extraCatIds = Array.isArray(base.extraCategoryIds) ? base.extraCategoryIds.map((x) => Number(x)).filter((n) => Number.isInteger(n) && n > 0) : [];
   const extraDetails = base.extraCategoryDetails && typeof base.extraCategoryDetails === "object" ? base.extraCategoryDetails : {};
-  if (extraCatIds.length) {
-    const { rows: extraCatRows } = await runner.query(
-      `SELECT id, slug, name, name_en
-       FROM categories
-       WHERE id = ANY($1::bigint[])
-       ORDER BY id ASC`,
-      [extraCatIds],
-    );
-    const byId = new Map(extraCatRows.map((r) => [Number(r.id), r]));
-
-    // Collect all referenced sub_subcategory ids for lookup.
-    const ssIds = [];
-    for (const cid of extraCatIds) {
-      const raw = extraDetails[String(cid)];
-      const ssId = raw ? Number(raw) : null;
-      if (ssId && Number.isInteger(ssId) && ssId > 0) ssIds.push(ssId);
-    }
-    let ssById = new Map();
-    if (ssIds.length) {
-      const { rows: ssRows2 } = await runner.query(
-        `SELECT id, slug, name, name_en, subcategory_id
-         FROM sub_subcategories
-         WHERE id = ANY($1::bigint[])
-         ORDER BY id ASC`,
-        [Array.from(new Set(ssIds))],
-      );
-      ssById = new Map(ssRows2.map((r) => [Number(r.id), r]));
-    }
-
-    for (const cid of extraCatIds) {
-      const cRow = byId.get(cid);
-      const raw = extraDetails[String(cid)];
-      const ssId = raw ? Number(raw) : null;
-      const ssRow = ssId && Number.isInteger(ssId) ? ssById.get(ssId) : null;
-      extraCategories.push({
-        category: cRow
-          ? { id: String(cRow.id), slug: cRow.slug, name: cRow.name, name_en: cRow.name_en || null }
-          : { id: String(cid), slug: null, name: String(cid) },
-        subSubcategory: ssRow
-          ? { id: String(ssRow.id), slug: ssRow.slug, name: ssRow.name, name_en: ssRow.name_en || null, subcategoryId: String(ssRow.subcategory_id) }
-          : null,
-      });
-    }
-  }
-
-  let subcategory = null;
-  if (base.subcategoryId) {
-    const { rows: subRows } = await runner.query(
-      `SELECT id, slug, name, name_en, category_id FROM subcategories WHERE id = $1 LIMIT 1`,
-      [Number(base.subcategoryId)],
-    );
-    if (subRows[0]) {
-      subcategory = {
-        id: String(subRows[0].id),
-        slug: subRows[0].slug,
-        name: subRows[0].name,
-        name_en: subRows[0].name_en || null,
-        categoryId: String(subRows[0].category_id),
+  const extraCategories = (Array.isArray(base.extraCategoryIds) ? base.extraCategoryIds : [])
+    .map(POSITIVE_ID)
+    .filter(Boolean)
+    .map((cid) => {
+      const picked = ssById.get(POSITIVE_ID(extraDetails[String(cid)]));
+      return {
+        category: taxon(catById.get(cid)) || { id: String(cid), slug: null, name: String(cid) },
+        subSubcategory: picked ? { ...taxon(picked), subcategoryId: String(picked.subcategory_id) } : null,
       };
-    }
-  }
-
-  let subSubcategory = null;
-  if (base.subSubcategoryId) {
-    const { rows: ssRows } = await runner.query(
-      `SELECT id, slug, name, name_en, subcategory_id
-       FROM sub_subcategories
-       WHERE id = $1
-       LIMIT 1`,
-      [Number(base.subSubcategoryId)],
-    );
-    if (ssRows[0]) {
-      subSubcategory = {
-        id: String(ssRows[0].id),
-        slug: ssRows[0].slug,
-        name: ssRows[0].name,
-        name_en: ssRows[0].name_en || null,
-        subcategoryId: String(ssRows[0].subcategory_id),
-      };
-    }
-  }
+    });
 
   // Smart Orders S2: immutable service form snapshot (null for legacy orders — never fabricated).
   // Loaded in the main order query (no extra round trip).
-  const serviceForm = require("./serviceCatalogService").mapSnapshotRow(rows[0]?.form_snapshot || null);
+  const serviceForm = require("./serviceCatalogService").mapSnapshotRow(row.form_snapshot || null);
   // S5: additional service items (multi-service order), same snapshot shape as the primary service.
   // Never carries item prices: this object reaches freelancers too (prices live in the quote / Admin API).
-  const serviceItems = (rows[0]?.service_items || []).map((it) => ({
+  const serviceItems = (row.service_items || []).map((it) => ({
     ...require("./serviceCatalogService").mapSnapshotRow(it),
     itemNo: it.item_no,
   }));
@@ -724,7 +728,7 @@ async function getOrderById(orderId, client) {
     preferredSkills: skillRows.map((r) => ({ id: String(r.id), name: r.name })),
     files: fileRows.map((r) => ({
       id: String(r.id),
-      orderId: String(orderId),
+      orderId: String(base.id),
       fileUrl: r.secure_url || r.file_url,
       secureUrl: r.secure_url || null,
       publicId: r.public_id || null,
@@ -1099,6 +1103,10 @@ async function createInternalOrderInTransaction(
         actorUserId,
       });
     }
+    await subscriptionsService.activateCurrentSubscriptionOnFirstAcceptedOrder(
+      { freelancerUserId: String(assignedFreelancerId), orderId: Number(orderRow.id), activatedAt: receivedAt },
+      client,
+    );
     await safeNotify(() =>
       notificationService.createIfNotExists(
         {
@@ -1583,11 +1591,7 @@ async function listAdminInternalOrders({ limit = 50, offset = 0, customerMode = 
      LIMIT $${params.length - 1} OFFSET $${params.length}`,
     params,
   );
-  const out = [];
-  for (const r of rows) {
-    const o = await getOrderById(r.id);
-    if (o) out.push(o);
-  }
+  const out = await getOrdersByIds(rows.map((r) => r.id));
   // Admin-only customer badges (mode / channel / activation) - one batched query.
   const summaries = await orderCustomerService.loadAdminListCustomerSummaries(out.map((o) => o.id));
   for (const o of out) o.customerSummary = summaries.get(String(o.id)) || null;
@@ -1635,12 +1639,18 @@ async function listClientOrders({ clientUserId, limit = 50, offset = 0 } = {}) {
     ),
   ]);
 
+  // Bids held (or rejected) by moderation are never shown to, or counted for, the client.
+  const accountRestrictions = require("./freelancerAccountRestrictionsService");
+  const bidModerationFilter = (await accountRestrictions.schemaReady())
+    ? ` AND ${accountRestrictions.clientVisibleBidModerationSql("b")}`
+    : "";
+
   const { rows: bidUserRowsAll } = await pool.query(
     `SELECT b.id, b.order_id, b.amount, b.status, b.created_at,
             u.id AS user_id, u.first_name, u.father_name, u.family_name, u.email
      FROM order_freelancer_bids b
      JOIN users u ON u.id = b.freelancer_user_id
-     WHERE b.order_id = ANY($1::bigint[])
+     WHERE b.order_id = ANY($1::bigint[])${bidModerationFilter}
      ORDER BY b.order_id, b.created_at DESC, b.id DESC`,
     [orderIds],
   );
@@ -1810,8 +1820,8 @@ async function listClientOrders({ clientUserId, limit = 50, offset = 0 } = {}) {
 
   const { rows: bidRows } = await pool.query(
     `SELECT order_id, COUNT(*)::int AS c
-     FROM order_freelancer_bids
-     WHERE order_id = ANY($1::bigint[])
+     FROM order_freelancer_bids b
+     WHERE order_id = ANY($1::bigint[])${bidModerationFilter}
      GROUP BY order_id`,
     [orderIds],
   );
@@ -2930,6 +2940,7 @@ async function claimPoolOrder({ freelancerUserId, orderId }) {
       }
     }
     await orderAuthz.assertFreelancerCanClaimOrder(freelancerUserId, order, client);
+    await assertFreelancerAccountActive(freelancerUserId, client);
 
     if (!order.is_published || !order.is_open_for_pool) {
       const err = new Error("Order is not available in the pool.");
@@ -3335,6 +3346,7 @@ async function approvePoolClaimAdmin({ actorUserId, orderId, claimId }) {
       const accountRestrictions = require("./freelancerAccountRestrictionsService");
       await accountRestrictions.assertOrderAssignmentAllowed(claim.freelancer_user_id, client);
     }
+    await assertFreelancerAccountActive(claim.freelancer_user_id, client);
 
     const receivedAt = new Date();
     const startedAt = receivedAt;
@@ -3587,6 +3599,7 @@ async function approveInternalPricedBidAdmin({ actorUserId, orderId, bidId }) {
       const accountRestrictions = require("./freelancerAccountRestrictionsService");
       await accountRestrictions.assertOrderAssignmentAllowed(selectedBid.freelancer_user_id, client);
     }
+    await assertFreelancerAccountActive(selectedBid.freelancer_user_id, client);
 
     const receivedAt = new Date();
     const dueAt = computeDueAt(receivedAt, order.duration_value, order.duration_unit);
@@ -3863,7 +3876,8 @@ async function listOrderBidsForClient({ clientUserId, orderId }) {
   // Awaiting payment for a selected offer: still listed, so the client can continue paying or pick another offer.
   const selectable =
     o.order_status === ORDER_STATUSES.OPEN_FOR_BIDS || o.order_status === ORDER_STATUSES.AWAITING_PAYMENT_AFTER_BID_SELECTION;
-  if (!selectable || !o.is_published || !o.is_open_for_pool || o.assigned_freelancer_id) {
+  // is_open_for_pool only gates NEW bids: once applications close, the received offers stay selectable.
+  if (!selectable || !o.is_published || o.assigned_freelancer_id) {
     return { bids: [], orderSummary: { hasOpenPool: false } };
   }
   const all = await listOrderBidsWithFreelancers({ orderId, clientVisibleOnly: true });
@@ -3883,7 +3897,6 @@ async function rejectFreelancerBidClient({ clientUserId, orderId, bidId }) {
     const order = rows[0];
     if (
       !order.is_published ||
-      !order.is_open_for_pool ||
       order.assigned_freelancer_id ||
       order.received_at ||
       order.order_status !== ORDER_STATUSES.OPEN_FOR_BIDS
@@ -4084,6 +4097,7 @@ async function approvePoolClaimClient({ clientUserId, orderId, claimId }) {
       const accountRestrictions = require("./freelancerAccountRestrictionsService");
       await accountRestrictions.assertOrderAssignmentAllowed(claim.freelancer_user_id, client);
     }
+    await assertFreelancerAccountActive(claim.freelancer_user_id, client);
 
     const receivedAt = new Date();
     const startedAt = receivedAt;
@@ -4212,6 +4226,28 @@ async function approvePoolClaimClient({ clientUserId, orderId, claimId }) {
   }
 }
 
+/**
+ * Order row lock for flows that upload files while holding it. The wait is short but not zero: a brief unrelated
+ * lock must not fail a legitimate submit, while a second click during an upload gets a clean 409 instead of
+ * waiting for statement_timeout.
+ */
+async function lockOrderForUpload(client, orderId) {
+  await client.query(`SET LOCAL lock_timeout = '4s'`);
+  let rows;
+  try {
+    ({ rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]));
+  } catch (err) {
+    if (err?.code !== "55P03") throw err;
+    throw createPublicApiError(
+      "يجري الآن رفع ملفات أخرى لهذا الطلب. انتظر حتى يكتمل الرفع ثم حدّث الصفحة.",
+      409,
+      "DELIVERY_IN_PROGRESS",
+    );
+  }
+  await client.query(`SET LOCAL lock_timeout TO DEFAULT`);
+  return rows[0];
+}
+
 async function submitFreelancerOrderDelivery({ freelancerUserId, orderId, uploadedFiles = [], note = null }) {
   const client = await pool.connect();
   // Objects uploaded inside this transaction; deleted again if it rolls back (no orphaned objects).
@@ -4219,8 +4255,7 @@ async function submitFreelancerOrderDelivery({ freelancerUserId, orderId, upload
   let committed = false;
   try {
     await client.query("BEGIN");
-    const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]);
-    const order = rows[0];
+    const order = await lockOrderForUpload(client, orderId);
     if (!order) {
       const err = new Error("الطلب غير موجود.");
       err.statusCode = 404;
@@ -4304,6 +4339,17 @@ async function submitFreelancerOrderDelivery({ freelancerUserId, orderId, upload
     await client.query("COMMIT");
     committed = true;
     await safeNotify(() => notificationService.createNotification(deliveryNotifyPayload));
+    if (order.account_manager_admin_id && Number(order.account_manager_admin_id) !== Number(order.created_by_user_id)) {
+      await safeNotify(async () => {
+        const target = await getStaffNotificationTarget(order.account_manager_admin_id);
+        await notificationService.createNotification({
+          ...deliveryNotifyPayload,
+          recipientUserId: Number(order.account_manager_admin_id),
+          recipientRole: target.role,
+          link: `${target.base}/orders?orderId=${encodeURIComponent(String(orderId))}&openReview=1`,
+        });
+      });
+    }
     const out = await getOrderById(orderId);
     try {
       const fazatWebhookOutboundService = require("./fazatWebhookOutboundService");
@@ -4354,8 +4400,7 @@ async function adminApproveInternalDelivery({ orderId }) {
   try {
     await client.query("BEGIN");
     await assertInternalOrderForAdmin({ orderId }, client);
-    const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]);
-    const order = rows[0];
+    const order = await lockOrderForUpload(client, orderId);
     if (order.order_status !== ORDER_STATUSES.PENDING_CLIENT_REVIEW) {
       const err = new Error("لا يوجد تسليم بانتظار اعتمادك حالياً.");
       err.statusCode = 409;
@@ -4386,6 +4431,31 @@ async function adminApproveInternalDelivery({ orderId }) {
         client,
       ),
     );
+    if (order.customer_user_id) {
+      await safeNotify(() =>
+        notificationService.createIfNotExists(
+          {
+            recipientUserId: Number(order.customer_user_id),
+            recipientRole: "client",
+            actorUserId: null,
+            type: "order.completed.customer",
+            title: "اكتمل طلبك",
+            message: `اكتمل تنفيذ طلبك ${order.order_code}، ويمكنك الآن تنزيل ملفات التسليم.`,
+            entityType: "order",
+            entityId: Number(orderId),
+            link: `/dashboard/client/my-orders?orderId=${encodeURIComponent(String(orderId))}`,
+            priority: "high",
+            metadata: {
+              orderId: String(orderId),
+              titleEn: "Your order is complete",
+              messageEn: `Your order ${order.order_code} is complete. You can now download the delivered files.`,
+            },
+          },
+          `order_completed_customer_${orderId}`,
+          client,
+        ),
+      );
+    }
     await client.query("COMMIT");
     return await getOrderById(orderId);
   } catch (err) {
@@ -4404,8 +4474,7 @@ async function adminRequestInternalDeliveryRevision({ orderId, note, uploadedFil
   try {
     await client.query("BEGIN");
     await assertInternalOrderForAdmin({ orderId }, client);
-    const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]);
-    const order = rows[0];
+    const order = await lockOrderForUpload(client, orderId);
     const noteText = note != null ? String(note).trim() : "";
     if (!noteText) {
       const err = new Error("ملاحظة التعديل مطلوبة.");
@@ -4608,8 +4677,7 @@ async function clientApproveDelivery({ clientUserId, orderId }) {
   try {
     await client.query("BEGIN");
     await assertClientOwnsOrder({ clientUserId, orderId }, client);
-    const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]);
-    const order = rows[0];
+    const order = await lockOrderForUpload(client, orderId);
     if (order.order_status !== ORDER_STATUSES.PENDING_CLIENT_REVIEW) {
       const err = new Error("لا يوجد تسليم بانتظار اعتمادك حالياً.");
       err.statusCode = 409;
@@ -4658,8 +4726,7 @@ async function clientRequestDeliveryRevision({ clientUserId, orderId, note, uplo
   try {
     await client.query("BEGIN");
     await assertClientOwnsOrder({ clientUserId, orderId }, client);
-    const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [Number(orderId)]);
-    const order = rows[0];
+    const order = await lockOrderForUpload(client, orderId);
     const noteText = note != null ? String(note).trim() : "";
     if (!noteText) {
       const err = new Error("ملاحظة التعديل مطلوبة.");
@@ -4988,6 +5055,7 @@ module.exports = {
   createClientOrder,
   listClientOrders,
   getOrderById,
+  getOrdersByIds,
   enrichOrderWithSubmissionHistory,
   getClientOrderByIdForOwner,
   listAdminInternalOrders,

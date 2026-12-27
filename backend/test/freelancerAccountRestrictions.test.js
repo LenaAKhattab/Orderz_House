@@ -281,3 +281,128 @@ describe("ACCOUNT_RESTRICTIONS frontend i18n present", () => {
     assert.match(app, /account-restrictions/);
   });
 });
+
+describe("ACCOUNT_RESTRICTIONS notifications", () => {
+  const { pool } = require("../src/config/db");
+  const notificationService = require("../src/services/notificationService");
+  const service = require("../src/services/freelancerAccountRestrictionsService");
+  const original = { query: pool.query, connect: pool.connect, create: notificationService.createIfNotExists };
+  const row = (extra = {}) => ({
+    id: 9,
+    user_id: 42,
+    restriction_type: "ACCOUNT_REVIEW_HOLD",
+    status: "ACTIVE",
+    scopes: ["bids"],
+    internal_reason: "SECRET reason",
+    internal_note: "SECRET note",
+    starts_at: new Date(Date.now() - 1000).toISOString(),
+    ...extra,
+  });
+  let sent;
+  let log;
+  let heldBid;
+
+  beforeEach(() => {
+    clearSchemaCache();
+    sent = [];
+    log = [];
+    heldBid = {
+      id: 5,
+      order_id: 70,
+      freelancer_user_id: 42,
+      amount: "35.5",
+      moderation_status: "held",
+      is_open_for_pool: true,
+      assigned_freelancer_id: null,
+      order_status: "open_for_bids",
+      created_by_user_id: 8,
+      created_by_role: "client",
+      source_type: "client_created",
+    };
+    const query = async (sql) => {
+      const text = String(sql);
+      log.push(text.trim().split(/\s+/)[0]);
+      if (text.includes("to_regclass")) return { rows: [{ t: "x" }] };
+      if (text.includes("FROM users WHERE")) return { rows: [{ id: 42, role: "freelancer" }] };
+      if (text.includes("FROM order_freelancer_bids")) return { rows: [heldBid] };
+      if (text.includes("INTO freelancer_account_restriction_audit_logs")) return { rows: [{ id: 1 }] };
+      if (text.includes("freelancer_account_restrictions")) return { rows: [row()] };
+      return { rows: [] };
+    };
+    pool.query = query;
+    pool.connect = async () => ({ query, release() {} });
+    notificationService.createIfNotExists = async (data, dedupeKey) => {
+      log.push("NOTIFY");
+      sent.push({ ...data, dedupeKey });
+    };
+  });
+
+  afterEach(() => {
+    pool.query = original.query;
+    pool.connect = original.connect;
+    notificationService.createIfNotExists = original.create;
+    clearSchemaCache();
+  });
+
+  const create = (extra = {}) =>
+    service.createRestriction({
+      userId: 42,
+      restrictionType: "ACCOUNT_REVIEW_HOLD",
+      scopes: ["bids"],
+      internalReason: "SECRET reason",
+      internalNote: "SECRET note",
+      actorAdminId: 1,
+      ...extra,
+    });
+
+  it("tells the freelancer when a restriction is applied, lifted or expired, without the reason", async () => {
+    await create();
+    await service.revokeRestriction(9, { actorAdminId: 1, revokeReason: "SECRET revoke" });
+    await service.expireDueRestrictions();
+    assert.deepEqual(
+      sent.map((n) => [n.type, n.recipientUserId, n.dedupeKey]),
+      [
+        ["user.account.restricted", 42, "user_account_restricted_9"],
+        ["user.account.restriction_lifted", 42, "user_account_restriction_lifted_9"],
+        ["user.account.restriction_lifted", 42, "user_account_restriction_lifted_9"],
+      ],
+    );
+    assert.doesNotMatch(JSON.stringify(sent), /SECRET|ACCOUNT_REVIEW_HOLD|bids/);
+  });
+
+  it("does not announce a restriction that starts later", async () => {
+    await create({ startsAt: new Date(Date.now() + 86400000).toISOString() });
+    assert.equal(sent.length, 0);
+  });
+
+  it("a released held bid notifies the order owner after COMMIT with the normal submission key", async () => {
+    const result = await service.releaseHeldBid(5, { actorAdminId: 1 });
+    assert.equal(result.published, true);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].type, "order.bid.submitted");
+    assert.equal(sent[0].recipientUserId, 8);
+    assert.equal(sent[0].actorUserId, 42);
+    assert.equal(sent[0].link, "/dashboard/client/my-orders");
+    assert.equal(sent[0].dedupeKey, "order_bid_submitted_70_42_normal");
+    assert.ok(log.indexOf("NOTIFY") > log.indexOf("COMMIT"));
+  });
+
+  it("a held bid whose order closed notifies nobody, and a notification failure does not fail the release", async () => {
+    heldBid.order_status = "completed";
+    await service.releaseHeldBid(5, { actorAdminId: 1 });
+    assert.equal(sent.length, 0);
+
+    heldBid.order_status = "open_for_bids";
+    const consoleError = console.error;
+    console.error = () => {};
+    notificationService.createIfNotExists = async () => {
+      throw new Error("down");
+    };
+    try {
+      assert.equal((await service.releaseHeldBid(5, { actorAdminId: 1 })).published, true);
+    } finally {
+      console.error = consoleError;
+    }
+    assert.ok(!log.includes("ROLLBACK"));
+  });
+});

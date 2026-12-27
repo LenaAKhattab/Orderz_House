@@ -673,6 +673,17 @@ async function setCustomerPricing({ orderId, priceAmount, priceCurrency, actorUs
     if (["completed", "cancelled"].includes(String(o.order_status))) {
       throw customerError(409, ERROR_CODES.ACTION_NOT_ALLOWED, "لا يمكن تعديل سعر طلب مغلق.");
     }
+    // The quote is the customer's price while it is live or paid (issueQuote keeps both in sync).
+    const { rows: quotes } = await client.query(
+      `SELECT 1 FROM order_quotes
+        WHERE order_id = $1
+          AND (payment_status = 'paid' OR (status IN ('issued', 'accepted') AND expires_at > NOW()))
+        LIMIT 1`,
+      [o.id],
+    );
+    if (quotes[0]) {
+      throw customerError(409, ERROR_CODES.ACTION_NOT_ALLOWED, "يوجد عرض سعر فعّال أو مدفوع لهذا الطلب. عدّل السعر بإصدار عرض سعر جديد.");
+    }
     await client.query(
       `UPDATE orders
           SET customer_pricing_status = $2, customer_price_amount = $3, customer_price_currency = $4, updated_at = NOW()
@@ -845,17 +856,18 @@ async function claimOrder({ token, userId, notify = true }) {
   if (notify && result.accountManagerAdminId) {
     try {
       const notificationService = require("./notificationService");
+      const target = await require("../utils/staffNotificationTarget").getStaffNotificationTarget(result.accountManagerAdminId);
       await notificationService.createIfNotExists(
         {
           recipientUserId: Number(result.accountManagerAdminId),
-          recipientRole: "admin",
+          recipientRole: target.role,
           actorUserId: Number(userId),
           type: "order.customer.account_linked",
           title: "تم ربط الطلب بحساب العميل",
           message: `قام العميل بتفعيل حسابه وربط الطلب ${result.orderCode}.`,
           entityType: "order",
           entityId: Number(result.orderId),
-          link: `/dashboard/admin/orders?orderId=${encodeURIComponent(result.orderId)}`,
+          link: `${target.base}/orders?orderId=${encodeURIComponent(result.orderId)}`,
           priority: "medium",
           metadata: { orderId: result.orderId, purpose: result.purpose },
         },

@@ -448,6 +448,24 @@ async function verifyForgotPasswordOtp(emailRaw, otpPlain) {
   }
 }
 
+/**
+ * Invalidate sessions issued before `at`. Uses the app clock (the one that stamps JWT iat), not the
+ * DB clock. Runs in a savepoint: before migration 223 the reset must still succeed.
+ */
+async function revokeSessionsIssuedBefore(client, userId, at) {
+  await client.query("SAVEPOINT sessions_valid_after");
+  try {
+    await client.query(`UPDATE users SET sessions_valid_after = $1::timestamptz WHERE id = $2::bigint`, [
+      at.toISOString(),
+      userId,
+    ]);
+  } catch (err) {
+    if (err?.code !== "42703") throw err;
+    await client.query("ROLLBACK TO SAVEPOINT sessions_valid_after");
+  }
+  await client.query("RELEASE SAVEPOINT sessions_valid_after");
+}
+
 async function resetPasswordWithToken(emailRaw, resetTokenPlain, newPassword) {
   const bcryptMod = require("bcrypt");
   const BCRYPT_ROUNDS = 12;
@@ -504,6 +522,7 @@ async function resetPasswordWithToken(emailRaw, resetTokenPlain, newPassword) {
       `UPDATE users SET password_hash = $1::text, updated_at = NOW() WHERE id = $2::bigint`,
       [passwordHash, Number(uid)],
     );
+    await revokeSessionsIssuedBefore(client, Number(uid), new Date());
     await client.query(`UPDATE auth_otps SET consumed_at = NOW(), updated_at = NOW() WHERE id = $1::bigint`, [
       Number(row.id),
     ]);

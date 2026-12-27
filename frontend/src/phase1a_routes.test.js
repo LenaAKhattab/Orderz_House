@@ -58,4 +58,21 @@ describe("Phase 1A routes", () => {
       /path="\/dashboard\/super-admin\/edit-website\/footer-app-downloads"[\s\S]{0,220}Navigate to="\/dashboard\/super-admin\/edit-website\/footer\/app-downloads"/,
     );
   });
+
+  it("shared notification links land on an existing page for each role", () => {
+    const app = fs.readFileSync(path.join(srcRoot, "App.jsx"), "utf8");
+    assert.match(app, /path="\/dashboard\/admin\/orders"\s+element=\{<AdminOrdersEntry \/>\}/);
+    const entry = app.slice(app.indexOf("function AdminOrdersEntry()"), app.indexOf("function AdminFinanceEntry()"));
+    assert.match(entry, /role === ROLE\.SUPER_ADMIN[\s\S]*?\/dashboard\/super-admin\/orders\$\{location\.search \|\| ""\}/);
+    assert.match(entry, /allowedRoles=\{\[ROLE\.ADMIN\]\}[\s\S]*?permission=\{ADMIN_PAGE_PERMISSIONS\.orders\}/);
+    assert.match(app, /path="\/dashboard\/freelancer\/profile"\s+element=\{<Navigate to="\/dashboard\/freelancer" replace \/>\}/);
+  });
+
+  it("bell and notifications page announce read / delete changes to each other", () => {
+    const page = fs.readFileSync(path.join(srcRoot, "pages/dashboard/NotificationsPage.jsx"), "utf8");
+    const bell = fs.readFileSync(path.join(srcRoot, "components/notifications/NotificationsBell.jsx"), "utf8");
+    assert.equal(page.split("announceNotificationsChanged();").length - 1, 3);
+    assert.equal(bell.split("announceNotificationsChanged();").length - 1, 2);
+    assert.match(page, /detail\?\.source === REFRESH_SOURCE\) return;/);
+  });
 });

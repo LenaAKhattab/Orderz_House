@@ -11,7 +11,7 @@ export default function OrderMetadataBlock({ rows }) {
           <p className="od-meta-label">{r.label}</p>
           <p
             className="od-meta-value"
-            dir={r.dir || "rtl"}
+            dir={r.dir}
             style={r.dir ? { unicodeBidi: "plaintext" } : undefined}
           >
             {r.value || "—"}

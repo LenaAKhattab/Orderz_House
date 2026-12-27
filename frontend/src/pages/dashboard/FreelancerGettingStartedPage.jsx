@@ -10,10 +10,11 @@ import { getOnboardingGettingStartedRequest } from "../../services/api";
 import { getSafeApiErrorMessage } from "../../utils/apiErrorMessage";
 import { resolveSafeInternalNavPath } from "../../utils/safeInternalNavPath";
 import { useTranslation } from "../../i18n/LanguageProvider";
+import { localizeOnboardingItem } from "../../utils/onboardingItemCopy";
 import "./freelancerGettingStarted.css";
 
 export default function FreelancerGettingStartedPage() {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const gs = "dashboard.gettingStartedPage";
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -56,7 +57,8 @@ export default function FreelancerGettingStartedPage() {
           ) : null}
           {!loading && !error && items.length > 0 ? (
             <div className="fgs-list">
-              {items.map((item) => {
+              {items.map((storedItem) => {
+                const item = localizeOnboardingItem(storedItem, t, locale);
                 const inner = (
                   <>
                     <h2 className="fgs-card__title">{item.title}</h2>

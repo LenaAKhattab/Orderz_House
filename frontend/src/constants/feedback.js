@@ -35,6 +35,12 @@ export function feedbackTypeLabel(type, locale = "ar") {
   return ct(`feedback.types.${row.value}`, undefined, locale);
 }
 
+/** Categories are stored in Arabic; the ones shipped with the platform are translated, custom ones shown as written. */
+export function feedbackCategoryLabel(label, locale = "ar") {
+  const shipped = FEEDBACK_TYPES.find((row) => ct(`feedback.types.${row.value}`, undefined, "ar") === String(label ?? "").trim());
+  return shipped ? feedbackTypeLabel(shipped.value, locale) : label;
+}
+
 /**
  * Display category for a feedback row.
  * Prefer frozen categoryLabel snapshot; fall back to legacy type translation.
@@ -46,7 +52,7 @@ export function feedbackCategoryDisplayLabel(item, locale = "ar") {
     item.categoryLabel != null && String(item.categoryLabel).trim()
       ? String(item.categoryLabel).trim()
       : "";
-  if (snapshot) return snapshot;
+  if (snapshot) return feedbackCategoryLabel(snapshot, locale);
   const type = item.type != null ? String(item.type).trim() : "";
   if (!type) return "—";
   return feedbackTypeLabel(type, locale);

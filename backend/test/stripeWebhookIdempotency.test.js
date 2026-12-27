@@ -28,7 +28,7 @@ function createLifecycleMockPool() {
 
       if (s.includes("INSERT INTO stripe_webhook_events") && s.includes("ON CONFLICT")) {
         if (!rows.has(id)) {
-          rows.set(id, { status: "processing" });
+          rows.set(id, { status: "processing", received_at: Date.now() });
           return { rowCount: 1 };
         }
         return { rowCount: 0 };
@@ -39,11 +39,22 @@ function createLifecycleMockPool() {
         return { rows: r ? [{ status: r.status }] : [] };
       }
 
+      // Reclaim a dead attempt: still 'processing' but older than the threshold.
+      if (s.includes("SET received_at = NOW()") && s.includes("status = 'processing'") && s.includes("received_at < NOW()")) {
+        const r = rows.get(id);
+        if (r?.status === "processing" && r.received_at < Date.now() - params[1] * 60000) {
+          r.received_at = Date.now();
+          return { rowCount: 1 };
+        }
+        return { rowCount: 0 };
+      }
+
       // Reclaim after failure: WHERE ... status = 'failed'
       if (s.includes("WHERE id = $1 AND status = 'failed'") && s.includes("SET status = 'processing'")) {
         const r = rows.get(id);
         if (r?.status === "failed") {
           r.status = "processing";
+          if (s.includes("received_at = NOW()")) r.received_at = Date.now();
           r.failed_at = undefined;
           r.last_error = undefined;
           return { rowCount: 1 };
@@ -105,6 +116,24 @@ describe("claimStripeWebhookEvent", () => {
     await claimStripeWebhookEvent(evt, db);
     assert.strictEqual(await claimStripeWebhookEvent(evt, db), false);
     assert.strictEqual(db.rows.get(evt)?.status, "processing");
+  });
+
+  it("an attempt stuck in processing for over 10 minutes is reclaimed by exactly one delivery", async () => {
+    const db = createLifecycleMockPool();
+    const evt = "evt_stuck";
+    db.rows.set(evt, { status: "processing", received_at: Date.now() - 11 * 60000 });
+    const results = await Promise.all([1, 2, 3].map(() => claimStripeWebhookEvent(evt, db)));
+    assert.strictEqual(results.filter(Boolean).length, 1);
+    db.rows.set(evt, { status: "processing", received_at: Date.now() - 9 * 60000 });
+    assert.strictEqual(await claimStripeWebhookEvent(evt, db), false);
+  });
+
+  it("retrying an old failed event starts a new attempt window", async () => {
+    const db = createLifecycleMockPool();
+    const evt = "evt_old_failed";
+    db.rows.set(evt, { status: "failed", received_at: Date.now() - 3600000 });
+    assert.strictEqual(await claimStripeWebhookEvent(evt, db), true);
+    assert.strictEqual(await claimStripeWebhookEvent(evt, db), false);
   });
 
   it("many concurrent claims for same new event id: exactly one succeeds", async () => {

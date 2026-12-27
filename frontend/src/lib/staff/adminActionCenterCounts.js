@@ -9,10 +9,25 @@ function unwrapList(res, key) {
   return Array.isArray(list) ? list : [];
 }
 
-/** Flutter SuperAdminBidCollection.needsAttention parity (status/outcome fields). */
-export function bidCollectionNeedsAttention(collection) {
+/** Article / pantry statuses in which a reached threshold still waits for an assignment. */
+const OPEN_ITEM_STATUSES = new Set(["published", "open_for_bids"]);
+/** Statuses with nothing left to decide about the bid collection ("closed" may still be relisted). */
+const FINISHED_ITEM_STATUSES = new Set([
+  "cancelled",
+  "assigned",
+  "in_progress",
+  "submitted",
+  "revision_requested",
+  "approved",
+  "archived",
+]);
+
+/**
+ * Bid collection waiting for a staff decision. Keep in sync with bidCollectionAttentionSql in
+ * backend/src/services/adminActionCenterSummaryService.js. `itemStatus` is the article / pantry request status.
+ */
+export function bidCollectionNeedsAttention(collection, itemStatus = "") {
   if (!collection || typeof collection !== "object") return false;
-  if (collection.needsAttention === true || collection.needs_attention === true) return true;
 
   const s = String(
     collection.status ||
@@ -33,16 +48,24 @@ export function bidCollectionNeedsAttention(collection) {
   const thresholdReached =
     collection.thresholdReached === true || collection.threshold_reached === true;
 
+  const item = String(itemStatus || "").trim().toLowerCase();
+
+  if (s === "assigned" || s === "cancelled" || FINISHED_ITEM_STATUSES.has(item)) return false;
+  if (collection.needsAttention === true || collection.needs_attention === true) return true;
   if (s === "minimum_not_met" || o === "minimum_not_met") return true;
-  if (s === "threshold_reached" || s === "eligible_for_assignment") return true;
-  if (o === "threshold_reached") return true;
-  if (thresholdReached && s !== "assigned") return true;
-  return false;
+  if (item && !OPEN_ITEM_STATUSES.has(item)) return false;
+  return (
+    s === "threshold_reached" ||
+    s === "eligible_for_assignment" ||
+    s === "locked" ||
+    o === "threshold_reached" ||
+    thresholdReached
+  );
 }
 
 function collectionNeedsAttention(row) {
   const collection = row?.bidCollection || row?.bid_collection || null;
-  return bidCollectionNeedsAttention(collection);
+  return bidCollectionNeedsAttention(collection, row?.status);
 }
 
 export function countPendingKycIdentity(items) {
@@ -54,17 +77,12 @@ export function countPendingKycIdentity(items) {
 
 export function countPantryAttention({ requestsRes, deliveriesRes } = {}) {
   const requests = unwrapList(requestsRes, "requests");
-  let n = 0;
-  for (const row of requests) {
-    const status = String(row?.status || "").trim().toLowerCase();
-    if (collectionNeedsAttention(row) || status === "submitted" || status === "revision_requested") {
-      n += 1;
-    }
-  }
+  // A submitted request is counted through its delivery; revision_requested waits for the freelancer.
+  let n = requests.filter((row) => collectionNeedsAttention(row)).length;
   const deliveries = unwrapList(deliveriesRes, "deliveries");
   for (const row of deliveries) {
     const status = String(row?.status || "").trim().toLowerCase();
-    if (status === "submitted" || status === "revision_requested") n += 1;
+    if (status === "submitted") n += 1;
   }
   return n;
 }

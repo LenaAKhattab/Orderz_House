@@ -16,6 +16,7 @@ const subscriptionsService = require("./subscriptionsService");
 const freelancerAccountActivationKycService = require("./freelancerAccountActivationKycService");
 const notificationRealtimeHub = require("./notificationRealtimeHub");
 const workspaceService = require("./superAdminUserWorkspaceService");
+const { replaceUserRole } = require("./rbacService");
 const {
   MANUAL_IDENTITY_METHODS,
   COURSE_COMPLETION_REASON_CODES,
@@ -364,6 +365,35 @@ async function loadLatestKycRequest(freelancerUserId, client = null) {
     if (err?.code === "42P01") return null;
     throw err;
   }
+}
+
+/**
+ * SQL form of freelancerIdentityGate.resolveCanonicalIdentityState().status for a users alias.
+ * The users list and its filter share it so they always agree with the detail page and the gate.
+ */
+function effectiveIdentityStatusSql(alias) {
+  return `(CASE
+    WHEN EXISTS (
+      SELECT 1 FROM freelancer_identity_manual_verifications mv
+       WHERE mv.freelancer_user_id = ${alias}.id AND mv.status = 'approved' AND mv.revoked_at IS NULL
+    ) THEN 'approved'
+    ELSE COALESCE((
+      SELECT CASE
+               WHEN k.status = 'approved' AND k.invalidated_at IS NULL THEN 'approved'
+               WHEN k.status = 'pending_review' THEN 'pending_review'
+               WHEN k.status = 'rejected' OR k.invalidated_at IS NOT NULL THEN 'rejected'
+               WHEN EXISTS (
+                 SELECT 1 FROM freelancer_identity_recapture_requests rr
+                  WHERE rr.freelancer_user_id = ${alias}.id AND rr.status = 'open'
+               ) THEN 'rejected'
+               ELSE 'none'
+             END
+        FROM freelancer_account_activation_requests k
+       WHERE k.freelancer_user_id = ${alias}.id
+       ORDER BY k.created_at DESC, k.id DESC
+       LIMIT 1
+    ), 'none')
+  END)`;
 }
 
 function mapIdentityForAdmin(kycRow, manualRow = null) {
@@ -774,25 +804,10 @@ async function listUsers(query = {}) {
     where.push(`(${clauses.join(" OR ")})`);
   }
 
-  // Identity filter via latest KYC request
-  if (identityStatus === "none") {
-    where.push(`NOT EXISTS (
-      SELECT 1 FROM freelancer_account_activation_requests k0
-       WHERE k0.freelancer_user_id = u.id
-    )`);
-  } else if (identityStatus) {
+  // Identity filter on the effective (canonical) status, not the raw latest request status
+  if (identityStatus) {
     params.push(identityStatus);
-    where.push(`EXISTS (
-      SELECT 1 FROM freelancer_account_activation_requests k1
-       WHERE k1.freelancer_user_id = u.id
-         AND k1.status = $${params.length}
-         AND k1.id = (
-           SELECT k2.id FROM freelancer_account_activation_requests k2
-            WHERE k2.freelancer_user_id = u.id
-            ORDER BY k2.created_at DESC, k2.id DESC
-            LIMIT 1
-         )
-    )`);
+    where.push(`${effectiveIdentityStatusSql("u")} = $${params.length}`);
   }
 
   if (membershipStatus === "none") {
@@ -907,7 +922,7 @@ async function listUsers(query = {}) {
 
   const ids = rows.map((r) => Number(r.id));
   const subByUser = new Map();
-  const kycByUser = new Map();
+  const identityStatusByUser = new Map();
   const lastSeenByUser = new Map();
 
   if (ids.length) {
@@ -937,26 +952,16 @@ async function listUsers(query = {}) {
 
     try {
       const { rows: kycRows } = await pool.query(
-        `SELECT DISTINCT ON (freelancer_user_id)
-                id, freelancer_user_id, status, submitted_at, reviewed_at, rejection_reason,
-                resubmission_count
-           FROM freelancer_account_activation_requests
-          WHERE freelancer_user_id = ANY($1::bigint[])
-          ORDER BY freelancer_user_id, created_at DESC, id DESC`,
+        `SELECT u.id, ${effectiveIdentityStatusSql("u")} AS identity_status
+           FROM users u
+          WHERE u.id = ANY($1::bigint[])`,
         [ids],
       );
       for (const k of kycRows) {
-        kycByUser.set(Number(k.freelancer_user_id), {
-          status: k.status,
-          requestId: String(k.id),
-          submittedAt: k.submitted_at,
-          reviewedAt: k.reviewed_at,
-          rejectionReason: k.rejection_reason || null,
-          resubmissionCount: Number(k.resubmission_count || 0),
-        });
+        identityStatusByUser.set(Number(k.id), k.identity_status);
       }
     } catch (err) {
-      if (err?.code !== "42P01") throw err;
+      if (err?.code !== "42P01" && err?.code !== "42703") throw err;
     }
 
     try {
@@ -981,7 +986,7 @@ async function listUsers(query = {}) {
     const courses = row.role === ROLES.FREELANCER ? await loadCoursesForUser(uid) : [];
     const training = aggregateCoursesForAdmin(courses);
     const sub = subByUser.get(uid) || null;
-    const identity = kycByUser.get(uid) || { status: "none", requestId: null };
+    const identityStatusValue = identityStatusByUser.get(uid) || "none";
 
     if (courseStatus && courseStatus !== "none" && training.status !== courseStatus) {
       continue;
@@ -989,7 +994,7 @@ async function listUsers(query = {}) {
 
     items.push(
       mapSafeUserSummary(row, {
-        identityStatus: identity.status || "none",
+        identityStatus: identityStatusValue,
         membershipTier: sub?.plan?.name || sub?.plan?.title || null,
         membershipPlanId: sub?.planId || null,
         membershipStatus: sub?.status || null,
@@ -1002,7 +1007,7 @@ async function listUsers(query = {}) {
         isOnline: notificationRealtimeHub.isUserOnline(uid),
         flags: {
           emailUnverified: !row.email_verified,
-          identityPending: identity.status === "pending_review",
+          identityPending: identityStatusValue === "pending_review",
           activationPending: String(sub?.activationStatus || "").toLowerCase() === "company_pending",
           hasPendingFinalTest: training.pendingFinalTest > 0,
         },
@@ -1255,6 +1260,9 @@ async function patchAccount({ actorAdminId, userId, patch = {}, reason, requestI
       vals,
     );
     const after = updatedRows[0];
+    if (patch.role !== undefined) {
+      await replaceUserRole({ userId: uid, roleName: after.role, client });
+    }
     await client.query("COMMIT");
 
     const beforeSnap = mapSafeUserSummary(before);
@@ -1271,6 +1279,38 @@ async function patchAccount({ actorAdminId, userId, patch = {}, reason, requestI
     });
 
     return { user: afterSnap };
+  } catch (err) {
+    try {
+      await client.query("ROLLBACK");
+    } catch {
+      /* ignore */
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Forced KYC status change + matching subscription activation status, in one transaction.
+ * `apply(client)` updates the locked request and returns the query result of the changed row.
+ */
+async function changeKycRequestStatus({ requestId, uid, activationStatus, apply }) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`SELECT id FROM freelancer_account_activation_requests WHERE id = $1 FOR UPDATE`, [requestId]);
+    const { rows } = await apply(client);
+    if (!(await freelancerAccountActivationKycService.keepsSubscriptionActivation(client, rows[0]))) {
+      await client.query(
+        `UPDATE freelancer_subscriptions
+            SET activation_status = $2, updated_at = NOW()
+          WHERE freelancer_user_id = $1 AND is_current = TRUE`,
+        [uid, activationStatus],
+      );
+    }
+    await client.query("COMMIT");
+    return rows[0];
   } catch (err) {
     try {
       await client.query("ROLLBACK");
@@ -1378,30 +1418,35 @@ async function patchIdentity({
       });
     } else {
       // Already not pending: force rejected for resubmission path without deleting files
-      const { rows } = await pool.query(
-        `UPDATE freelancer_account_activation_requests
-            SET status = 'rejected',
-                reviewed_by_user_id = $2,
-                reviewed_at = NOW(),
-                rejection_reason = $3,
-                admin_notes = $4,
-                updated_at = NOW()
-          WHERE id = $1
-          RETURNING *`,
-        [
-          beforeKyc.id,
-          actor,
-          safeReason.slice(0, 2000),
-          adminNote != null ? String(adminNote).slice(0, 2000) : safeReason.slice(0, 2000),
-        ],
-      );
-      await pool.query(
-        `UPDATE freelancer_subscriptions
-            SET activation_status = 'company_rejected', updated_at = NOW()
-          WHERE freelancer_user_id = $1 AND is_current = TRUE`,
-        [uid],
-      );
-      result = { request: rows[0], forced: true };
+      const forcedRow = await changeKycRequestStatus({
+        requestId: beforeKyc.id,
+        uid,
+        activationStatus: "company_rejected",
+        apply: (client) =>
+          client.query(
+            `UPDATE freelancer_account_activation_requests
+                SET status = 'rejected',
+                    reviewed_by_user_id = $2,
+                    reviewed_at = NOW(),
+                    rejection_reason = $3,
+                    admin_notes = $4,
+                    updated_at = NOW()
+              WHERE id = $1
+              RETURNING *`,
+            [
+              beforeKyc.id,
+              actor,
+              safeReason.slice(0, 2000),
+              adminNote != null ? String(adminNote).slice(0, 2000) : safeReason.slice(0, 2000),
+            ],
+          ),
+      });
+      await freelancerAccountActivationKycService.notifyIdentityReviewOutcome({
+        type: "identity.rejected",
+        requestId: forcedRow.id,
+        freelancerUserId: uid,
+      });
+      result = { request: forcedRow, forced: true };
     }
   } else if (act === "mark_pending_review") {
     if (!beforeKyc) {
@@ -1413,34 +1458,35 @@ async function patchIdentity({
     if (beforeKyc.status === "pending_review") {
       result = { request: beforeKyc, alreadyPending: true };
     } else {
-      // Clear other pending for this user (unique index), then set this one pending
-      await pool.query(
-        `UPDATE freelancer_account_activation_requests
-            SET status = 'cancelled', updated_at = NOW()
-          WHERE freelancer_user_id = $1
-            AND status = 'pending_review'
-            AND id <> $2`,
-        [uid, beforeKyc.id],
-      );
-      const { rows } = await pool.query(
-        `UPDATE freelancer_account_activation_requests
-            SET status = 'pending_review',
-                reviewed_by_user_id = NULL,
-                reviewed_at = NULL,
-                rejection_reason = NULL,
-                admin_notes = COALESCE($3, admin_notes),
-                updated_at = NOW()
-          WHERE id = $1
-          RETURNING *`,
-        [beforeKyc.id, uid, adminNote != null ? String(adminNote).slice(0, 2000) : null],
-      );
-      await pool.query(
-        `UPDATE freelancer_subscriptions
-            SET activation_status = 'company_pending', updated_at = NOW()
-          WHERE freelancer_user_id = $1 AND is_current = TRUE`,
-        [uid],
-      );
-      result = { request: rows[0] };
+      const pendingRow = await changeKycRequestStatus({
+        requestId: beforeKyc.id,
+        uid,
+        activationStatus: "company_pending",
+        apply: async (client) => {
+          // Clear other pending for this user (unique index), then set this one pending
+          await client.query(
+            `UPDATE freelancer_account_activation_requests
+                SET status = 'cancelled', updated_at = NOW()
+              WHERE freelancer_user_id = $1
+                AND status = 'pending_review'
+                AND id <> $2`,
+            [uid, beforeKyc.id],
+          );
+          return client.query(
+            `UPDATE freelancer_account_activation_requests
+                SET status = 'pending_review',
+                    reviewed_by_user_id = NULL,
+                    reviewed_at = NULL,
+                    rejection_reason = NULL,
+                    admin_notes = COALESCE($2, admin_notes),
+                    updated_at = NOW()
+              WHERE id = $1
+              RETURNING *`,
+            [beforeKyc.id, adminNote != null ? String(adminNote).slice(0, 2000) : null],
+          );
+        },
+      });
+      result = { request: pendingRow };
     }
   }
 

@@ -16,11 +16,26 @@ const {
 } = require("../utils/marketplaceMembershipPendingStart");
 const {
   E1_PLAN_SPECS,
+  isAnnualMembershipTier,
 } = require("../constants/marketplaceMembershipPlans");
 const accounting = require("./marketplaceBidCreditAccountingService");
 
 /** Expiry cushion while waiting for first real order (days). Realigned on term start. */
 const PENDING_START_ALLOWANCE_TTL_DAYS = 90;
+
+/**
+ * Annual Plans sell one total allowance for the whole term, so it must not lapse before the term starts.
+ * expires_at is NOT NULL: use a horizon no waiting period reaches. Realigned on term start.
+ */
+const ANNUAL_PENDING_START_ALLOWANCE_HORIZON_DAYS = 3650;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function isAnnualPlan(plan) {
+  return (
+    String(plan?.catalogCategory || plan?.catalog_category || "") === "annual" ||
+    isAnnualMembershipTier(plan?.tierCode || plan?.tier_code)
+  );
+}
 
 function buildPendingStartAllowanceIdempotencyKey(membershipId) {
   return `pending_start_app_allowance:membership:${Number(membershipId)}`.slice(0, 180);
@@ -64,6 +79,73 @@ function resolvePlanDailyBidSpendLimit(plan = {}) {
 function computePendingStartApplicationBidAllowance(plan = {}) {
   const amount = resolvePlanMonthlyBidAllowance(plan);
   return Math.max(0, amount);
+}
+
+/** Give back the unused part an annual pre-start grant lost to expiry. `grant` is a locked raw row. */
+async function restoreExpiredAllowance({ client, grant, membershipId, actorUserId = null }) {
+  const amount = Number(grant.amount_expired) || 0;
+  if (amount < 1 || grant.status === "revoked") return 0;
+  await client.query(
+    `UPDATE marketplace_bid_credit_grants
+        SET amount_expired = 0,
+            status = CASE WHEN status = 'expired' THEN 'active' ELSE status END,
+            expired_at = NULL,
+            updated_at = NOW()
+      WHERE id = $1`,
+    [grant.id],
+  );
+  const expiredAt = new Date(grant.expired_at || grant.expires_at).getTime();
+  await client.query(
+    `INSERT INTO marketplace_bid_credit_ledger_entries (
+       freelancer_user_id, grant_id, event_type, amount, direction,
+       reference_type, reference_id, idempotency_key, reason, actor_user_id, metadata
+     ) VALUES ($1, $2, 'ADMIN_BID_ADJUSTMENT', $3, 1,
+       'marketplace_membership', $4, $5, 'annual_pending_start_allowance_restored', $6, '{}'::jsonb)`,
+    [
+      grant.freelancer_user_id,
+      grant.id,
+      amount,
+      String(membershipId),
+      `ledger:pending_start_allowance_restore:grant:${grant.id}:expired:${expiredAt}`,
+      actorUserId != null ? Number(actorUserId) : null,
+    ],
+  );
+  return amount;
+}
+
+/** Annual grant created with the 90-day cushion: extend it, and undo an expiry that already happened. */
+async function extendAnnualAllowance({ client, grantId, membershipId, expiresAt, actorUserId }) {
+  // cycle_id IS NULL: a term start that won the race owns the expiry now.
+  const { rows } = await client.query(
+    `SELECT * FROM marketplace_bid_credit_grants WHERE id = $1 AND cycle_id IS NULL FOR UPDATE`,
+    [grantId],
+  );
+  const grant = rows[0];
+  if (!grant || grant.status === "revoked") return;
+  await client.query(
+    `UPDATE marketplace_bid_credit_grants SET expires_at = $2, updated_at = NOW() WHERE id = $1`,
+    [grant.id, expiresAt.toISOString()],
+  );
+  await restoreExpiredAllowance({ client, grant, membershipId, actorUserId });
+}
+
+/** A replaced pending membership keeps only the ordinary cushion, not the annual horizon. */
+async function capSupersededPendingStartAllowance({ client, membershipId, now = new Date() }) {
+  if (!(await require("../utils/marketplaceBidCreditsSchema").marketplaceBidCreditsSchemaReady(client))) return;
+  await client.query(
+    `UPDATE marketplace_bid_credit_grants
+        SET expires_at = GREATEST(granted_at + ($2::int * INTERVAL '1 day'), $3::timestamptz),
+            updated_at = NOW()
+      WHERE idempotency_key = $1
+        AND cycle_id IS NULL
+        AND status = 'active'
+        AND expires_at > GREATEST(granted_at + ($2::int * INTERVAL '1 day'), $3::timestamptz)`,
+    [
+      buildPendingStartAllowanceIdempotencyKey(membershipId),
+      PENDING_START_ALLOWANCE_TTL_DAYS,
+      new Date(now).toISOString(),
+    ],
+  );
 }
 
 /**
@@ -127,9 +209,9 @@ async function ensurePurchasedPendingStartApplicationBidAllowance({
   }
 
   const grantedAt = now instanceof Date ? now : new Date(now);
-  const expiresAt = new Date(
-    grantedAt.getTime() + PENDING_START_ALLOWANCE_TTL_DAYS * 24 * 60 * 60 * 1000,
-  );
+  const annual = isAnnualPlan(planRow);
+  const ttlDays = annual ? ANNUAL_PENDING_START_ALLOWANCE_HORIZON_DAYS : PENDING_START_ALLOWANCE_TTL_DAYS;
+  const expiresAt = new Date(grantedAt.getTime() + ttlDays * DAY_MS);
   const membershipId = Number(mem.id);
   const idempotencyKey = buildPendingStartAllowanceIdempotencyKey(membershipId);
   const dailyCap = resolvePlanDailyBidSpendLimit(planRow || {});
@@ -161,6 +243,20 @@ async function ensurePurchasedPendingStartApplicationBidAllowance({
     grantedAt,
   });
 
+  if (annual && out.idempotent && out.grant) {
+    const cushionEnd =
+      new Date(out.grant.grantedAt).getTime() + PENDING_START_ALLOWANCE_TTL_DAYS * DAY_MS;
+    if (new Date(out.grant.expiresAt).getTime() <= cushionEnd || Number(out.grant.amountExpired) > 0) {
+      await extendAnnualAllowance({
+        client,
+        grantId: Number(out.grant.id),
+        membershipId,
+        expiresAt,
+        actorUserId,
+      });
+    }
+  }
+
   return {
     granted: Boolean(out.created),
     idempotent: Boolean(out.idempotent),
@@ -182,6 +278,7 @@ async function ensurePurchasedPendingStartApplicationBidAllowance({
 async function adoptPendingStartAllowanceIntoActiveCycle({
   client,
   membershipId,
+  plan = null,
   cycleId,
   freelancerUserId = null,
   paidTermEndsAt = null,
@@ -240,6 +337,11 @@ async function adoptPendingStartAllowanceIntoActiveCycle({
     ],
   );
 
+  // Annual: the unused part of the total belongs to the term that starts now.
+  const restoredAmount = isAnnualPlan(plan)
+    ? await restoreExpiredAllowance({ client, grant, membershipId: mid, actorUserId })
+    : 0;
+
   // Seed distribution month so full_cycle reconcile treats these Bids as already unlocked.
   const { rows: monthRows } = await client.query(
     `SELECT id, monthly_bid_allowance_snapshot, total_unlocked
@@ -268,6 +370,7 @@ async function adoptPendingStartAllowanceIntoActiveCycle({
     grantId: Number(grant.id),
     grantedAmount,
     amountConsumed: Number(grant.amount_consumed) || 0,
+    restoredAmount,
     cycleId: cid,
   };
 }
@@ -340,5 +443,6 @@ module.exports = {
   computePendingStartApplicationBidAllowance,
   ensurePurchasedPendingStartApplicationBidAllowance,
   adoptPendingStartAllowanceIntoActiveCycle,
+  capSupersededPendingStartAllowance,
   revokeUnusedPendingStartApplicationBidAllowance,
 };

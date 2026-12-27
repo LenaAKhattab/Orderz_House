@@ -391,45 +391,47 @@ export default function SuperAdminFinancialClaimsPage() {
                   >
                     {t(`${sc}.details`)}
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      setStatusModal({
-                        open: true,
-                        claim,
-                        status:
-                          claim.status === "paid"
-                            ? "accepted"
-                            : claim.status || "pending",
-                        adminNote: claim.adminNote || "",
-                      })
-                    }
-                  >
-                    {t(`${sc}.changeStatus`)}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      setPricingModal({
-                        open: true,
-                        claim,
-                        totalPriceSnapshot: claim.totalPriceSnapshot ?? "",
-                        userPercentageSnapshot: claim.userPercentageSnapshot ?? "",
-                        companyPercentageSnapshot: claim.companyPercentageSnapshot ?? "",
-                      })
-                    }
-                  >
-                    {t(`${sc}.editPricing`)}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setPaymentModal({ open: true, claim, paymentMethod: "bank_transfer", paymentReference: "", paidAt: "" })}
-                  >
-                    {t(`${sc}.registerPayment`)}
-                  </button>
+                  {/* A paid claim is closed: the server rejects status, pricing and payment changes (409). */}
+                  {claim.status === "paid" || Number(claim.paidAmount) > 0 ? null : (
+                    <>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() =>
+                          setStatusModal({
+                            open: true,
+                            claim,
+                            status: claim.status || "pending",
+                            adminNote: claim.adminNote || "",
+                          })
+                        }
+                      >
+                        {t(`${sc}.changeStatus`)}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() =>
+                          setPricingModal({
+                            open: true,
+                            claim,
+                            totalPriceSnapshot: claim.totalPriceSnapshot ?? "",
+                            userPercentageSnapshot: claim.userPercentageSnapshot ?? "",
+                            companyPercentageSnapshot: claim.companyPercentageSnapshot ?? "",
+                          })
+                        }
+                      >
+                        {t(`${sc}.editPricing`)}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setPaymentModal({ open: true, claim, paymentMethod: "bank_transfer", paymentReference: "", paidAt: "" })}
+                      >
+                        {t(`${sc}.registerPayment`)}
+                      </button>
+                    </>
+                  )}
                 </div>
               </article>
             ))}

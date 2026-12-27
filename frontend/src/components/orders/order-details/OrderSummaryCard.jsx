@@ -22,7 +22,7 @@ export default function OrderSummaryCard({ title, primaryBlock, rows = [] }) {
                 <div className="od-summary__label">{primaryBlock.label}</div>
                 <div
                   className="od-summary__primary-value"
-                  dir={primaryBlock.dir || "rtl"}
+                  dir={primaryBlock.dir}
                   style={primaryBlock.dir ? { unicodeBidi: "plaintext" } : undefined}
                 >
                   {primaryBlock.value || "—"}
@@ -41,7 +41,7 @@ export default function OrderSummaryCard({ title, primaryBlock, rows = [] }) {
                     <dt className="od-summary__label">{r.label}</dt>
                     <dd
                       className="od-summary__value"
-                      dir={r.dir || "rtl"}
+                      dir={r.dir}
                       style={r.dir ? { unicodeBidi: "plaintext" } : undefined}
                     >
                       {r.value || "—"}

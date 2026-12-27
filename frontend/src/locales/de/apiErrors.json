@@ -362,6 +362,17 @@
     "REWARD_PERIOD_OPEN_MONTH": "Ein Zeitraum kann erst nach Monatsende genehmigt werden.",
     "REWARD_PERIOD_NOT_APPROVED": "Die Gewichtungen eines Entwurfs direkt bearbeiten.",
     "REWARD_PERIOD_NOT_PAYABLE": "Dieser Zeitraum kann nicht als ausgezahlt markiert werden.",
-    "REWARD_PAYMENT_REFERENCE_REQUIRED": "Eine Zahlungsreferenz ist erforderlich."
+    "REWARD_PAYMENT_REFERENCE_REQUIRED": "Eine Zahlungsreferenz ist erforderlich.",
+    "DELIVERY_IN_PROGRESS": "Für diesen Auftrag läuft noch ein anderer Upload. Warte, bis er abgeschlossen ist, und lade die Seite neu.",
+    "FREELANCER_ACCOUNT_INACTIVE": "Das Konto dieses Freelancers ist nicht aktiv, daher kann der Auftrag nicht zugewiesen werden.",
+    "SMART_ORDER_FREELANCER_NOT_ELIGIBLE": "Dieser Freelancer ist derzeit nicht für diesen Auftrag berechtigt.",
+    "SMART_ORDER_CHANGE_PENDING": "Eine Änderung der Bedingungen wartet noch auf eine Antwort. Kläre sie zuerst.",
+    "FINANCIAL_CLAIM_ALREADY_PAID": "Eine bezahlte Forderung oder eine mit erfasster Zahlung kann nicht geändert werden.",
+    "FINANCIAL_CLAIM_MANAGED_ORDER": "Die Einnahmen aus diesem Auftrag wurden deinem Guthaben bereits gutgeschrieben, eine Forderung ist nicht nötig.",
+    "BONUS_ROW_HAS_PAID_SHARES": "Dieser Bonus kann nicht geändert werden, weil Anteile davon bereits ausgezahlt wurden.",
+    "ROLE_CONVERSION_ACTIVE_ORDERS": "Das Konto kann nicht umgewandelt werden, solange es aktive Aufträge hat. Schließe sie zuerst ab.",
+    "ROLE_CONVERSION_FINANCIAL_HISTORY": "Das Konto kann nicht umgewandelt werden, weil es Finanzdaten enthält. Wende dich an den Support.",
+    "UNSUPPORTED_SETTLEMENT_CURRENCY": "Abrechnungen müssen in jordanischen Dinar (JOD) erfolgen.",
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Für diesen Auftrag besteht bereits eine Forderung. Lehne sie ab, bevor du die Abrechnung genehmigst."
   }
 }

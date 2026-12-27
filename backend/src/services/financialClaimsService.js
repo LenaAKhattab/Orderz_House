@@ -39,6 +39,8 @@ const CLAIM_STATUS_PATCH_ALLOWED = Object.freeze([
 const FINANCIAL_CLAIM_ERROR_CODES = Object.freeze({
   PAYMENT_LEDGER_REQUIRED: "FINANCIAL_CLAIM_PAYMENT_LEDGER_REQUIRED",
   PRICING_NOT_ALLOWED: "FINANCIAL_CLAIM_PRICING_NOT_ALLOWED",
+  ALREADY_PAID: "FINANCIAL_CLAIM_ALREADY_PAID",
+  MANAGED_ORDER: "FINANCIAL_CLAIM_MANAGED_ORDER",
 });
 
 /** Freelancer-supplied pricing / amount fields rejected on claim create (F1). */
@@ -185,6 +187,21 @@ function round2(value) {
   return Math.round(n * 100) / 100;
 }
 
+/** Comparison key for a typed order number: «#ord 123», «ORD-123» and «ORD-١٢٣» are the same order. */
+function orderNumberKey(value) {
+  return String(value ?? "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[^\p{L}\p{N}]/gu, "")
+    .toUpperCase();
+}
+
+/** Amount a claim snapshots for an order: the approved budget, or the accepted bid (bidding orders have no budget). */
+function claimableOrderAmount(order) {
+  const acceptedBid = order.payment_amount != null ? Number(order.payment_amount) : null;
+  return order.budget != null ? Number(order.budget) : acceptedBid;
+}
+
 function durationValueUnitToMinutes(durationValue, durationUnit) {
   const v = Number(durationValue || 0);
   if (!Number.isFinite(v) || v <= 0) return 0;
@@ -228,6 +245,29 @@ async function getClaimByIdRaw({ claimId }, clientMaybe) {
   return rows[0] || null;
 }
 
+/** Lock a claim for a review edit; a paid or payment-allocated claim is closed (409). */
+async function lockUnpaidClaim(claimId, client) {
+  const { rows } = await client.query(`SELECT * FROM financial_claims WHERE id = $1 FOR UPDATE`, [Number(claimId)]);
+  const claim = rows[0];
+  if (!claim) {
+    const err = new Error("المطالبة غير موجودة.");
+    err.statusCode = 404;
+    throw err;
+  }
+  const { rowCount: hasAllocations } = await client.query(
+    `SELECT 1 FROM financial_freelancer_payment_allocations WHERE claim_id = $1 LIMIT 1`,
+    [Number(claimId)],
+  );
+  if (claim.status === CLAIM_STATUSES.PAID || Number(claim.paid_amount || 0) > 0 || hasAllocations > 0) {
+    const err = new Error("لا يمكن تعديل مطالبة مدفوعة أو مسجّلة عليها دفعة.");
+    err.statusCode = 409;
+    err.publicCode = FINANCIAL_CLAIM_ERROR_CODES.ALREADY_PAID;
+    err.exposeToClient = true;
+    throw err;
+  }
+  return claim;
+}
+
 function mapClaimRow(row) {
   if (!row) return null;
   const payoutWindow = computePayoutWindow(row.actual_completion_date);
@@ -241,7 +281,12 @@ function mapClaimRow(row) {
     durationMinutes: Number(row.duration_minutes || 0),
     actualCompletionDate: row.actual_completion_date || null,
     status: row.status,
-    payoutStatus: row.payout_status,
+    // Time-dependent: always derived, the stored column is only the value at the last write.
+    payoutStatus: computePayoutStatus({
+      actualCompletionDate: row.actual_completion_date,
+      paidAmount: row.paid_amount,
+      remainingAmount: row.remaining_amount,
+    }),
     totalPriceSnapshot: row.total_price_snapshot != null ? Number(row.total_price_snapshot) : null,
     userPercentageSnapshot: row.user_percentage_snapshot != null ? Number(row.user_percentage_snapshot) : null,
     companyPercentageSnapshot: row.company_percentage_snapshot != null ? Number(row.company_percentage_snapshot) : null,
@@ -293,25 +338,28 @@ async function listDoneProjectsForFreelancer({ freelancerUserId, q = "", limit =
        o.duration_value,
        o.duration_unit,
        o.extra_category_ids,
-       c.name AS category_name,
-       EXISTS (
-         SELECT 1 FROM financial_claims fc
-         WHERE fc.freelancer_id = $1
-           AND fc.project_id = o.id
-       ) AS already_claimed
+       c.name AS category_name
      FROM orders o
      LEFT JOIN categories c ON c.id = o.category_id
      WHERE o.assigned_freelancer_id = $1
        AND o.order_status = 'completed'
+       AND NOT EXISTS (
+         SELECT 1 FROM financial_claims fc
+         WHERE fc.freelancer_id = $1
+           AND (fc.project_id = o.id OR fc.order_number = o.order_code)
+       )
+       AND NOT EXISTS (
+         SELECT 1 FROM fazat_settlements fs
+         WHERE fs.orderz_order_id = o.id AND fs.status IN ('APPROVED_CREDITED', 'ADJUSTED_APPROVED')
+       )
        ${qClause}
      ORDER BY o.id DESC
      LIMIT $2`,
     params,
   );
-  const unclaimedRows = rows.filter((r) => !r.already_claimed);
   const extraCategoryIds = [
     ...new Set(
-      unclaimedRows
+      rows
         .flatMap((r) => (Array.isArray(r.extra_category_ids) ? r.extra_category_ids : []))
         .map((n) => Number(n))
         .filter((n) => Number.isInteger(n) && n > 0),
@@ -323,7 +371,7 @@ async function listDoneProjectsForFreelancer({ freelancerUserId, q = "", limit =
     extraCategoryNameById = Object.fromEntries(extraCats.map((c) => [String(c.id), c.name]));
   }
 
-  return unclaimedRows.map((r) => {
+  return rows.map((r) => {
     const actualExecutionMinutes = computeActualExecutionMinutesFromOrder(r);
     const plannedMinutes = durationValueUnitToMinutes(r.duration_value, r.duration_unit);
     const categories = [];
@@ -344,7 +392,7 @@ async function listDoneProjectsForFreelancer({ freelancerUserId, q = "", limit =
       categories,
       actualCompletionDate: r.actual_completion_date ? toIsoDateOnly(r.actual_completion_date) : null,
       durationMinutes: actualExecutionMinutes > 0 ? actualExecutionMinutes : plannedMinutes,
-      totalPriceSnapshot: r.payment_amount != null ? Number(r.payment_amount) : r.budget != null ? Number(r.budget) : null,
+      totalPriceSnapshot: claimableOrderAmount(r),
       currencyCode: r.currency_code || null,
       paymentRequired: Boolean(r.payment_required),
       paymentStatus: r.payment_status || null,
@@ -424,7 +472,27 @@ async function createFinancialClaimForFreelancer({ freelancerUserId, payload }) 
     const userPercentageSnapshot = null;
     const companyPercentageSnapshot = null;
 
-    if (mode === "done_project") {
+    let linkedToOrder = mode === "done_project";
+    if (!linkedToOrder) {
+      projectId = null;
+      // A typed number that belongs to a real order follows the same rules as picking that order.
+      const typedKey = orderNumberKey(orderNumber);
+      if (/^[A-Z0-9]+$/.test(typedKey)) {
+        const { rows: matched } = await client.query(
+          `SELECT id FROM orders
+            WHERE UPPER(REGEXP_REPLACE(order_code, '[^A-Za-z0-9]', '', 'g')) = $1
+            ORDER BY (assigned_freelancer_id IS NOT DISTINCT FROM $2::bigint) DESC, id DESC
+            LIMIT 1`,
+          [typedKey, freelancerId],
+        );
+        if (matched[0]) {
+          projectId = Number(matched[0].id);
+          linkedToOrder = true;
+        }
+      }
+    }
+
+    if (linkedToOrder) {
       if (!projectId || !Number.isInteger(projectId)) {
         const err = new Error("projectId is required for done project claim.");
         err.statusCode = 400;
@@ -450,6 +518,20 @@ async function createFinancialClaimForFreelancer({ freelancerUserId, payload }) 
         err.statusCode = 409;
         throw err;
       }
+      // Only an already credited settlement closes the claim path: the same work must not be paid twice.
+      const { rowCount: partnerManaged } = await client.query(
+        `SELECT 1 FROM fazat_settlements
+          WHERE orderz_order_id = $1 AND status IN ('APPROVED_CREDITED', 'ADJUSTED_APPROVED') LIMIT 1`,
+        [projectId],
+      );
+      if (partnerManaged > 0) {
+        // Neutral wording: the freelancer never sees the partner.
+        const err = new Error("أرباح هذا الطلب المُدار تُضاف إلى رصيدك مباشرة ولا تحتاج إلى مطالبة مالية.");
+        err.statusCode = 409;
+        err.publicCode = FINANCIAL_CLAIM_ERROR_CODES.MANAGED_ORDER;
+        err.exposeToClient = true;
+        throw err;
+      }
       const { rowCount: duplicateByProject } = await client.query(
         `SELECT 1 FROM financial_claims WHERE freelancer_id = $1 AND project_id = $2 LIMIT 1`,
         [freelancerId, projectId],
@@ -471,9 +553,7 @@ async function createFinancialClaimForFreelancer({ freelancerUserId, payload }) 
           : actualExecutionMinutes > 0
             ? actualExecutionMinutes
             : durationValueUnitToMinutes(order.duration_value, order.duration_unit);
-      totalPriceSnapshot = order.budget != null ? Number(order.budget) : null;
-    } else {
-      projectId = null;
+      totalPriceSnapshot = claimableOrderAmount(order);
     }
 
     if (!actualCompletionDate) {
@@ -502,11 +582,15 @@ async function createFinancialClaimForFreelancer({ freelancerUserId, payload }) 
       throw err;
     }
 
-    const { rowCount: duplicateByOrder } = await client.query(
-      `SELECT 1 FROM financial_claims WHERE freelancer_id = $1 AND order_number = $2 LIMIT 1`,
-      [freelancerId, orderNumber],
+    const { rows: ownClaims } = await client.query(
+      `SELECT order_number FROM financial_claims WHERE freelancer_id = $1`,
+      [freelancerId],
     );
-    if (duplicateByOrder > 0) {
+    const newKey = orderNumberKey(orderNumber);
+    const duplicateByOrder = ownClaims.some(
+      (c) => c.order_number === orderNumber || (newKey && orderNumberKey(c.order_number) === newKey),
+    );
+    if (duplicateByOrder) {
       const err = new Error("لا يمكن تكرار نفس رقم الطلب لنفس المستقل.");
       err.statusCode = 409;
       throw err;
@@ -606,6 +690,12 @@ async function createFinancialClaimForFreelancer({ freelancerUserId, payload }) 
     return mapClaimRow(created);
   } catch (err) {
     await client.query("ROLLBACK");
+    // Two simultaneous submissions pass the duplicate check together; the unique index stops the second.
+    if (err?.code === "23505") {
+      const dup = new Error("تم إنشاء مطالبة لهذا المشروع مسبقاً.");
+      dup.statusCode = 409;
+      throw dup;
+    }
     throw err;
   } finally {
     client.release();
@@ -618,10 +708,6 @@ async function listClaimsForSuperAdmin({ q = "", status = "", payoutStatus = "" 
   if (status) {
     params.push(String(status).trim());
     where.push(`fc.status = $${params.length}`);
-  }
-  if (payoutStatus) {
-    params.push(String(payoutStatus).trim());
-    where.push(`fc.payout_status = $${params.length}`);
   }
   if (q && String(q).trim()) {
     params.push(`%${String(q).trim()}%`);
@@ -636,7 +722,7 @@ async function listClaimsForSuperAdmin({ q = "", status = "", payoutStatus = "" 
      ORDER BY fc.submitted_at DESC, fc.id DESC`,
     params,
   );
-  return rows.map((r) => ({
+  const claims = rows.map((r) => ({
     ...mapClaimRow(r),
     freelancer: {
       id: String(r.freelancer_id),
@@ -646,6 +732,9 @@ async function listClaimsForSuperAdmin({ q = "", status = "", payoutStatus = "" 
       email: r.email,
     },
   }));
+  // Filter on the derived payout status (the list is not paginated), so badge and filter always agree.
+  const wantedPayout = String(payoutStatus || "").trim();
+  return wantedPayout ? claims.filter((c) => c.payoutStatus === wantedPayout) : claims;
 }
 
 async function getClaimDetailsForSuperAdmin({ claimId }) {
@@ -747,12 +836,7 @@ async function updateClaimStatusBySuperAdmin({ actorUserId, claimId, newStatus, 
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const row = await getClaimByIdRaw({ claimId }, client);
-    if (!row) {
-      const err = new Error("المطالبة غير موجودة.");
-      err.statusCode = 404;
-      throw err;
-    }
+    const row = await lockUnpaidClaim(claimId, client);
     if (nextStatus === CLAIM_STATUSES.ACCEPTED) {
       if (!row.actual_completion_date) {
         const err = new Error("لا يمكن قبول مطالبة بدون تاريخ إنجاز فعلي.");
@@ -853,21 +937,7 @@ async function updateClaimPricingBySuperAdmin({
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const claim = await getClaimByIdRaw({ claimId }, client);
-    if (!claim) {
-      const err = new Error("المطالبة غير موجودة.");
-      err.statusCode = 404;
-      throw err;
-    }
-    const { rowCount: hasAllocations } = await client.query(
-      `SELECT 1 FROM financial_freelancer_payment_allocations WHERE claim_id = $1 LIMIT 1`,
-      [Number(claimId)],
-    );
-    if (hasAllocations > 0) {
-      const err = new Error("لا يمكن تعديل التسعير بعد تسجيل دفعات على المطالبة.");
-      err.statusCode = 409;
-      throw err;
-    }
+    const claim = await lockUnpaidClaim(claimId, client);
 
     const userAmount = round2((total * userPct) / 100);
     const companyAmount = round2((total * companyPct) / 100);
@@ -894,6 +964,21 @@ async function updateClaimPricingBySuperAdmin({
        WHERE id = $1
        RETURNING *`,
       [Number(claimId), total, userPct, companyPct, userAmount, companyAmount, remaining, payoutStatus, Number(actorUserId)],
+    );
+    // The status does not change; the history row keeps who repriced the claim, from what and to what.
+    const before =
+      claim.total_price_snapshot != null
+        ? `${Number(claim.total_price_snapshot)} JOD (${claim.user_percentage_snapshot != null ? Number(claim.user_percentage_snapshot) : "—"}%)`
+        : "—";
+    await appendStatusHistory(
+      {
+        claimId,
+        oldStatus: claim.status,
+        newStatus: claim.status,
+        changedBy: actorUserId,
+        adminNote: `تعديل التسعير (نسبة المستقل): ${before} ← ${total} JOD (${userPct}%)، المستحق ${userAmount} JOD.`,
+      },
+      client,
     );
     await safeNotify(() =>
       notificationEventsService.notifyFinancialClaimOwner(
@@ -1089,7 +1174,7 @@ async function listClaimsForFreelancerDashboard(freelancerUserId) {
   if (!Number.isInteger(uid) || uid < 1) return [];
   const { rows } = await pool.query(
     `SELECT id, freelancer_id, order_number, request_title, status,
-            user_amount_snapshot, paid_amount, remaining_amount,
+            user_amount_snapshot, paid_amount, remaining_amount, actual_completion_date,
             created_at, updated_at
      FROM financial_claims
      WHERE freelancer_id = $1
@@ -1108,6 +1193,8 @@ module.exports = {
   FREELANCER_CLAIM_PRICING_BODY_KEYS,
   computePayoutStatus,
   computePayoutWindow,
+  orderNumberKey,
+  claimableOrderAmount,
   assertNoFreelancerPricingFields,
   assertFreelancerCompanyApprovedForClaims,
   listDoneProjectsForFreelancer,

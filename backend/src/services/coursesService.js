@@ -930,10 +930,11 @@ async function getCourseDetailsForAdmin({ actorUserId, courseId }) {
       ),
       client.query(
         `SELECT p.freelancer_id,
-                COUNT(*)::int AS completed_lessons,
+                (COUNT(*) FILTER (WHERE l.is_active))::int AS completed_lessons,
                 MIN(p.completed_at) AS first_lesson_completed_at,
                 MAX(p.completed_at) AS last_lesson_completed_at
          FROM course_lesson_progress p
+         JOIN course_lessons l ON l.id = p.lesson_id
          WHERE p.course_id = $1
          GROUP BY p.freelancer_id`,
         [Number(courseId)],
@@ -1022,6 +1023,7 @@ async function listAssignedCoursesForFreelancerDashboard({ freelancerUserId }) {
      LEFT JOIN LATERAL (
        SELECT COUNT(*)::int AS completed_lessons
        FROM course_lesson_progress p
+       JOIN course_lessons l ON l.id = p.lesson_id AND l.is_active = TRUE
        WHERE p.course_id = c.id AND p.freelancer_id = $1
      ) lp ON TRUE
      WHERE c.is_active = TRUE
@@ -1055,7 +1057,7 @@ async function listAssignedCoursesForFreelancer({ freelancerUserId }) {
             a.completed_at AS assignment_completed_at,
             (a.id IS NOT NULL) AS has_assignment_row,
             (SELECT COUNT(*)::int FROM course_lessons l WHERE l.course_id = c.id AND l.is_active = TRUE) AS total_lessons,
-            (SELECT COUNT(*)::int FROM course_lesson_progress p WHERE p.course_id = c.id AND p.freelancer_id = $1) AS completed_lessons
+            (SELECT COUNT(*)::int FROM course_lesson_progress p JOIN course_lessons l ON l.id = p.lesson_id AND l.is_active = TRUE WHERE p.course_id = c.id AND p.freelancer_id = $1) AS completed_lessons
      FROM courses c
      LEFT JOIN course_assignments a ON a.course_id = c.id AND a.freelancer_id = $1
      WHERE c.is_active = TRUE
@@ -1381,7 +1383,7 @@ async function markLessonComplete({ freelancerUserId, courseId, lessonId }) {
     const { rows: countsRows } = await client.query(
       `SELECT
          (SELECT COUNT(*)::int FROM course_lessons WHERE course_id = $1 AND is_active = TRUE) AS total_lessons,
-         (SELECT COUNT(*)::int FROM course_lesson_progress WHERE course_id = $1 AND freelancer_id = $2) AS completed_lessons,
+         (SELECT COUNT(*)::int FROM course_lesson_progress p JOIN course_lessons l ON l.id = p.lesson_id AND l.is_active = TRUE WHERE p.course_id = $1 AND p.freelancer_id = $2) AS completed_lessons,
          (SELECT is_testing_enabled FROM courses WHERE id = $1 LIMIT 1) AS is_testing_enabled`,
       [cid, uid],
     );
@@ -1494,7 +1496,7 @@ async function uploadCompletedExamFile({ freelancerUserId, courseId, file }) {
     const { rows: countRows } = await client.query(
       `SELECT
          (SELECT COUNT(*)::int FROM course_lessons WHERE course_id = $1 AND is_active = TRUE) AS total_lessons,
-         (SELECT COUNT(*)::int FROM course_lesson_progress WHERE course_id = $1 AND freelancer_id = $2) AS completed_lessons`,
+         (SELECT COUNT(*)::int FROM course_lesson_progress p JOIN course_lessons l ON l.id = p.lesson_id AND l.is_active = TRUE WHERE p.course_id = $1 AND p.freelancer_id = $2) AS completed_lessons`,
       [cid, uid],
     );
     const total = Number(countRows[0]?.total_lessons || 0);
@@ -1584,7 +1586,7 @@ async function submitCourseCompletion({
     const { rows: countRows } = await client.query(
       `SELECT
          (SELECT COUNT(*)::int FROM course_lessons WHERE course_id = $1 AND is_active = TRUE) AS total_lessons,
-         (SELECT COUNT(*)::int FROM course_lesson_progress WHERE course_id = $1 AND freelancer_id = $2) AS completed_lessons`,
+         (SELECT COUNT(*)::int FROM course_lesson_progress p JOIN course_lessons l ON l.id = p.lesson_id AND l.is_active = TRUE WHERE p.course_id = $1 AND p.freelancer_id = $2) AS completed_lessons`,
       [cid, uid],
     );
     const total = Number(countRows[0]?.total_lessons || 0);

@@ -17,6 +17,8 @@ const {
   withTimeout,
   EMPTY_COUNTS,
   buildEmptySummary,
+  ARTICLE_ATTENTION_SQL,
+  PANTRY_ATTENTION_SQL,
   COUNT_STATEMENT_TIMEOUT_MS,
 } = require("../src/services/adminActionCenterSummaryService");
 
@@ -103,5 +105,54 @@ describe("adminActionCenterSummaryService helpers", () => {
     assert.match(fnBody, /pending_review/);
     assert.doesNotMatch(fnBody, /JOIN users/);
     assert.doesNotMatch(fnBody, /LIMIT /);
+  });
+});
+
+describe("bid collection attention rule", () => {
+  const ROUND = [null, "collecting", "threshold_reached", "eligible_for_assignment", "assigned", "minimum_not_met", "cancelled", "locked"];
+  const OUTCOME = [null, "threshold_reached", "minimum_not_met", "assigned"];
+  const ARTICLE = ["draft", "published", "closed", "cancelled"];
+  const PANTRY = ["draft", "open_for_bids", "assigned", "in_progress", "submitted", "revision_requested", "approved", "archived"];
+
+  /** Evaluates the SQL condition itself (only COALESCE / IN / NOT IN / = / AND / OR are used). */
+  function compile(sql, alias) {
+    const js = sql
+      .replace(/COALESCE\(([\w.]+), ''\)/g, "($1 || '')")
+      .replace(/(\([\w.]+ \|\| ''\)|[\w.]+) NOT IN \(([^)]*)\)/g, "![$2].includes($1)")
+      .replace(/(\([\w.]+ \|\| ''\)|[\w.]+) IN \(([^)]*)\)/g, "[$2].includes($1)")
+      .replace(/ = /g, " === ")
+      .replace(/\bAND\b/g, "&&")
+      .replace(/\bOR\b/g, "||");
+    // eslint-disable-next-line no-new-func
+    return new Function("r", alias, `return Boolean(${js});`);
+  }
+
+  it("SQL and the web helper agree for every status combination", async () => {
+    const { bidCollectionNeedsAttention } = await import("../../frontend/src/lib/staff/adminActionCenterCounts.js");
+    for (const [sql, alias, statuses] of [
+      [ARTICLE_ATTENTION_SQL, "a", ARTICLE],
+      [PANTRY_ATTENTION_SQL, "pr", PANTRY],
+    ]) {
+      const evaluate = compile(sql, alias);
+      for (const status of statuses) {
+        for (const round of ROUND) {
+          for (const outcome of OUTCOME) {
+            assert.equal(
+              evaluate({ bid_collection_status: round }, { status, bid_collection_outcome: outcome }),
+              bidCollectionNeedsAttention({ status: round, outcome }, status),
+              `${alias} status=${status} round=${round} outcome=${outcome}`,
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it("counts only submitted deliveries, once", () => {
+    const service = fs.readFileSync(path.join(__dirname, "../src/services/adminActionCenterSummaryService.js"), "utf8");
+    const body = service.slice(service.indexOf("async function countPantryPending"), service.indexOf("async function countFeedbackPending"));
+    assert.match(body, /d\.status = 'submitted'/);
+    assert.doesNotMatch(body, /revision_requested/);
+    assert.doesNotMatch(body, /pr\.status/);
   });
 });

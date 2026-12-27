@@ -5,7 +5,12 @@ const crypto = require("node:crypto");
 const { pool } = require("../config/db");
 const referralAttributionService = require("./referralAttributionService");
 const { ROLES, PUBLIC_SIGNUP_ROLES } = require("../constants/roles");
-const { ensureUserRole, resolveAuthzContext } = require("./rbacService");
+const {
+  ensureUserRole,
+  resolveAuthzContext,
+  oppositeMarketplaceRole,
+  removeOppositeMarketplaceRole,
+} = require("./rbacService");
 const notificationService = require("./notificationService");
 const authOtpService = require("./authOtpService");
 const subscriptionsService = require("./subscriptionsService");
@@ -16,6 +21,23 @@ function authzIsFreelancer(authz) {
   if (authz.primaryRole === ROLES.FREELANCER) return true;
   if (String(authz.legacyRole || "").trim() === ROLES.FREELANCER) return true;
   return Array.isArray(authz.roles) && authz.roles.some((r) => r?.name === ROLES.FREELANCER);
+}
+
+/**
+ * Accounts that registered twice before OTP may hold both client and freelancer rows in user_roles.
+ * users.role is authoritative between those two: drop the other one. Never fails the login.
+ */
+async function healStackedMarketplaceRole(row, authz) {
+  const opposite = oppositeMarketplaceRole(row.role);
+  if (!opposite || !authz?.roles?.some((r) => r?.name === opposite)) return authz;
+  try {
+    await removeOppositeMarketplaceRole({ userId: row.id, roleName: row.role });
+    return await resolveAuthzContext({ userId: row.id, legacyRole: row.role });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("[auth] stacked role heal failed:", err?.message || err);
+    return authz;
+  }
 }
 
 async function bootstrapFreelancerSubscriptionIfNeeded(userId, authz) {
@@ -245,8 +267,11 @@ async function findUserById(id) {
 
 async function getUserRowByIdForAuthz(id) {
   try {
+    // sessions_valid_after goes through to_jsonb so a database without migration 223 yields NULL
+    // instead of 42703 (no retry query on every authenticated request).
     const { rows } = await pool.query(
-      `SELECT id, account_id, email, role, is_active, must_change_password
+      `SELECT id, account_id, email, role, is_active, must_change_password,
+              to_jsonb(users) ->> 'sessions_valid_after' AS sessions_valid_after
        FROM users WHERE id = $1::bigint LIMIT 1`,
       [id],
     );
@@ -260,6 +285,19 @@ async function getUserRowByIdForAuthz(id) {
     );
     return rows[0] || null;
   }
+}
+
+/**
+ * True when the token predates users.sessions_valid_after (set by forgot-password reset).
+ * JWT iat has whole-second precision, so the cutoff is truncated to the second as well: a token
+ * issued right after the reset stays valid. Missing column / NULL → never revoked.
+ */
+function isTokenRevokedForUser(claims, userRow) {
+  if (!userRow?.sessions_valid_after) return false;
+  const cutoffMs = new Date(userRow.sessions_valid_after).getTime();
+  if (!Number.isFinite(cutoffMs)) return false;
+  const iat = Number(claims?.iat);
+  return !Number.isFinite(iat) || iat < Math.floor(cutoffMs / 1000);
 }
 
 function signToken(userRow) {
@@ -405,6 +443,7 @@ async function resumeUnverifiedRegistration(
     ],
   );
   await ensureUserRole({ userId, roleName: role });
+  await removeOppositeMarketplaceRole({ userId, roleName: role });
   await authOtpService.insertRegistrationOtp({ userId, email, locale });
   return { requiresEmailVerification: true, email };
 }
@@ -532,7 +571,10 @@ async function buildAuthResponseForUserId(userId) {
     throw createPublicApiError("المستخدم غير موجود.", 404, "NOT_FOUND");
   }
   await ensureUserRole({ userId: row.id, roleName: row.role });
-  const authz = await resolveAuthzContext({ userId: row.id, legacyRole: row.role });
+  const authz = await healStackedMarketplaceRole(
+    row,
+    await resolveAuthzContext({ userId: row.id, legacyRole: row.role }),
+  );
   await bootstrapFreelancerSubscriptionIfNeeded(row.id, authz);
   const token = signToken(row);
   return { user: withAuthz(mapUserPublic(row), authz), token };
@@ -585,7 +627,10 @@ async function loginUser(emailRaw, password) {
   const { password_hash: _, ...rest } = user;
   // Heal users.role ↔ user_roles drift on each successful login (idempotent).
   await ensureUserRole({ userId: rest.id, roleName: rest.role });
-  const authz = await resolveAuthzContext({ userId: rest.id, legacyRole: rest.role });
+  const authz = await healStackedMarketplaceRole(
+    rest,
+    await resolveAuthzContext({ userId: rest.id, legacyRole: rest.role }),
+  );
   await bootstrapFreelancerSubscriptionIfNeeded(rest.id, authz);
   if (timingEnabled) tSession = Date.now() - sessionStart;
 
@@ -693,6 +738,7 @@ module.exports = {
   loginUser,
   getPublicUserById,
   getUserRowByIdForAuthz,
+  isTokenRevokedForUser,
   buildAuthResponseForUserId,
   changePasswordForUser,
   findUserById,

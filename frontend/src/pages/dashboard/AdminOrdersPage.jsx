@@ -108,7 +108,26 @@ export default function AdminOrdersPage() {
     return params.get("openReview") === "1" || params.get("openReview") === "true";
   }, [location.search]);
 
-  const rows = useMemo(() => (Array.isArray(orders) ? orders : []), [orders]);
+  // A notification can point at an order older than the loaded page: fetch it and show it first.
+  const [focusedOrder, setFocusedOrder] = useState(null);
+  useEffect(() => {
+    if (busy || !focusOrderId || orders.some((o) => String(o?.id) === focusOrderId)) return undefined;
+    let cancelled = false;
+    adminGetInternalOrderRequest(focusOrderId)
+      .then((res) => {
+        if (!cancelled) setFocusedOrder(res?.data?.order ?? res?.order ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [busy, focusOrderId, orders]);
+
+  const rows = useMemo(() => {
+    const list = Array.isArray(orders) ? orders : [];
+    const extra = focusedOrder && String(focusedOrder.id) === focusOrderId ? focusedOrder : null;
+    return extra && !list.some((o) => String(o?.id) === focusOrderId) ? [extra, ...list] : list;
+  }, [orders, focusedOrder, focusOrderId]);
 
   const bidsModalOrder = useMemo(() => {
     if (bidsModalOrderId == null) return null;
@@ -517,10 +536,10 @@ export default function AdminOrdersPage() {
               !o?.assignedFreelancerId &&
               !o?.receivedAt &&
               !o?.isArchived;
+            // isOpenForPool only gates NEW bids: received offers can still be awarded after applications close.
             const shouldShowBidAward =
               pricedBidding &&
               String(o?.orderStatus || "") === "open_for_bids" &&
-              Boolean(o?.isOpenForPool) &&
               !o?.assignedFreelancerId &&
               !o?.receivedAt &&
               !o?.isArchived;
@@ -625,7 +644,6 @@ export default function AdminOrdersPage() {
                   const tableShowBids =
                     pricedBidding &&
                     String(o?.orderStatus || "") === "open_for_bids" &&
-                    Boolean(o?.isOpenForPool) &&
                     !o?.assignedFreelancerId &&
                     !o?.receivedAt &&
                     !o?.isArchived;

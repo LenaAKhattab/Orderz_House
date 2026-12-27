@@ -108,12 +108,12 @@
       "message": "Ihre Browser-Benachrichtigungseinstellungen wurden aktualisiert."
     },
     "order_applications_admin_review_required": {
-      "title": "Bewerbungsfrist erreicht",
-      "message": "Bewerbungen wurden zum Fristende geschlossen. Sie können mit den aktuellen Bewerbern fortfahren."
-    },
-    "order_applications_deadline_cancelled": {
       "title": "Auftrag benötigt Admin-Prüfung",
       "message": "Die Bewerbungsfrist endete, bevor die Zielanzahl an Bewerbern erreicht wurde. Eine Admin-Prüfung ist erforderlich."
+    },
+    "order_applications_deadline_cancelled": {
+      "title": "Auftrag nach Fristablauf storniert",
+      "message": "Die Bewerbungsfrist endete, bevor die Zielanzahl an Bewerbern erreicht wurde. Der Auftrag wurde daher storniert."
     },
     "order_applications_deadline_reached": {
       "title": "Bewerbungsfrist erreicht",
@@ -205,7 +205,7 @@
     },
     "payment_client_order_succeeded": {
       "title": "Zahlung erfolgreich",
-      "message": "Die Zahlung wurde erhalten und der Auftrag ist jetzt für Freelancer offen."
+      "message": "Ihre Zahlung für den Auftrag ist eingegangen."
     },
     "plan_created": {
       "title": "Neues Paket erstellt",
@@ -334,6 +334,114 @@
     "order_terms_change_requested": {
       "title": "Änderung Ihrer Bedingungen angefragt",
       "message": "Ihre aktuellen Bedingungen gelten, bis Sie zustimmen."
+    },
+    "order_created_owner": {
+      "title": "Ihr Auftrag wurde erstellt",
+      "message": "Ihr Auftrag wurde erfolgreich erstellt."
+    },
+    "financial_claim_created_staff": {
+      "title": "Neuer Zahlungsanspruch",
+      "message": "Ein neuer Zahlungsanspruch ist eingegangen und muss geprüft werden."
+    },
+    "staff_identity_submitted": {
+      "title": "Neue Anfrage zur Identitätsprüfung",
+      "message": "Eine Anfrage wartet auf Prüfung."
+    },
+    "staff_identity_resubmitted": {
+      "title": "Identitätsprüfung erneut eingereicht",
+      "message": "Ein Freelancer hat die Ausweisdokumente erneut eingereicht. Die Anfrage wartet auf Prüfung."
+    },
+    "staff_subscription_paid": {
+      "title": "Neues bezahltes Abonnement",
+      "message": "Eine Abonnementzahlung über {{amount}} {{currency}} wurde bestätigt."
+    },
+    "staff_subscription_renewed": {
+      "title": "Bezahltes Abonnement verlängert",
+      "message": "Eine Zahlung zur Abonnementverlängerung über {{amount}} {{currency}} wurde bestätigt."
+    },
+    "identity_recapture_requested": {
+      "title": "Neues Ausweisfoto erforderlich",
+      "message": "Bitte öffnen Sie die App, um Ihr Ausweisdokument erneut zu fotografieren."
+    },
+    "identity_rejected": {
+      "title": "Identitätsprüfung nicht genehmigt",
+      "message": "Ihre Identitätsprüfung wurde nicht genehmigt. Prüfen Sie die Details und reichen Sie Ihre Dokumente erneut ein."
+    },
+    "identity_approved": {
+      "title": "Identität bestätigt",
+      "message": "Ihre Identitätsprüfung wurde genehmigt."
+    },
+    "article_application_submitted": {
+      "title": "Artikelbewerbung eingereicht",
+      "message": "Ihre Bewerbung ist eingegangen und die erforderlichen Bids wurden reserviert."
+    },
+    "article_application_selected": {
+      "title": "Sie wurden für einen Artikel ausgewählt",
+      "message": "Ihre Bewerbung wurde ausgewählt und Sie können mit dem Artikel beginnen."
+    },
+    "article_application_rejected": {
+      "title": "Aktualisierung Ihrer Artikelbewerbung",
+      "message": "Ihre Bewerbung für diesen Artikel wurde nicht ausgewählt."
+    },
+    "article_final_approved": {
+      "title": "Ihr Artikel wurde freigegeben",
+      "message": "Ihr Artikel wurde freigegeben und Ihre Einnahmen wurden gemäß Ihrer Mitgliedschaft abgerechnet."
+    },
+    "article_campaign_auto_stopped": {
+      "title": "Artikelkampagne automatisch gestoppt",
+      "message": "Eine Artikelkampagne wurde automatisch gestoppt. Prüfen Sie sie in der Artikelverwaltung."
+    },
+    "pantry_bid_submitted": {
+      "title": "Bayt-Al-Mooneh-Bewerbung eingereicht",
+      "message": "Ihre Bewerbung ist eingegangen."
+    },
+    "pantry_bid_submitted_staff": {
+      "title": "Neues Bayt-Al-Mooneh-Angebot",
+      "message": "Ein Freelancer hat ein Angebot für einen Bayt-Al-Mooneh-Auftrag eingereicht."
+    },
+    "pantry_bid_accepted": {
+      "title": "Ihr Bayt-Al-Mooneh-Angebot wurde angenommen",
+      "message": "Ihr Angebot wurde angenommen und der Auftrag wurde Ihnen zugewiesen."
+    },
+    "pantry_applicant_target_reached": {
+      "title": "Bewerberziel bei Bayt Al-Mooneh erreicht",
+      "message": "Ein Bayt-Al-Mooneh-Auftrag hat die erforderliche Anzahl an Bewerbern erreicht."
+    },
+    "pantry_delivery_submitted": {
+      "title": "Neue Bayt-Al-Mooneh-Lieferung",
+      "message": "Ein Freelancer hat eine Arbeit für einen Bayt-Al-Mooneh-Auftrag eingereicht. Bitte prüfen Sie sie."
+    },
+    "pantry_delivery_approved": {
+      "title": "Bayt-Al-Mooneh-Lieferung freigegeben",
+      "message": "Ihre Bayt-Al-Mooneh-Lieferung wurde freigegeben."
+    },
+    "pantry_revision_requested": {
+      "title": "Überarbeitung Ihrer Bayt-Al-Mooneh-Lieferung angefordert",
+      "message": "Die Verwaltung hat Änderungen an Ihrer Lieferung angefordert."
+    },
+    "order_assignment_offer_cancelled": {
+      "title": "Zuweisungsangebot zurückgezogen",
+      "message": "Ein an Sie gesendetes Zuweisungsangebot wurde zurückgezogen. Sie müssen nichts tun."
+    },
+    "order_assignment_offer_expired": {
+      "title": "Zuweisungsangebot abgelaufen",
+      "message": "Das Zuweisungsangebot ist ohne Antwort abgelaufen."
+    },
+    "order_compensation_change_responded": {
+      "title": "Antwort auf die Änderung der Bedingungen",
+      "message": "Der Freelancer hat auf die angefragte Änderung der Bedingungen geantwortet."
+    },
+    "order_completed_customer": {
+      "title": "Ihr Auftrag ist abgeschlossen",
+      "message": "Ihr Auftrag wurde abgeschlossen. Das Ergebnis finden Sie unter Ihren Aufträgen."
+    },
+    "user_account_restricted": {
+      "title": "Einschränkung Ihres Kontos",
+      "message": "Einige Marktplatz-Aktivitäten Ihres Kontos sind derzeit eingeschränkt. Wenden Sie sich bei Fragen an den Support."
+    },
+    "user_account_restriction_lifted": {
+      "title": "Kontoeinschränkung aufgehoben",
+      "message": "Eine Einschränkung Ihres Kontos wurde aufgehoben."
     }
   }
 }

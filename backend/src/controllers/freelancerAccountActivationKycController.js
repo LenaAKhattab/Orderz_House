@@ -117,6 +117,7 @@ const downloadActivationRequestFile = async (req, res, next) => {
     const out = await service.fetchAdminKycFileBytes({
       requestId: req.params.id,
       side,
+      viewerUserId: req.user.id,
     });
     if (!out?.buffer || !Buffer.isBuffer(out.buffer) || out.buffer.length < 1) {
       return res.status(404).json({

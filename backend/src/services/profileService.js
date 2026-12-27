@@ -330,12 +330,12 @@ async function deactivateOwnAccount(userId, legacyRole, { currentPassword, confi
     throw createPublicApiError("كلمة المرور الحالية غير صحيحة.", 400, "INVALID_PASSWORD");
   }
 
-  // Soft deactivate + clear optional contact/avatar fields. Preserve email, names, order history.
+  // Soft deactivate + clear contact/avatar fields (phone/whatsapp are NOT NULL → blank). Preserve email, names, order history.
   await pool.query(
     `UPDATE users
      SET is_active = FALSE,
-         phone = NULL,
-         whatsapp = NULL,
+         phone = '',
+         whatsapp = '',
          avatar_url = NULL,
          avatar_public_id = NULL,
          updated_at = NOW()

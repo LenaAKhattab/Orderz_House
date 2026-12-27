@@ -5,6 +5,7 @@
  */
 
 const { pool } = require("../config/db");
+const { runInSavepoint } = require("../config/afterCommit");
 const { createAppError } = require("../utils/AppError");
 const {
   MEMBERSHIP_SOURCES,
@@ -285,6 +286,10 @@ async function createAndActivateMarketplaceMembership(input) {
         now,
         actorUserId: input.actorUserId || null,
       });
+      if (isPurchasedPendingStartStatus(old.status)) {
+        const pendingStartBids = require("./marketplacePendingStartBidAllowanceService");
+        await pendingStartBids.capSupersededPendingStartAllowance({ client, membershipId: old.id, now });
+      }
       await writeAudit(client, {
         membershipId: old.id,
         freelancerUserId,
@@ -399,9 +404,19 @@ async function createAndActivateMarketplaceMembership(input) {
   }
 }
 
+/** Started term whose end date has passed, even if no reconcile has closed the row yet. */
+function isMembershipTermEnded(membership, now = new Date()) {
+  return Boolean(
+    membership?.paidTermEndsAt &&
+      isReconcileStatus(membership.status) &&
+      toUtcDate(membership.paidTermEndsAt) <= toUtcDate(now),
+  );
+}
+
 /**
  * Canonical current Marketplace Membership resolver.
- * Requires is_current = TRUE (never status='active' alone).
+ * Requires is_current = TRUE (never status='active' alone) and an unfinished term.
+ * Lifecycle code that has to see a not-yet-reconciled ended row passes `includeEnded: true`.
  */
 async function resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId, options = {}) {
   const id = Number(freelancerUserId);
@@ -428,6 +443,7 @@ async function resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId
   if (!rows[0]) return null;
   const membership = mapMembership(rows[0]);
   membership.plan = mapPlanFields(rows[0]);
+  if (!options.includeEnded && isMembershipTermEnded(membership, options.now)) return null;
   return membership;
 }
 
@@ -490,7 +506,19 @@ async function getFreelancerMarketplaceMembershipSnapshot(freelancerUserId, opti
   try {
     const now = toUtcDate(options.now || new Date());
     const canonicalDisplay = await loadCanonicalMarketplaceDisplay(freelancerUserId);
-    let membership = await resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId, options);
+    let membership = await resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId, {
+      ...options,
+      includeEnded: true,
+    });
+    if (isMembershipTermEnded(membership, now)) {
+      // Close the ended row now so this read already shows the state after expiry.
+      await marketplaceMembershipCyclesService.reconcileMembershipCycles({
+        membershipId: membership.id,
+        now,
+        client: options.client,
+      });
+      membership = null;
+    }
     if (!membership && !canonicalDisplay && options.ensureStarterPending !== false) {
       try {
         const ensured = await ensureStarterPendingEntitlement({
@@ -1149,7 +1177,8 @@ async function createPurchasedPendingStartMembership(input = {}) {
       marketplacePlanId,
       client,
     );
-    if (!plan || !plan.isActive) {
+    // allowInactivePlan: paid checkout verified against its stored attempt; the plan was sold before it closed.
+    if (!plan || (!plan.isActive && input.allowInactivePlan !== true)) {
       throw createAppError("Marketplace plan not found or inactive.", 404, {
         exposeToClient: true,
         publicCode: "MARKETPLACE_PLAN_NOT_FOUND",
@@ -1191,6 +1220,10 @@ async function createPurchasedPendingStartMembership(input = {}) {
         now,
         actorUserId: input.actorUserId || null,
       });
+      if (isPurchasedPendingStartStatus(old.status)) {
+        const pendingStartBids = require("./marketplacePendingStartBidAllowanceService");
+        await pendingStartBids.capSupersededPendingStartAllowance({ client, membershipId: old.id, now });
+      }
       await writeAudit(client, {
         membershipId: old.id,
         freelancerUserId,
@@ -1556,13 +1589,14 @@ async function startMarketplaceMembershipOnFirstRealOrder(input = {}) {
 /**
  * Best-effort lifecycle hook used next to legacy subscription first-order activation.
  * Never throws for "no marketplace membership" / wrong status — only unexpected failures.
+ * Runs in a SAVEPOINT: an SQL error here must not abort the caller's order transaction.
  */
 async function maybeStartMarketplaceMembershipOnFirstRealOrder(input = {}, client = null) {
+  const runner = client || input.client || null;
   try {
-    return await startMarketplaceMembershipOnFirstRealOrder({
-      ...input,
-      client: client || input.client || null,
-    });
+    return await runInSavepoint(runner, () =>
+      startMarketplaceMembershipOnFirstRealOrder({ ...input, client: runner }),
+    );
   } catch (err) {
     if (
       err?.publicCode === "MEMBERSHIP_PENDING_START_SCHEMA_MISSING" ||
@@ -1594,6 +1628,7 @@ async function ensureStarterPendingEntitlement(input = {}) {
 
     const current = await resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId, {
       client,
+      includeEnded: true,
     });
     if (current) {
       if (ownTxn) await client.query("COMMIT");
@@ -1653,6 +1688,7 @@ async function ensureStarterPendingEntitlement(input = {}) {
       if (isUniqueViolation(err)) {
         const again = await resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId, {
           client,
+          includeEnded: true,
         });
         if (ownTxn) await client.query("COMMIT");
         return { membership: again, created: false, reason: "race_current_exists" };
@@ -1715,6 +1751,7 @@ async function startStarterTrial(input = {}) {
 
     let current = await resolveCurrentMarketplaceMembershipForFreelancer(freelancerUserId, {
       client,
+      includeEnded: true,
     });
 
     if (!current) {
@@ -1876,6 +1913,7 @@ module.exports = {
   maybeStartMarketplaceMembershipOnFirstRealOrder,
   ensureStarterPendingEntitlement,
   startStarterTrial,
+  isMembershipTermEnded,
   resolveCurrentMarketplaceMembershipForFreelancer,
   getMarketplaceMembershipById,
   getFreelancerMarketplaceMembershipSnapshot,

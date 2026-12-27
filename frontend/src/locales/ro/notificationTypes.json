@@ -108,12 +108,12 @@
       "message": "Setările de notificare din browser au fost actualizate."
     },
     "order_applications_admin_review_required": {
-      "title": "Termen limită de aplicare atins",
-      "message": "Aplicările s-au închis la termen. Puteți continua cu candidații actuali."
-    },
-    "order_applications_deadline_cancelled": {
       "title": "Comanda necesită verificare admin",
       "message": "Termenul de aplicare s-a încheiat înainte de a se atinge numărul țintă de candidați. Este necesară o verificare de administrator."
+    },
+    "order_applications_deadline_cancelled": {
+      "title": "Comandă anulată după termenul limită",
+      "message": "Termenul de aplicare s-a încheiat înainte de a se atinge numărul țintă de candidați, iar comanda a fost anulată."
     },
     "order_applications_deadline_reached": {
       "title": "Termen limită de aplicare atins",
@@ -205,7 +205,7 @@
     },
     "payment_client_order_succeeded": {
       "title": "Plată reușită",
-      "message": "Plata a fost primită și comanda este acum deschisă freelancerilor."
+      "message": "Plata dumneavoastră pentru comandă a fost primită."
     },
     "plan_created": {
       "title": "Pachet nou creat",
@@ -334,6 +334,114 @@
     "order_terms_change_requested": {
       "title": "Modificare a condițiilor solicitată",
       "message": "Condițiile actuale rămân valabile până când sunteți de acord."
+    },
+    "order_created_owner": {
+      "title": "Comanda dumneavoastră a fost creată",
+      "message": "Comanda dumneavoastră a fost creată cu succes."
+    },
+    "financial_claim_created_staff": {
+      "title": "Cerere de plată nouă",
+      "message": "A fost primită o cerere de plată nouă care trebuie verificată."
+    },
+    "staff_identity_submitted": {
+      "title": "Cerere nouă de verificare a identității",
+      "message": "O cerere așteaptă să fie verificată."
+    },
+    "staff_identity_resubmitted": {
+      "title": "Verificarea identității retrimisă",
+      "message": "Un freelancer a retrimis documentele de identitate. Cererea așteaptă să fie verificată."
+    },
+    "staff_subscription_paid": {
+      "title": "Abonament plătit nou",
+      "message": "A fost confirmată o plată de abonament de {{amount}} {{currency}}."
+    },
+    "staff_subscription_renewed": {
+      "title": "Abonament plătit reînnoit",
+      "message": "A fost confirmată o plată de reînnoire a abonamentului de {{amount}} {{currency}}."
+    },
+    "identity_recapture_requested": {
+      "title": "Este necesară o fotografie nouă a actului de identitate",
+      "message": "Vă rugăm să deschideți aplicația pentru a fotografia din nou actul de identitate."
+    },
+    "identity_rejected": {
+      "title": "Verificarea identității nu a fost aprobată",
+      "message": "Verificarea identității dumneavoastră nu a fost aprobată. Consultați detaliile și retrimiteți documentele."
+    },
+    "identity_approved": {
+      "title": "Identitate verificată",
+      "message": "Verificarea identității dumneavoastră a fost aprobată."
+    },
+    "article_application_submitted": {
+      "title": "Aplicare la articol trimisă",
+      "message": "Aplicarea dumneavoastră a fost primită, iar Bids necesare au fost rezervate."
+    },
+    "article_application_selected": {
+      "title": "Aplicarea la articol a fost selectată",
+      "message": "Ați fost ales pentru articol și puteți începe lucrul la articol."
+    },
+    "article_application_rejected": {
+      "title": "Actualizare privind aplicarea la articol",
+      "message": "Aplicarea dumneavoastră pentru acest articol nu a fost selectată."
+    },
+    "article_final_approved": {
+      "title": "Articolul dumneavoastră a fost aprobat",
+      "message": "Articolul a fost aprobat, iar câștigurile au fost decontate conform abonamentului dumneavoastră."
+    },
+    "article_campaign_auto_stopped": {
+      "title": "Campanie de articole oprită automat",
+      "message": "O campanie de articole a fost oprită automat. Verificați-o în administrarea articolelor."
+    },
+    "pantry_bid_submitted": {
+      "title": "Aplicare Bayt Al-Mooneh trimisă",
+      "message": "Aplicarea dumneavoastră a fost primită."
+    },
+    "pantry_bid_submitted_staff": {
+      "title": "Ofertă nouă Bayt Al-Mooneh",
+      "message": "Un freelancer a trimis o ofertă pentru o comandă Bayt Al-Mooneh."
+    },
+    "pantry_bid_accepted": {
+      "title": "Oferta dumneavoastră Bayt Al-Mooneh a fost acceptată",
+      "message": "Oferta a fost acceptată, iar comanda v-a fost atribuită."
+    },
+    "pantry_applicant_target_reached": {
+      "title": "Ținta de candidați Bayt Al-Mooneh atinsă",
+      "message": "O comandă Bayt Al-Mooneh a atins numărul necesar de candidați."
+    },
+    "pantry_delivery_submitted": {
+      "title": "Livrare nouă Bayt Al-Mooneh",
+      "message": "Un freelancer a trimis o lucrare pentru o comandă Bayt Al-Mooneh. Vă rugăm să o verificați."
+    },
+    "pantry_delivery_approved": {
+      "title": "Livrare Bayt Al-Mooneh aprobată",
+      "message": "Livrarea dumneavoastră Bayt Al-Mooneh a fost aprobată."
+    },
+    "pantry_revision_requested": {
+      "title": "Modificări solicitate la livrarea Bayt Al-Mooneh",
+      "message": "Administrația a solicitat modificări la livrarea dumneavoastră."
+    },
+    "order_assignment_offer_cancelled": {
+      "title": "Ofertă de atribuire anulată",
+      "message": "O ofertă de atribuire trimisă dumneavoastră a fost anulată. Nu este necesară nicio acțiune."
+    },
+    "order_assignment_offer_expired": {
+      "title": "Ofertă de atribuire expirată",
+      "message": "Oferta de atribuire a expirat fără răspuns."
+    },
+    "order_compensation_change_responded": {
+      "title": "Răspuns la modificarea condițiilor",
+      "message": "Freelancerul a răspuns la modificarea solicitată a condițiilor."
+    },
+    "order_completed_customer": {
+      "title": "Comanda dumneavoastră este finalizată",
+      "message": "Comanda a fost finalizată. Puteți vedea rezultatul în comenzile dumneavoastră."
+    },
+    "user_account_restricted": {
+      "title": "Restricție pe contul dumneavoastră",
+      "message": "Unele activități din piață sunt momentan restricționate pentru contul dumneavoastră. Contactați asistența dacă aveți întrebări."
+    },
+    "user_account_restriction_lifted": {
+      "title": "Restricția contului a fost ridicată",
+      "message": "O restricție de pe contul dumneavoastră a fost ridicată."
     }
   }
 }

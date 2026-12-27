@@ -93,6 +93,15 @@ async function withTxn(externalClient, fn) {
   }
 }
 
+function staffOrClientRole(role) {
+  return role === "client" || role === "super_admin" ? role : "admin";
+}
+
+function staffOrderLink(role, orderId) {
+  const area = role === "super_admin" ? "super-admin" : "admin";
+  return `/dashboard/${area}/orders?orderId=${encodeURIComponent(String(orderId))}`;
+}
+
 /** Run after COMMIT so a failed INSERT cannot abort the business transaction. */
 async function afterCommitNotify(externalClient, fn) {
   if (externalClient) {
@@ -808,7 +817,7 @@ async function acceptEliteDirectOffer({
         notificationService.createIfNotExists(
           {
             recipientUserId: n.creatorUserId,
-            recipientRole: n.creatorRole === "client" ? "client" : "admin",
+            recipientRole: staffOrClientRole(n.creatorRole),
             actorUserId: n.freelancerUserId,
             type: "elite_direct_offer.accepted",
             title: "تم قبول عرض Elite Direct",
@@ -821,7 +830,7 @@ async function acceptEliteDirectOffer({
             link:
               n.creatorRole === "client"
                 ? `/dashboard/client/orders/${encodeURIComponent(String(n.orderId))}`
-                : `/dashboard/admin/orders/${encodeURIComponent(String(n.orderId))}`,
+                : staffOrderLink(n.creatorRole, n.orderId),
             priority: "high",
             metadata: { offerId: String(n.offerId), orderId: String(n.orderId), mode: n.mode },
           },
@@ -920,7 +929,7 @@ async function declineEliteDirectOffer({
         notificationService.createIfNotExists(
           {
             recipientUserId: n.creatorUserId,
-            recipientRole: n.creatorRole === "client" ? "client" : "admin",
+            recipientRole: staffOrClientRole(n.creatorRole),
             actorUserId: n.freelancerUserId,
             type: "elite_direct_offer.declined",
             title: "تم رفض عرض Elite Direct",
@@ -930,7 +939,7 @@ async function declineEliteDirectOffer({
             link:
               n.creatorRole === "client"
                 ? `/dashboard/client/orders/${encodeURIComponent(String(n.orderId))}`
-                : `/dashboard/admin/orders/${encodeURIComponent(String(n.orderId))}`,
+                : staffOrderLink(n.creatorRole, n.orderId),
             priority: "medium",
             metadata: { offerId: String(n.offerId), orderId: String(n.orderId) },
           },
@@ -1132,7 +1141,7 @@ async function expireEliteDirectOffer({ offerId, client: externalClient = null }
         notificationService.createIfNotExists(
           {
             recipientUserId: n.creatorUserId,
-            recipientRole: n.creatorRole === "client" ? "client" : "admin",
+            recipientRole: staffOrClientRole(n.creatorRole),
             actorUserId: null,
             type: "elite_direct_offer.expired",
             title: "انتهت مدة عرض Elite Direct",
@@ -1142,7 +1151,7 @@ async function expireEliteDirectOffer({ offerId, client: externalClient = null }
             link:
               n.creatorRole === "client"
                 ? `/dashboard/client/orders/${encodeURIComponent(String(n.orderId))}`
-                : `/dashboard/admin/orders/${encodeURIComponent(String(n.orderId))}`,
+                : staffOrderLink(n.creatorRole, n.orderId),
             priority: "medium",
             metadata: { offerId: String(n.offerId), orderId: String(n.orderId) },
           },

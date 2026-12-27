@@ -383,7 +383,7 @@ async function openClientFixedOrderCheckoutAttempt({ clientUserId, orderId, isMo
           priority: "high",
           metadata: { orderId: String(oid), purpose: "fixed_order_creation" },
         },
-        `payment_started_${String(oid)}`,
+        `payment_started_${String(oid)}_${String(session.id)}`,
         db,
       ),
     );
@@ -490,7 +490,8 @@ async function openClientSelectedBidCheckoutAttempt({ clientUserId, orderId, bid
       await db.query("COMMIT");
       return { checkoutUrl: null, sessionId: null, alreadyPaid: true };
     }
-    if (!order.is_published || !order.is_open_for_pool || order.assigned_freelancer_id) {
+    // is_open_for_pool only gates NEW bids; received offers stay selectable after applications close.
+    if (!order.is_published || order.assigned_freelancer_id) {
       const err = new Error("Order is not available for bid selection.");
       err.statusCode = 409;
       throw err;
@@ -626,6 +627,8 @@ async function openClientSelectedBidCheckoutAttempt({ clientUserId, orderId, bid
       await db.query("ROLLBACK");
       return { paidBidId };
     }
+    // After the paid check: money already collected must still be applied.
+    await require("../utils/freelancerAccountActive").assertFreelancerAccountActive(selectedBid.freelancer_user_id, db);
     if (resumable) {
       await db.query("COMMIT");
       try {
@@ -780,7 +783,7 @@ async function openClientSelectedBidCheckoutAttempt({ clientUserId, orderId, bid
           priority: "high",
           metadata: { orderId: String(oid), bidId: String(bid), purpose: "selected_bid_payment" },
         },
-        `payment_started_${String(oid)}`,
+        `payment_started_${String(oid)}_${String(session.id)}`,
         db,
       ),
     );

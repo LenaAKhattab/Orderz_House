@@ -4,6 +4,8 @@
  * - Processor fee: read from the ACTUAL Stripe balance transaction of the charge (never estimated);
  *   recorded once per balance transaction (idempotent), in the balance currency.
  * - Refunds / disputes on a quote payment: recorded as adjustments + an Admin exception.
+ *   Money received on an inactive quote was never counted as revenue, so its refund / dispute loss is
+ *   recorded as an exception only (an adjustment would reduce the valid quote's revenue).
  *   Nothing here issues a refund — Stripe already moved (or is disputing) the money.
  */
 
@@ -66,11 +68,14 @@ async function applyQuoteChargeRefundOrDispute(obj, eventType, { db = pool } = {
   const q = await findQuoteByPaymentIntent(db, paymentIntent);
   if (!q) return { status: "ignored", reason: "not_quote_payment" };
   const currency = String(obj.currency || q.currency).toUpperCase();
+  const countsAsRevenue = q.payment_status !== "paid_inactive";
 
   if (eventType === "charge.refunded") {
     const refunds = Array.isArray(obj?.refunds?.data) ? obj.refunds.data : [];
     let recorded = 0;
-    if (refunds.length) {
+    if (!countsAsRevenue) {
+      // Exception only (below).
+    } else if (refunds.length) {
       for (const r of refunds) {
         if (r.status && !["succeeded", "pending"].includes(String(r.status))) continue;
         // eslint-disable-next-line no-await-in-loop
@@ -105,7 +110,7 @@ async function applyQuoteChargeRefundOrDispute(obj, eventType, { db = pool } = {
       kind: "refund",
       amountMilli: m.stripeMinorToMilli(Number(obj.amount_refunded || 0), currency),
       currency,
-      detail: { chargeId: obj.id, amountRefundedMinor: obj.amount_refunded, quoteVersion: q.version },
+      detail: { chargeId: obj.id, amountRefundedMinor: obj.amount_refunded, quoteVersion: q.version, ...(countsAsRevenue ? {} : { inactiveQuote: true }) },
       sourceRef: `${obj.id}:${obj.amount_refunded}`,
     });
     return { status: "applied", outcome: "quote_refund_recorded", recorded };
@@ -123,7 +128,7 @@ async function applyQuoteChargeRefundOrDispute(obj, eventType, { db = pool } = {
       detail: { disputeId, status: obj.status, reason: obj.reason || null, event: eventType },
       sourceRef: `${disputeId}:${eventType}`,
     });
-    if (eventType === "charge.dispute.closed" && String(obj.status) === "lost" && amountMilli > 0n) {
+    if (countsAsRevenue && eventType === "charge.dispute.closed" && String(obj.status) === "lost" && amountMilli > 0n) {
       await finance.recordAdjustment(
         { orderId: q.order_id, kind: "dispute_loss", amount: m.fromMilli(amountMilli, 3), currency,
           reason: `Stripe dispute ${disputeId} lost (quote v${q.version})`, sourceRef: disputeId },

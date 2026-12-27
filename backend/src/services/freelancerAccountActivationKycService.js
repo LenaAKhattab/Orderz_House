@@ -411,6 +411,9 @@ async function submitFreelancerAccountActivationRequest({
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    // Serialize against a concurrent recapture request / second submit for the same freelancer.
+    // Taken before the pending check: a double submit must get the 409 below, not a unique-index error.
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext('kyc_identity'), $1::int)`, [uid % 2147483647]);
     const identity = await getCanonicalIdentityState(uid, { client });
     if (identity.verified) {
       throw createAppError("تم توثيق هويتك مسبقاً.", 409, {
@@ -433,8 +436,6 @@ async function submitFreelancerAccountActivationRequest({
       });
     }
 
-    // Serialize against a concurrent recapture request / second submit for the same freelancer.
-    await client.query(`SELECT pg_advisory_xact_lock(hashtext('kyc_identity'), $1::int)`, [uid % 2147483647]);
     const recapture = await loadOpenRecaptureRequest(uid, client);
     const plan = planSubmissionSides({ recapture, hasFront: Boolean(idFrontFile), hasBack: Boolean(idBackFile) });
     let sourceRow = null;
@@ -974,9 +975,62 @@ async function loadRequestForUpdate(client, requestId) {
   return rows[0] || null;
 }
 
+/**
+ * Recapture resubmissions never touch account approval / membership state, and a freelancer with a
+ * current manual approval stays verified: neither loses the subscription activation on review changes.
+ */
+async function keepsSubscriptionActivation(client, requestRow) {
+  if (requestRow.recapture_request_id != null) return true;
+  return isManualIdentityApproved(await loadManualIdentityVerification(requestRow.freelancer_user_id, client));
+}
+
+const IDENTITY_REVIEW_COPY = Object.freeze({
+  "identity.rejected": {
+    title: "لم يتم قبول توثيق الهوية",
+    message: "يرجى فتح صفحة تفعيل الحساب لمعرفة المطلوب وإعادة إرسال وثيقة الهوية.",
+    titleEn: "Identity verification not accepted",
+    messageEn: "Open the account activation page to see what is needed and resubmit your ID document.",
+  },
+  "identity.approved": {
+    title: "تم توثيق هويتك",
+    message: "تمت مراجعة وثيقة الهوية واعتمادها. حسابك موثّق.",
+    titleEn: "Identity verified",
+    messageEn: "Your ID document was reviewed and approved. Your account is verified.",
+  },
+});
+
+/**
+ * Post-COMMIT notification for an identity review outcome. Fixed copy only: the rejection reason and
+ * identity data never reach the lock screen. Failure never affects the review action.
+ */
+async function notifyIdentityReviewOutcome({ type, requestId, freelancerUserId }) {
+  try {
+    const { title, message, titleEn, messageEn } = IDENTITY_REVIEW_COPY[type];
+    await require("./notificationEventsService").notifyUsers({
+      userIds: [Number(freelancerUserId)],
+      recipientRole: "freelancer",
+      actorUserId: null,
+      type,
+      title,
+      message,
+      entityType: "identity_verification_request",
+      entityId: Number(requestId),
+      link: "/dashboard/freelancer/activate-account",
+      priority: "high",
+      metadata: { kycRequestId: String(requestId), titleEn, messageEn },
+      dedupeKey: `${type.replace(".", "_")}_${requestId}`,
+    });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.warn("[kyc] identity review notification failed:", String(err?.message || err).slice(0, 200));
+  }
+}
+
 async function approveActivationRequest({ requestId, actorUserId, adminNotes = null } = {}) {
   const actor = Number(actorUserId);
   const client = await pool.connect();
+  let result;
+  let notifyFreelancerId = null;
   try {
     await client.query("BEGIN");
     const row = await loadRequestForUpdate(client, requestId);
@@ -1027,7 +1081,9 @@ async function approveActivationRequest({ requestId, actorUserId, adminNotes = n
     });
 
     await client.query("COMMIT");
-    return {
+    // A first activation already sends "subscription.company.activated".
+    if (activation.alreadyActive) notifyFreelancerId = row.freelancer_user_id;
+    result = {
       request: mapRequestRow(updated[0], { forAdmin: true }),
       alreadyApproved: false,
       subscription: activation.subscription,
@@ -1043,6 +1099,14 @@ async function approveActivationRequest({ requestId, actorUserId, adminNotes = n
   } finally {
     client.release();
   }
+  if (notifyFreelancerId != null) {
+    await notifyIdentityReviewOutcome({
+      type: "identity.approved",
+      requestId: result.request.id,
+      freelancerUserId: notifyFreelancerId,
+    });
+  }
+  return result;
 }
 
 async function rejectActivationRequest({
@@ -1060,6 +1124,7 @@ async function rejectActivationRequest({
   }
   const actor = Number(actorUserId);
   const client = await pool.connect();
+  let result;
   try {
     await client.query("BEGIN");
     const row = await loadRequestForUpdate(client, requestId);
@@ -1093,14 +1158,16 @@ async function rejectActivationRequest({
       [row.id, actor, reason.slice(0, 2000), adminNotes ? String(adminNotes).slice(0, 2000) : null],
     );
 
-    await setSubscriptionActivationStatus(client, {
-      freelancerUserId: row.freelancer_user_id,
-      activationStatus: "company_rejected",
-      actorUserId: actor,
-    });
+    if (!(await keepsSubscriptionActivation(client, row))) {
+      await setSubscriptionActivationStatus(client, {
+        freelancerUserId: row.freelancer_user_id,
+        activationStatus: "company_rejected",
+        actorUserId: actor,
+      });
+    }
 
     await client.query("COMMIT");
-    return {
+    result = {
       request: mapRequestRow(updated[0], { forAdmin: true }),
       alreadyRejected: false,
     };
@@ -1114,6 +1181,12 @@ async function rejectActivationRequest({
   } finally {
     client.release();
   }
+  await notifyIdentityReviewOutcome({
+    type: "identity.rejected",
+    requestId: result.request.id,
+    freelancerUserId: result.request.freelancerUserId,
+  });
+  return result;
 }
 
 async function resolveFileAsset(fileKey) {
@@ -1160,11 +1233,13 @@ async function resolveFileAsset(fileKey) {
  * Fetch private KYC bytes for admin inline/attachment delivery (same-origin stream).
  * Does not return Cloudinary URLs to clients.
  */
-async function fetchAdminKycFileBytes({ requestId, side }) {
+async function loadAdminKycFileBytes({ requestId, side }) {
   const prepared = await prepareAdminKycFileDownload({ requestId, side });
   if (prepared.kind === "local") {
     const buf = await fsp.readFile(prepared.absPath);
     return {
+      freelancerUserId: prepared.freelancerUserId,
+      requestStatus: prepared.requestStatus,
       buffer: buf,
       mimeType: prepared.mimeType || "image/jpeg",
       originalName: prepared.originalName || `${side}.jpg`,
@@ -1193,6 +1268,8 @@ async function fetchAdminKycFileBytes({ requestId, side }) {
     const arr = await upstream.arrayBuffer();
     const upstreamType = String(upstream.headers.get("content-type") || "").split(";")[0].trim();
     return {
+      freelancerUserId: prepared.freelancerUserId,
+      requestStatus: prepared.requestStatus,
       buffer: Buffer.from(arr),
       mimeType: prepared.mimeType || upstreamType || "image/jpeg",
       originalName: prepared.originalName || `${side}.jpg`,
@@ -1236,9 +1313,33 @@ async function prepareAdminKycFileDownload({ requestId, side }) {
   const asset = await resolveFileAsset(fileKey);
   return {
     ...asset,
+    freelancerUserId: row.freelancer_user_id,
+    requestStatus: row.status,
     mimeType: mime || "image/jpeg",
     originalName: originalName || `${side}.jpg`,
   };
+}
+
+/**
+ * With `viewerUserId` (a staff member opening one raw image) an audit row is written; audit failure
+ * never blocks viewing. Combined image / bulk export omit it: they write their own audit row.
+ */
+async function fetchAdminKycFileBytes({ requestId, side, viewerUserId = null }) {
+  const out = await loadAdminKycFileBytes({ requestId, side });
+  if (viewerUserId == null) return out;
+  try {
+    await require("./superAdminUsersControlService").writeAudit({
+      actorAdminId: viewerUserId,
+      targetUserId: out.freelancerUserId,
+      action: "kyc_identity_file_viewed",
+      reason: "identity document image viewed",
+      metadata: { kycRequestId: String(requestId), side, requestStatus: out.requestStatus || null },
+    });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("[kyc] identity view audit failed:", String(err?.message || err).slice(0, 200));
+  }
+  return out;
 }
 
 function mapRecaptureRow(r) {
@@ -1280,5 +1381,7 @@ module.exports = {
   rejectActivationRequest,
   prepareAdminKycFileDownload,
   fetchAdminKycFileBytes,
+  keepsSubscriptionActivation,
+  notifyIdentityReviewOutcome,
   assertCompanyApprovalAllowed,
 };

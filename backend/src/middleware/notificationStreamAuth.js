@@ -41,6 +41,9 @@ async function requireNotificationStreamAuth(req, res, next) {
     if (!legacyUser.is_active) {
       return res.status(403).json({ success: false, message: "تم تعطيل هذا الحساب.", code: "ACCOUNT_DISABLED" });
     }
+    if (authService.isTokenRevokedForUser(req.user, legacyUser)) {
+      return res.status(401).json({ success: false, message: "رمز الدخول غير صالح.", code: "INVALID_TOKEN" });
+    }
     const authz = await resolveAuthzContext({ userId: legacyUser.id, legacyRole: legacyUser.role });
     req.auth = {
       userId: String(legacyUser.id),

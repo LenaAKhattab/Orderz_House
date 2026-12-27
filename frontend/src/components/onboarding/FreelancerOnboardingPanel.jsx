@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "../../i18n/LanguageProvider";
 import { postOnboardingEventRequest } from "../../services/api";
+import { localizeOnboardingItem } from "../../utils/onboardingItemCopy";
 
 const CTA_CLASS =
   "inline-flex min-h-8 items-center rounded-[8px] bg-[var(--dash-primary,#2f3b65)] px-3 text-[0.74rem] font-bold text-white no-underline";
@@ -10,10 +11,10 @@ const LINK_CLASS =
 const MUTED_CLASS = "mb-[0.2rem] text-[0.68rem] font-bold text-[var(--dash-text-secondary,#5a6378)]";
 
 export default function FreelancerOnboardingPanel({ payload }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const op = "freelancerDashboard.onboardingPanel";
   const viewedRef = useRef(false);
-  const item = payload?.currentItem;
+  const item = localizeOnboardingItem(payload?.currentItem, t, locale);
   const show = Boolean(payload?.showPanel && item);
 
   useEffect(() => {

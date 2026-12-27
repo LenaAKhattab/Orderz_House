@@ -12,6 +12,7 @@ import { ADMIN_ACTION_ROUTES } from "./lib/staff/staffDashboardPaths.js";
 import {
   countPendingKycIdentity,
   countArticlesAttention,
+  countPantryAttention,
   countFeedbackNew,
   bidCollectionNeedsAttention,
 } from "./lib/staff/adminActionCenterCounts.js";
@@ -227,6 +228,36 @@ describe("Web-Admin-A1 count helpers (no misleading free/legacy totals)", () => 
         },
       }),
       1,
+    );
+  });
+
+  it("ignores a reached threshold once assigned or finished", () => {
+    const reached = { status: "eligible_for_assignment", outcome: "threshold_reached" };
+    assert.equal(bidCollectionNeedsAttention(reached, "published"), true);
+    assert.equal(bidCollectionNeedsAttention(reached, "closed"), false);
+    assert.equal(
+      bidCollectionNeedsAttention({ status: "assigned", outcome: "threshold_reached", thresholdReached: true }, "published"),
+      false,
+    );
+    assert.equal(bidCollectionNeedsAttention({ outcome: "minimum_not_met" }, "closed"), true);
+    assert.equal(bidCollectionNeedsAttention({ outcome: "minimum_not_met" }, "cancelled"), false);
+  });
+
+  it("pantry counts a submitted delivery once and leaves revisions to the freelancer", () => {
+    assert.equal(
+      countPantryAttention({
+        requestsRes: {
+          data: {
+            requests: [
+              { id: 1, status: "submitted", bidCollection: { status: "assigned", outcome: "threshold_reached" } },
+              { id: 2, status: "revision_requested" },
+              { id: 3, status: "open_for_bids", bidCollection: { status: "eligible_for_assignment" } },
+            ],
+          },
+        },
+        deliveriesRes: { data: { deliveries: [{ id: 1, status: "submitted" }, { id: 2, status: "revision_requested" }] } },
+      }),
+      2,
     );
   });
 
