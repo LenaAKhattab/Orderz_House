@@ -183,10 +183,11 @@ async function findPartnerOrderByOrderzId(orderzOrderId) {
   return rows[0] || null;
 }
 
+/** @returns {Promise<boolean>} whether the order belongs to the partner */
 async function notifyIfPartnerOrderByOrderzId(orderzOrderId, eventType, extra = {}) {
   try {
     const row = await findPartnerOrderByOrderzId(orderzOrderId);
-    if (!row) return;
+    if (!row) return false;
     if (extra.status) {
       await pool.query(
         `UPDATE partner_orders SET status = $2, updated_at = NOW() WHERE id = $1`,
@@ -195,9 +196,11 @@ async function notifyIfPartnerOrderByOrderzId(orderzOrderId, eventType, extra = 
       row.status = String(extra.status);
     }
     await notifyPartnerOrderEvent(eventType, row, extra);
+    return true;
   } catch (err) {
     // eslint-disable-next-line no-console
     console.error("[fazat-webhook] notifyIfPartner failed:", String(err?.message || err).slice(0, 160));
+    return false;
   }
 }
 

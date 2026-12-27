@@ -17,6 +17,11 @@ const { getBidCreditReconcileSecret } = require("../config/marketplaceBidCreditR
 const { isProduction } = require("../config/env");
 const { getReferralHoldProcessorSecret } = require("../config/referralHoldProcessor");
 
+function getOrderDeadlineReconcileSecret() {
+  const s = String(process.env.ORDER_DEADLINE_RECONCILE_SECRET || "").trim();
+  return s.length >= 16 ? s : null;
+}
+
 const router = express.Router();
 
 router.post("/fake-orders/automation-tick", async (req, res, next) => {
@@ -154,6 +159,29 @@ router.post("/bid-credits/reconcile-tick", async (req, res, next) => {
     });
   }
   return marketplaceBidCreditsController.runBidCreditReconcileTick(req, res, next);
+});
+
+/** Closes applications of orders past their deadline. Own secret, so no other job can switch it on. */
+router.post("/order-deadlines/reconcile-tick", async (req, res, next) => {
+  const secret = getOrderDeadlineReconcileSecret();
+  if (!secret) {
+    return res.status(isProduction() ? 404 : 503).json({
+      success: false,
+      code: "ORDER_DEADLINE_RECONCILE_NOT_CONFIGURED",
+      message: isProduction() ? "غير متاح." : "ORDER_DEADLINE_RECONCILE_SECRET غير مضبوط (16+ حرف).",
+    });
+  }
+  const hdr = req.headers["x-order-deadline-reconcile-secret"];
+  if (typeof hdr !== "string" || hdr !== secret) {
+    return res.status(401).json({ success: false, code: "UNAUTHORIZED", message: "غير مصرح." });
+  }
+  try {
+    const { reconcileNormalOrderApplicationDeadlines } = require("../services/marketplaceNormalOrderRulesService");
+    const data = await reconcileNormalOrderApplicationDeadlines({ now: new Date(), limit: 100 });
+    return res.json({ success: true, data });
+  } catch (e) {
+    return next(e);
+  }
 });
 
 module.exports = router;

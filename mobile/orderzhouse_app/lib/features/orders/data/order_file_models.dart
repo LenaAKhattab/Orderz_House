@@ -5,11 +5,15 @@ class OrderFileDescriptor {
     required this.id,
     required this.displayName,
     this.purpose,
+    this.unavailable = false,
   });
 
   final String id;
   final String displayName;
   final String? purpose;
+
+  /// The original of an old attachment no longer exists in storage.
+  final bool unavailable;
 
   bool get isBrief => purpose == null || purpose == 'brief' || purpose!.isEmpty;
 
@@ -23,6 +27,7 @@ class OrderFileDescriptor {
       id: id,
       displayName: displayName,
       purpose: readMapField<String>(json, 'purpose', 'purpose'),
+      unavailable: json['unavailable'] == true,
     );
   }
 }

@@ -7,6 +7,8 @@
 const connectionsByUser = new Map();
 
 const HEARTBEAT_MS = 25000;
+/** Identity is re-checked on every second heartbeat (about 50 s). */
+const REVALIDATE_EVERY = 2;
 
 function userKey(userId) {
   return String(userId);
@@ -74,9 +76,51 @@ function publishHeartbeat(res) {
   }
 }
 
-function startHeartbeat(res) {
-  const id = setInterval(() => publishHeartbeat(res), HEARTBEAT_MS);
+/**
+ * Keep the stream alive and, with `isStillValid`, end it once the identity it was opened with no longer
+ * holds (disabled account, revoked session, changed role). The browser reconnects and is authenticated again.
+ * A failed check (database hiccup) keeps the stream; the next one decides.
+ * @param {import('http').ServerResponse} res
+ * @param {{ isStillValid?: () => Promise<boolean>, intervalMs?: number }} [options]
+ */
+function startHeartbeat(res, { isStillValid = null, intervalMs = HEARTBEAT_MS } = {}) {
+  let beats = 0;
+  let checking = false;
+  const id = setInterval(async () => {
+    publishHeartbeat(res);
+    beats += 1;
+    if (!isStillValid || checking || beats % REVALIDATE_EVERY !== 0) return;
+    checking = true;
+    try {
+      if ((await isStillValid()) === false) endStream(res);
+    } catch {
+      /* keep the stream; retried on the next check */
+    } finally {
+      checking = false;
+    }
+  }, intervalMs);
+  id.unref?.();
   res.on("close", () => clearInterval(id));
+}
+
+function endStream(res) {
+  try {
+    if (!res.writableEnded) res.end();
+  } catch {
+    /* closed */
+  }
+}
+
+/** End every open stream of a user at once (password change or reset). */
+function disconnectUser(userId) {
+  const set = connectionsByUser.get(userKey(userId));
+  if (!set) return 0;
+  const open = [...set];
+  for (const res of open) {
+    unsubscribe(userId, res);
+    endStream(res);
+  }
+  return open.length;
 }
 
 function connectionCount(userId) {
@@ -93,6 +137,7 @@ module.exports = {
   unsubscribe,
   publish,
   startHeartbeat,
+  disconnectUser,
   connectionCount,
   isUserOnline,
 };

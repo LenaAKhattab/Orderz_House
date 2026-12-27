@@ -577,11 +577,13 @@ async function ensureSettingsRow(client) {
 
 async function getMarketplaceEconomySettings(client) {
   const runner = client || pool;
-  await ensureSettingsRow(runner);
-  const { rows } = await runner.query(
-    `SELECT * FROM marketplace_economy_settings WHERE id = $1 LIMIT 1`,
-    [SETTINGS_ID],
-  );
+  const read = () =>
+    runner.query(`SELECT * FROM marketplace_economy_settings WHERE id = $1 LIMIT 1`, [SETTINGS_ID]);
+  let { rows } = await read();
+  if (!rows[0]) {
+    await ensureSettingsRow(runner);
+    ({ rows } = await read());
+  }
   return ensureExecutionEnginesDisabledInDefaults(mapRow(rows[0]));
 }
 

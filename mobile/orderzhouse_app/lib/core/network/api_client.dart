@@ -37,6 +37,23 @@ class AuthInterceptor extends Interceptor {
     handler.next(options);
   }
 
+  /// A password change ends every earlier session; the server hands this device its new token.
+  @override
+  Future<void> onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) async {
+    if (response.requestOptions.path.endsWith('/profile/password')) {
+      final body = response.data;
+      final data = body is Map ? body['data'] : null;
+      final token = data is Map ? data['accessToken'] : null;
+      if (token is String && token.isNotEmpty) {
+        await _tokenStorage.writeAccessToken(token);
+      }
+    }
+    handler.next(response);
+  }
+
   @override
   Future<void> onError(
     DioException err,

@@ -54,6 +54,14 @@ void main() {
   });
 
   group('OrderFileDescriptor parsing', () {
+    test('marks an old attachment whose original is gone', () {
+      final files = parseOrderFilesList([
+        {'id': 1, 'originalName': 'a.pdf', 'unavailable': true},
+        {'id': 2, 'originalName': 'b.pdf'},
+      ]);
+      expect(files.map((f) => f.unavailable), [true, false]);
+    });
+
     test('parses id and originalName from submission files', () {
       final files = parseOrderFilesFromSubmissionJson({
         'files': [

@@ -72,7 +72,13 @@ class _OrderFileDownloadTileState extends ConsumerState<OrderFileDownloadTile> {
             ),
           ),
           const SizedBox(width: 8),
-          TextButton(
+          if (widget.file.unavailable)
+            Text(
+              tr('الملف غير متاح.'),
+              style: const TextStyle(color: AppColors.textInk, fontSize: 12),
+            )
+          else
+            TextButton(
             onPressed: _isLoading ? null : _openFile,
             child: _isLoading
                 ? const SizedBox(

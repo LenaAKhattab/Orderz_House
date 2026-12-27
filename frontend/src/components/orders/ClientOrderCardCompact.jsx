@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import ServiceFormSnapshotView from "./smart/ServiceFormSnapshotView";
 import ServiceItemsSnapshotView from "./smart/ServiceItemsSnapshotView";
 import ManagedOrderPrice, { ManagedOrderBadge } from "./smart/ManagedOrderPrice";
@@ -104,7 +104,7 @@ export default function ClientOrderCardCompact({
   const [revisionOpen, setRevisionOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewStatus, setReviewStatus] = useState(null);
-  const autoOpenedRef = useRef(false);
+  const [autoOpened, setAutoOpened] = useState(false);
   const badge = useMemo(() => clientStatusMeta(order, t), [order, t]);
   const step = useMemo(() => getClientOrderNextStep(order), [order]);
   const pricedBidding = useMemo(() => isPricedBidding(order), [order]);
@@ -208,13 +208,12 @@ export default function ClientOrderCardCompact({
     };
   }, [shouldLoadSubmissionDetail, expanded, order.id, listFreshness]);
 
-  useEffect(() => {
-    if (!autoOpenDeliveryReview || autoOpenedRef.current) return;
-    if (order?.orderStatus !== "pending_client_review") return;
-    autoOpenedRef.current = true;
+  // Opens once, when the order a notification points at reaches the review state.
+  if (autoOpenDeliveryReview && !autoOpened && order?.orderStatus === "pending_client_review") {
+    setAutoOpened(true);
     setExpanded(true);
     setDeliveryModal({ open: true, variant: "workflow" });
-  }, [autoOpenDeliveryReview, order?.orderStatus]);
+  }
 
   const refetchDetailOrder = useCallback(async () => {
     try {

@@ -63,6 +63,17 @@ async function requireNotificationStreamAuth(req, res, next) {
   }
 }
 
+/** True while the session that opened a stream would still be accepted with the same roles. */
+async function isStreamIdentityCurrent({ claims, roles }) {
+  const row = await authService.getUserRowByIdForAuthz(claims.sub);
+  if (!row || !row.is_active || authService.isTokenRevokedForUser(claims, row)) return false;
+  if (Number(claims.exp) && Number(claims.exp) * 1000 <= Date.now()) return false;
+  const authz = await resolveAuthzContext({ userId: row.id, legacyRole: row.role });
+  const key = (list) => (list || []).map((r) => String(r?.name ?? r)).sort().join(",");
+  return key(authz.roles) === key(roles);
+}
+
 module.exports = {
   requireNotificationStreamAuth,
+  isStreamIdentityCurrent,
 };

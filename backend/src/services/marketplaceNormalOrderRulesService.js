@@ -815,6 +815,21 @@ async function reconcileNormalOrderApplicationDeadlines({
   }
 }
 
+/** What happens to an order at its deadline. Pure: shared by the job and its read-only dry run. */
+function decideDeadlineOutcome(order, applicantCount, rules) {
+  const policy =
+    order.deadline_incomplete_target_policy ||
+    order.e3_rules_snapshot?.deadlineIncompleteTargetPolicy ||
+    rules?.deadlineIncompleteTargetPolicy ||
+    "continue_with_received";
+  const target = order.target_applicant_count != null ? Number(order.target_applicant_count) : null;
+  const incomplete = target == null || applicantCount < target;
+  let action = "cancel_and_refund";
+  if (!incomplete || policy === "continue_with_received") action = "close_applications_continue";
+  else if (policy === "require_admin_review") action = "close_require_admin_review";
+  return { action, policy, target };
+}
+
 async function reconcileSingleOrderDeadline({ client, orderId, now = new Date() }) {
   const { rows } = await client.query(`SELECT * FROM orders WHERE id = $1 FOR UPDATE`, [
     Number(orderId),
@@ -833,18 +848,10 @@ async function reconcileSingleOrderDeadline({ client, orderId, now = new Date() 
   }
 
   const rules = await getNormalOrderRules(client);
-  const policy =
-    order.deadline_incomplete_target_policy ||
-    order.e3_rules_snapshot?.deadlineIncompleteTargetPolicy ||
-    rules.deadlineIncompleteTargetPolicy ||
-    "continue_with_received";
-
   const count = await countValidApplicants(client, order.id);
-  const target =
-    order.target_applicant_count != null ? Number(order.target_applicant_count) : null;
-  const incomplete = target == null || count < target;
+  const { action, policy, target } = decideDeadlineOutcome(order, count, rules);
 
-  if (!incomplete || policy === "continue_with_received") {
+  if (action === "close_applications_continue") {
     await closeOrderApplications(client, order.id, "deadline_reached", { now });
     const out = {
       orderId: Number(orderId),
@@ -862,7 +869,7 @@ async function reconcileSingleOrderDeadline({ client, orderId, now = new Date() 
     return out;
   }
 
-  if (policy === "require_admin_review") {
+  if (action === "close_require_admin_review") {
     await closeOrderApplications(client, order.id, "admin_review", { now });
     const out = {
       orderId: Number(orderId),
@@ -947,6 +954,7 @@ module.exports = {
   resolveRefundModeForOutcome,
   reconcileNormalOrderApplicationDeadlines,
   reconcileSingleOrderDeadline,
+  decideDeadlineOutcome,
   notifyDeadlineReconcileOutcome,
   NORMAL_ORDER_RULES_VERSION,
   NORMAL_ORDER_ERROR_CODES,

@@ -288,7 +288,7 @@ async function getUserRowByIdForAuthz(id) {
 }
 
 /**
- * True when the token predates users.sessions_valid_after (set by forgot-password reset).
+ * True when the token predates users.sessions_valid_after (set by a password reset or change).
  * JWT iat has whole-second precision, so the cutoff is truncated to the second as well: a token
  * issued right after the reset stays valid. Missing column / NULL → never revoked.
  */
@@ -720,9 +720,11 @@ async function changePasswordForUser(userId, currentPassword, newPassword) {
       `UPDATE users
           SET password_hash = $1,
               must_change_password = FALSE,
+              sessions_valid_after = $3::timestamptz,
               updated_at = NOW()
         WHERE id = $2::bigint`,
-      [newHash, userId],
+      // App clock, like the JWT iat it is compared with. The caller hands the current device a new token.
+      [newHash, userId, new Date().toISOString()],
     );
   } catch (error) {
     if (error.code !== "42703") throw error;
@@ -731,6 +733,7 @@ async function changePasswordForUser(userId, currentPassword, newPassword) {
       userId,
     ]);
   }
+  require("./notificationRealtimeHub").disconnectUser(userId);
 }
 
 module.exports = {
