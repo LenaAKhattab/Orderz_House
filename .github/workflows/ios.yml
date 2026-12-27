@@ -95,6 +95,9 @@ jobs:
           ps -p "$PID" > /dev/null || { echo "::error::The app stopped after launch"; exit 1; }
           xcrun simctl spawn "$UDID" log show --last 2m --style compact --predicate 'process == "Runner"' > "$RUNNER_TEMP/app.log" || true
           grep -iE "firebase|flutter:|exception" "$RUNNER_TEMP/app.log" | cut -c1-220 | tail -40 || true
+          if grep -q "initialMessage failed" "$RUNNER_TEMP/app.log"; then
+            echo "::error::Push notifications did not start with the app"; exit 1
+          fi
           if grep -qE "FIRApp.*(no app|not been configured)|Could not locate configuration file" "$RUNNER_TEMP/app.log"; then
             echo "::error::Firebase was not configured"; exit 1
           fi
