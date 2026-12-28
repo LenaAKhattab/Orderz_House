@@ -1,0 +1,428 @@
+/* Freelancer guided overview. Uses the dashboard tokens only; logical properties keep RTL and LTR equal. */
+.fgo {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.fgo h2,
+.fgo h3,
+.fgo p,
+.fgo ol,
+.fgo ul,
+.fgo dl,
+.fgo dd {
+  margin: 0;
+  padding: 0;
+}
+
+.fgo ol,
+.fgo ul {
+  list-style: none;
+}
+
+.fgo-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  padding: 28px;
+  border-radius: var(--dash-radius-lg);
+  background: var(--dash-primary);
+  color: var(--dash-text-inverse);
+}
+
+.fgo-hero__eyebrow {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--dash-secondary);
+}
+
+.fgo-hero h2 {
+  margin-block: 6px 20px;
+  font-size: 1.6rem;
+  line-height: 1.45;
+  font-weight: 800;
+  color: inherit;
+  text-wrap: balance;
+}
+
+.fgo-hero__track,
+.fgo-meter__track {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--dash-active);
+}
+
+.fgo-hero__track {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.fgo-hero__track span,
+.fgo-meter__track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dash-secondary);
+}
+
+.fgo-meter__track span {
+  background: var(--dash-primary);
+}
+
+.fgo-hero__progress small {
+  display: block;
+  margin-block-start: 8px;
+  font-size: 0.88rem;
+}
+
+.fgo-next {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 22px;
+  border-radius: var(--dash-radius-md);
+  background: var(--dash-input);
+  color: var(--dash-text);
+}
+
+.fgo-next h3 {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.fgo-next p {
+  color: var(--dash-text-secondary);
+  line-height: 1.7;
+}
+
+.fgo-next > .fdash-btn {
+  margin-block-start: 8px;
+}
+
+.fgo-consent {
+  display: grid;
+  gap: 10px;
+}
+
+.fgo-consent__check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fgo-consent__check input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--dash-primary);
+}
+
+.fgo-consent__status:empty {
+  display: none;
+}
+
+.fgo-consent__status {
+  color: var(--dash-warning) !important;
+}
+
+.fgo-consent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fgo-consent .fdash-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.fgo-stages,
+.fgo-blockers,
+.fgo-card {
+  padding: 20px;
+  min-width: 0;
+}
+
+.fgo-card__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--dash-text);
+}
+
+.fgo-card__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--dash-primary);
+}
+
+.fgo-card__icon svg,
+.fgo-stage__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fgo-stages ol {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-block-start: 18px;
+}
+
+.fgo-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 10px;
+  text-align: center;
+}
+
+.fgo-stage:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 21px;
+  inset-inline-start: calc(50% + 28px);
+  width: calc(100% - 44px);
+  height: 2px;
+  background: var(--dash-border);
+}
+
+.fgo-stage--complete:not(:last-child)::after {
+  background: var(--dash-success);
+}
+
+.fgo-stage__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--dash-hover);
+  border: 1.5px solid var(--dash-border);
+  color: var(--dash-text-muted);
+}
+
+.fgo-stage__text {
+  display: grid;
+  gap: 2px;
+}
+
+.fgo-stage__text strong {
+  font-size: 0.9rem;
+}
+
+.fgo-stage__text small {
+  font-size: 0.8rem;
+  color: var(--dash-text-muted);
+}
+
+.fgo-stage--complete .fgo-stage__icon {
+  background: var(--dash-success-bg);
+  border-color: var(--dash-success-border);
+  color: var(--dash-success);
+}
+
+.fgo-stage--in_progress .fgo-stage__icon,
+.fgo-stage--waiting .fgo-stage__icon {
+  background: var(--dash-info-bg);
+  border-color: var(--dash-info-border);
+  color: var(--dash-info);
+}
+
+.fgo-stage--action_required .fgo-stage__icon {
+  background: var(--dash-warning-bg);
+  border-color: var(--dash-warning-border);
+  color: var(--dash-warning);
+}
+
+.fgo-stage--blocked .fgo-stage__icon {
+  background: var(--dash-danger-bg);
+  border-color: var(--dash-danger-border);
+  color: var(--dash-danger);
+}
+
+.fgo-stage.is-current .fgo-stage__icon {
+  background: var(--dash-primary);
+  border-color: var(--dash-primary);
+  color: var(--dash-text-inverse);
+}
+
+.fgo-blockers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--dash-border-muted);
+}
+
+.fgo-blockers li:last-child {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+
+.fgo-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+}
+
+.fgo-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.fgo-card__text {
+  color: var(--dash-text-secondary);
+  line-height: 1.75;
+}
+
+.fgo-rows {
+  display: grid;
+}
+
+.fgo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.fgo-rows .fgo-row:not(:last-child) {
+  border-block-end: 1px solid var(--dash-border-muted);
+}
+
+.fgo-row small {
+  display: block;
+  color: var(--dash-text-muted);
+}
+
+.fgo-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--dash-hover);
+  color: var(--dash-text-secondary);
+}
+
+.fgo-pill--complete,
+.fgo-pill--assessment_passed {
+  background: var(--dash-success-bg);
+  color: var(--dash-success);
+}
+
+.fgo-pill--action_required,
+.fgo-pill--assessment_ready {
+  background: var(--dash-warning-bg);
+  color: #8a4f00;
+}
+
+.fgo-pill--blocked,
+.fgo-pill--assessment_failed {
+  background: var(--dash-danger-bg);
+  color: var(--dash-danger);
+}
+
+.fgo-pill--waiting,
+.fgo-pill--in_progress,
+.fgo-pill--assessment_submitted,
+.fgo-pill--assessment_under_review {
+  background: var(--dash-info-bg);
+  color: var(--dash-info);
+}
+
+.fgo-meter {
+  display: grid;
+  gap: 6px;
+}
+
+.fgo-meter__head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fgo-note {
+  padding: 10px 12px !important;
+  border-radius: var(--dash-radius-sm);
+  background: var(--dash-info-bg);
+  color: var(--dash-info);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.fgo-note--success {
+  background: var(--dash-success-bg);
+  color: var(--dash-success);
+  font-weight: 700;
+}
+
+.fgo-muted {
+  font-size: 0.8rem;
+  color: var(--dash-text-muted);
+}
+
+.fgo-count strong {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--dash-primary);
+}
+
+.fgo-count--idle strong {
+  font-size: 1.35rem;
+}
+
+@media (max-width: 860px) {
+  .fgo-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .fgo-hero h2 {
+    font-size: 1.3rem;
+    margin-block-end: 14px;
+  }
+
+  .fgo-next > .fdash-btn {
+    width: 100%;
+  }
+
+  .fgo-stages ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .fgo-stage {
+    grid-template-columns: 44px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    text-align: start;
+  }
+
+  .fgo-stage:not(:last-child)::after {
+    inset-block-start: 46px;
+    inset-inline-start: 21px;
+    width: 2px;
+    height: 14px;
+  }
+}

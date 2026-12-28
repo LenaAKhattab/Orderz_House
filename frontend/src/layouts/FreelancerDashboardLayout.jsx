@@ -148,6 +148,11 @@ export default function FreelancerDashboardLayout() {
     };
   }, [isClient, user]);
 
+  // Hides the menu entry only; the pages and their records stay reachable.
+  const [legacyCoursesRetired, setLegacyCoursesRetired] = useState(
+    () => Boolean(getFreelancerCoursesFocusCached()?.legacyCoursesRetired),
+  );
+
   const shellConfig = useMemo(() => {
 
     if (isClient) {
@@ -173,7 +178,9 @@ export default function FreelancerDashboardLayout() {
     return {
 
       navMain: FREELANCER_NAV_MAIN.filter(
-        (item) => !item.requiresInstitutionMembership || isInstitutionMember,
+        (item) =>
+          (!item.requiresInstitutionMembership || isInstitutionMember) &&
+          !(legacyCoursesRetired && item.to === FREELANCER_COURSES_PATH),
       ),
 
       navFooter: FREELANCER_NAV_FOOTER,
@@ -188,7 +195,7 @@ export default function FreelancerDashboardLayout() {
 
     };
 
-  }, [isClient, isInstitutionMember]);
+  }, [isClient, isInstitutionMember, legacyCoursesRetired]);
 
 
 
@@ -209,7 +216,10 @@ export default function FreelancerDashboardLayout() {
 
   useEffect(() => {
     if (isClient) return undefined;
-    const sync = (focus) => setCoursesNavBadgeKey(focus?.sidebarBadgeKey || null);
+    const sync = (focus) => {
+      setCoursesNavBadgeKey(focus?.sidebarBadgeKey || null);
+      setLegacyCoursesRetired(Boolean(focus?.legacyCoursesRetired));
+    };
     const unsub = subscribeFreelancerCoursesFocus(sync);
     sync(getFreelancerCoursesFocusCached());
 

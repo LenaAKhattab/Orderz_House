@@ -32,7 +32,7 @@ const STARTER_PENDING_START_MESSAGE_AR =
 
 const STARTER_TRIAL_DURATION_DAYS = 10;
 
-/** Stripe/self-checkout paid term start policy (admin path remains COMPANY_APPROVAL_TIME). */
+/** Paid term start policy, for checkout and approved activation requests alike. */
 const PAID_MEMBERSHIP_STRIPE_PERIOD_START = "FIRST_REAL_ORDER";
 
 const REAL_ORDER_SOURCE_TYPES = Object.freeze([

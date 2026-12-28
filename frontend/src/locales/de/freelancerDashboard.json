@@ -1409,5 +1409,178 @@
       "title": "Wie nutze ich den OrderzHouse-KI-Assistenten?",
       "body": "Der Assistent erklärt, wie die Plattform funktioniert. Er ändert weder Auftragsstatus noch Verdienste und stellt keine finanzielle Zusage dar."
     }
+  },
+  "guided": {
+    "ariaLabel": "Ihr beruflicher Weg",
+    "eyebrow": "Ihr beruflicher Weg",
+    "title": "{{name}}, das ist Ihr nächster Schritt",
+    "titleNoName": "Das ist Ihr nächster Schritt",
+    "progress": "{{done}} von {{total}} Etappen abgeschlossen",
+    "stagesTitle": "Ihre Etappen",
+    "blockersTitle": "Was Sie derzeit an der Auftragsannahme hindert",
+    "todosTitle": "Benötigt ebenfalls Ihre Aufmerksamkeit",
+    "optional": "Freiwillig",
+    "stages": {
+      "account": "Konto und E-Mail",
+      "identity": "Identitätsprüfung",
+      "package": "Paket und Zahlung",
+      "company_activation": "Freigabe durch das Unternehmen",
+      "training": "Berufliche Schulung",
+      "orders": "Aufträge annehmen"
+    },
+    "status": {
+      "complete": "Abgeschlossen",
+      "action_required": "Ihre Aktion erforderlich",
+      "in_progress": "In Bearbeitung",
+      "waiting": "In Prüfung",
+      "blocked": "Angehalten",
+      "locked": "Noch nicht freigeschaltet",
+      "not_available": "Derzeit nicht verfügbar"
+    },
+    "actions": {
+      "complete_profile": {
+        "title": "Vervollständigen Sie Ihre Grunddaten",
+        "body": "Ergänzen Sie Ihren Vor- und Familiennamen.",
+        "cta": "Daten vervollständigen"
+      },
+      "verify_email": {
+        "title": "Bestätigen Sie Ihre E-Mail-Adresse",
+        "body": "Für die Aktivierung benötigen wir eine bestätigte E-Mail-Adresse.",
+        "cta": "Einstellungen öffnen"
+      },
+      "verify_identity": {
+        "title": "Bestätigen Sie Ihre Identität",
+        "body": "Laden Sie klare Fotos beider Seiten Ihres Ausweises zur Prüfung hoch.",
+        "cta": "Identität bestätigen"
+      },
+      "choose_package": {
+        "title": "Wählen Sie Ihr Paket",
+        "body": "Für Gebote und Aufträge benötigen Sie ein gültiges Paket.",
+        "cta": "Pakete ansehen"
+      },
+      "complete_payment": {
+        "title": "Schließen Sie die Zahlung ab",
+        "body": "Die Zahlung für Ihr Paket ist nicht abgeschlossen.",
+        "cta": "Weiter zur Zahlung"
+      },
+      "start_training": {
+        "title": "Beginnen Sie die berufliche Schulung",
+        "body": "Schulung und Bewertung finden auf StudyzHouse statt.",
+        "cta": "Schulung beginnen"
+      },
+      "confirm_training_account": {
+        "title": "Bestätigen Sie Ihr StudyzHouse-Konto",
+        "body": "Melden Sie sich dort an, um die Verknüpfung zu bestätigen.",
+        "cta": "Verknüpfung bestätigen"
+      },
+      "continue_training": {
+        "title": "Melden Sie sich zur Schulung an",
+        "body": "Ihr Konto ist verknüpft. Beginnen Sie Ihren Lernweg auf StudyzHouse.",
+        "cta": "Schulung fortsetzen"
+      },
+      "continue_lessons": {
+        "title": "Setzen Sie Ihre Lektionen fort",
+        "body": "Schließen Sie die Pflichtlektionen ab, um zu den Praxisaufgaben zu gelangen.",
+        "cta": "Lektionen fortsetzen"
+      },
+      "continue_tasks": {
+        "title": "Erledigen Sie die Praxisaufgaben",
+        "body": "Bestehen Sie die Pflichtaufgaben, um die Abschlussbewertung freizuschalten.",
+        "cta": "Aufgaben fortsetzen"
+      },
+      "take_final_assessment": {
+        "title": "Sie sind bereit für die Abschlussbewertung",
+        "body": "Sie haben alle Pflichtlektionen und -aufgaben abgeschlossen.",
+        "cta": "Bewertung beginnen"
+      },
+      "review_assessment_result": {
+        "title": "Sehen Sie sich Ihr Ergebnis an",
+        "body": "Die Abschlussbewertung wurde nicht bestanden. Das Feedback finden Sie auf StudyzHouse.",
+        "cta": "Ergebnis ansehen"
+      },
+      "renew_qualification": {
+        "title": "Erneuern Sie Ihre Qualifikation",
+        "body": "Ihre StudyzHouse-Qualifikation ist abgelaufen.",
+        "cta": "Qualifikation erneuern"
+      },
+      "contact_support": {
+        "title": "Kontaktieren Sie uns",
+        "body": "Ihr Konto muss von unserem Support geprüft werden.",
+        "cta": "Support kontaktieren"
+      },
+      "wait_for_review": {
+        "title": "Ihre Anfrage wird geprüft",
+        "body": "Sie müssen jetzt nichts tun. Wir informieren Sie über das Ergebnis."
+      },
+      "browse_orders": {
+        "title": "Beginnen Sie zu arbeiten",
+        "body": "Ihr Konto ist bereit für Aufträge.",
+        "cta": "Aufträge ansehen"
+      }
+    },
+    "blockers": {
+      "account_inactive": "Ihr Konto ist nicht aktiv",
+      "profile_incomplete": "Ihre Grunddaten sind unvollständig",
+      "email_not_verified": "Ihre E-Mail-Adresse ist nicht bestätigt",
+      "identity_not_verified": "Ihre Identität ist nicht bestätigt",
+      "identity_rejected": "Ihre Identitätsprüfung wurde abgelehnt; bitte erneut einreichen",
+      "identity_recapture_required": "Wir benötigen ein neues Foto Ihres Ausweises",
+      "identity_under_review": "Ihre Identität wird geprüft",
+      "company_approval_pending": "Freigabe durch das Unternehmen steht aus",
+      "company_approval_rejected": "Das Konto wurde nicht freigegeben",
+      "package_missing": "Ihr Konto hat kein Paket",
+      "package_expired": "Ihr Paket ist abgelaufen",
+      "payment_incomplete": "Die Zahlung ist nicht abgeschlossen",
+      "payment_hold": "Das Konto ist nach einer fehlgeschlagenen Zahlung gesperrt",
+      "activation_fee_unpaid": "Die Aktivierungsgebühr ist nicht bezahlt",
+      "training_required": "Die berufliche Schulung ist nicht abgeschlossen",
+      "account_restricted": "Ihr Konto unterliegt Einschränkungen",
+      "not_eligible": "Ihr Konto ist derzeit nicht berechtigt"
+    },
+    "accountCard": {
+      "title": "Identität und Paket",
+      "identity": "Identität",
+      "package": "Paket",
+      "company": "Freigabe durch das Unternehmen",
+      "noPackage": "Kein Paket"
+    },
+    "training": {
+      "title": "Schulung auf StudyzHouse",
+      "lessons": "Pflichtlektionen",
+      "tasks": "Praxisaufgaben",
+      "assessment": "Abschlussbewertung",
+      "unavailable": "Die StudyzHouse-Schulung ist derzeit nicht verfügbar.",
+      "notStarted": "Sie haben die Schulung noch nicht begonnen.",
+      "synced": "Zuletzt aktualisiert: {{date}}",
+      "syncDelayed": "Dies ist das zuletzt empfangene Ergebnis. Eine verspätete Aktualisierung ändert nichts an Ihrem Fortschritt.",
+      "qualified": "Beruflich qualifiziert seit {{date}}",
+      "assessmentStatus": {
+        "locked": "Öffnet nach Lektionen und Aufgaben",
+        "ready": "Startbereit",
+        "submitted": "Eingereicht",
+        "under_review": "In Prüfung",
+        "passed": "Bestanden",
+        "failed": "Nicht bestanden"
+      }
+    },
+    "membership": {
+      "title": "Laufzeit der Mitgliedschaft",
+      "none": "Ihr Konto hat keine bezahlte Mitgliedschaft.",
+      "waiting_first_order": "Ihre Laufzeit hat noch nicht begonnen. Sie beginnt, wenn Ihnen der erste echte Auftrag zugewiesen wird, nicht bei einem Gebot.",
+      "waiting_trial_start": "Ihre Testphase hat noch nicht begonnen. Sie beginnt erst, wenn Sie sie starten.",
+      "running": "Ihre Mitgliedschaft gilt bis {{date}}.",
+      "not_running": "Derzeit läuft keine Laufzeit.",
+      "daysLeft": "Tage übrig",
+      "notStarted": "Nicht begonnen"
+    },
+    "consent": {
+      "title": "Konto mit StudyzHouse verknüpfen",
+      "body": "Wir leiten Sie zu StudyzHouse weiter, wo Sie sich anmelden und die Verknüpfung bestätigen. Wir geben nur eine eigens dafür erstellte Kennung weiter, niemals Ihre E-Mail-Adresse, Dokumente oder Zahlungsdaten.",
+      "agree": "Ich stimme der Verknüpfung zu",
+      "cancel": "Abbrechen",
+      "sending": "Wird vorbereitet…",
+      "queued": "Ihre Anfrage ist gespeichert, aber StudyzHouse antwortet gerade nicht. Versuchen Sie es in Kürze erneut.",
+      "error": "Die Schulung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
+    }
   }
 }

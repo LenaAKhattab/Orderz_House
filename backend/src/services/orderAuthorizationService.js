@@ -235,6 +235,11 @@ async function assertFreelancerCanBidOrder(freelancerUserId, orderOrId, clientMa
       await membershipEligibility.assertMarketplaceApplyGates(clientMaybe || null, freelancerUserId, {
         membership,
       });
+    } else {
+      await require("./externalTrainingRequirementService").assertExternalTraining(
+        freelancerUserId,
+        clientMaybe || null,
+      );
     }
   } catch (gateErr) {
     if (gateErr?.statusCode) throw gateErr;
@@ -265,6 +270,11 @@ async function assertFreelancerCanClaimOrder(freelancerUserId, orderOrId, client
       await membershipEligibility.assertMarketplaceApplyGates(clientMaybe || null, freelancerUserId, {
         membership,
       });
+    } else {
+      await require("./externalTrainingRequirementService").assertExternalTraining(
+        freelancerUserId,
+        clientMaybe || null,
+      );
     }
   } catch (gateErr) {
     if (gateErr?.statusCode) throw gateErr;

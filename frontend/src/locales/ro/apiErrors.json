@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "Perioada plătită de membru s-a încheiat.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "Trainingul pentru membru plătit nu este configurat încă.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "Finalizați configurarea trainingului necesar înainte de a solicita activarea.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "Finalizați trainingul necesar înainte de a solicita activarea membrului.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "Finalizați mai întâi trainingul necesar.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "Plătiți taxa de verificare a contului înainte de a activa membru marketplace.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "Statusul taxei de verificare nu a putut fi confirmat. Activarea membrului este blocată.",
     "MIGRATION_REQUIRED": "Această funcție necesită o actualizare a bazei de date. Încercați din nou mai târziu.",

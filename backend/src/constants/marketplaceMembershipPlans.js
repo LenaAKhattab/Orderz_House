@@ -164,8 +164,8 @@ const E1_PLAN_SPECS = Object.freeze({
 const MEMBERSHIP_BID_DISTRIBUTION = "FULL_CYCLE_GRANT_WITH_DAILY_SPEND_LIMIT";
 const MEMBERSHIP_ACTIVATION_REQUIRES_VERIFICATION = "YES";
 const PAID_MEMBERSHIP_ACTIVATION_REQUIRES_TRAINING = "YES";
-/** Admin / company-approval activation path (unchanged). */
-const PAID_MEMBERSHIP_PERIOD_START = "COMPANY_APPROVAL_TIME";
+/** Activation-request path: approval grants the entitlement; the term starts on first real order. */
+const PAID_MEMBERSHIP_PERIOD_START = "FIRST_REAL_ORDER";
 /** Stripe self-checkout path (Marketplace-M1+): term starts on first real order. */
 const PAID_MEMBERSHIP_STRIPE_PERIOD_START = "FIRST_REAL_ORDER";
 /** Exact base codes; versioned special_offer_* recognized via isSpecialOfferMembershipTier. */

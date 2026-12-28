@@ -1442,5 +1442,178 @@
       "title": "Cum folosesc asistentul OrderzHouse AI?",
       "body": "Asistentul explică modul de funcționare a platformei. Nu modifică starea comenzilor sau câștigurile și nu reprezintă un angajament financiar."
     }
+  },
+  "guided": {
+    "ariaLabel": "Parcursul dvs. profesional",
+    "eyebrow": "Parcursul dvs. profesional",
+    "title": "{{name}}, acesta este următorul pas",
+    "titleNoName": "Acesta este următorul pas",
+    "progress": "{{done}} din {{total}} etape finalizate",
+    "stagesTitle": "Etapele dvs.",
+    "blockersTitle": "Ce vă împiedică acum să preluați comenzi",
+    "todosTitle": "Necesită și ele atenția dvs.",
+    "optional": "Opțional",
+    "stages": {
+      "account": "Cont și e-mail",
+      "identity": "Verificarea identității",
+      "package": "Pachet și plată",
+      "company_activation": "Aprobarea companiei",
+      "training": "Instruire profesională",
+      "orders": "Preluarea comenzilor"
+    },
+    "status": {
+      "complete": "Finalizat",
+      "action_required": "Necesită acțiunea dvs.",
+      "in_progress": "În desfășurare",
+      "waiting": "În verificare",
+      "blocked": "Suspendat",
+      "locked": "Încă nu este deschis",
+      "not_available": "Indisponibil momentan"
+    },
+    "actions": {
+      "complete_profile": {
+        "title": "Completați datele de bază",
+        "body": "Adăugați prenumele și numele de familie.",
+        "cta": "Completați datele"
+      },
+      "verify_email": {
+        "title": "Confirmați adresa de e-mail",
+        "body": "Pentru activare avem nevoie de un e-mail confirmat.",
+        "cta": "Deschideți setările"
+      },
+      "verify_identity": {
+        "title": "Verificați-vă identitatea",
+        "body": "Încărcați fotografii clare ale ambelor fețe ale actului de identitate.",
+        "cta": "Verificați identitatea"
+      },
+      "choose_package": {
+        "title": "Alegeți pachetul",
+        "body": "Aveți nevoie de un pachet valabil pentru a licita și a prelua comenzi.",
+        "cta": "Vedeți pachetele"
+      },
+      "complete_payment": {
+        "title": "Finalizați plata",
+        "body": "Plata pachetului nu este finalizată.",
+        "cta": "Continuați plata"
+      },
+      "start_training": {
+        "title": "Începeți instruirea profesională",
+        "body": "Instruirea și evaluarea au loc pe StudyzHouse.",
+        "cta": "Începeți instruirea"
+      },
+      "confirm_training_account": {
+        "title": "Confirmați contul StudyzHouse",
+        "body": "Autentificați-vă acolo pentru a confirma asocierea.",
+        "cta": "Confirmați asocierea"
+      },
+      "continue_training": {
+        "title": "Înscrieți-vă la instruire",
+        "body": "Contul este asociat. Începeți parcursul pe StudyzHouse.",
+        "cta": "Continuați instruirea"
+      },
+      "continue_lessons": {
+        "title": "Continuați lecțiile",
+        "body": "Finalizați lecțiile obligatorii pentru a ajunge la sarcinile practice.",
+        "cta": "Continuați lecțiile"
+      },
+      "continue_tasks": {
+        "title": "Finalizați sarcinile practice",
+        "body": "Promovați sarcinile obligatorii pentru a deschide evaluarea finală.",
+        "cta": "Continuați sarcinile"
+      },
+      "take_final_assessment": {
+        "title": "Sunteți gata pentru evaluarea finală",
+        "body": "Ați finalizat lecțiile și sarcinile obligatorii.",
+        "cta": "Începeți evaluarea"
+      },
+      "review_assessment_result": {
+        "title": "Consultați rezultatul evaluării",
+        "body": "Evaluarea finală nu a fost promovată. Vedeți observațiile pe StudyzHouse.",
+        "cta": "Vedeți rezultatul"
+      },
+      "renew_qualification": {
+        "title": "Reînnoiți calificarea",
+        "body": "Calificarea dvs. StudyzHouse a expirat.",
+        "cta": "Reînnoiți calificarea"
+      },
+      "contact_support": {
+        "title": "Contactați-ne",
+        "body": "Contul dvs. trebuie verificat de echipa de asistență.",
+        "cta": "Contactați asistența"
+      },
+      "wait_for_review": {
+        "title": "Cererea dvs. este în verificare",
+        "body": "Nu aveți nimic de făcut acum. Vă vom anunța rezultatul."
+      },
+      "browse_orders": {
+        "title": "Începeți lucrul",
+        "body": "Contul dvs. este gata să preia comenzi.",
+        "cta": "Vedeți comenzile"
+      }
+    },
+    "blockers": {
+      "account_inactive": "Contul dvs. nu este activ",
+      "profile_incomplete": "Datele de bază sunt incomplete",
+      "email_not_verified": "Adresa de e-mail nu este confirmată",
+      "identity_not_verified": "Identitatea nu este verificată",
+      "identity_rejected": "Cererea de verificare a fost respinsă; trimiteți-o din nou",
+      "identity_recapture_required": "Avem nevoie de o fotografie nouă a actului de identitate",
+      "identity_under_review": "Identitatea este în verificare",
+      "company_approval_pending": "Se așteaptă aprobarea companiei",
+      "company_approval_rejected": "Contul nu a fost aprobat",
+      "package_missing": "Contul nu are niciun pachet",
+      "package_expired": "Pachetul a expirat",
+      "payment_incomplete": "Plata nu este finalizată",
+      "payment_hold": "Contul este suspendat după o plată eșuată",
+      "activation_fee_unpaid": "Taxa de activare nu este plătită",
+      "training_required": "Instruirea profesională nu este finalizată",
+      "account_restricted": "Contul are restricții",
+      "not_eligible": "Contul nu este eligibil momentan"
+    },
+    "accountCard": {
+      "title": "Identitate și pachet",
+      "identity": "Identitate",
+      "package": "Pachet",
+      "company": "Aprobarea companiei",
+      "noPackage": "Fără pachet"
+    },
+    "training": {
+      "title": "Instruire pe StudyzHouse",
+      "lessons": "Lecții obligatorii",
+      "tasks": "Sarcini practice",
+      "assessment": "Evaluare finală",
+      "unavailable": "Instruirea StudyzHouse nu este disponibilă momentan.",
+      "notStarted": "Nu ați început încă instruirea.",
+      "synced": "Ultima actualizare: {{date}}",
+      "syncDelayed": "Acesta este ultimul rezultat primit. O actualizare întârziată nu vă afectează progresul.",
+      "qualified": "Calificat profesional din {{date}}",
+      "assessmentStatus": {
+        "locked": "Se deschide după lecții și sarcini",
+        "ready": "Gata de începere",
+        "submitted": "Trimisă",
+        "under_review": "În verificare",
+        "passed": "Promovată",
+        "failed": "Nepromovată"
+      }
+    },
+    "membership": {
+      "title": "Durata abonamentului",
+      "none": "Contul nu are un abonament plătit.",
+      "waiting_first_order": "Durata nu a început. Începe când vi se atribuie prima comandă reală, nu când licitați.",
+      "waiting_trial_start": "Perioada de probă nu a început. Începe doar când alegeți să o porniți.",
+      "running": "Abonamentul este valabil până la {{date}}.",
+      "not_running": "Nu există o durată în curs.",
+      "daysLeft": "zile rămase",
+      "notStarted": "Neîncepută"
+    },
+    "consent": {
+      "title": "Asociați contul cu StudyzHouse",
+      "body": "Vă vom duce pe StudyzHouse pentru a vă autentifica și a confirma asocierea. Transmitem doar un identificator creat pentru această asociere, niciodată e-mailul, documentele sau datele de plată.",
+      "agree": "Sunt de acord cu asocierea conturilor",
+      "cancel": "Anulați",
+      "sending": "Se pregătește…",
+      "queued": "Cererea este salvată, dar StudyzHouse nu răspunde acum. Încercați din nou în scurt timp.",
+      "error": "Instruirea nu a putut fi pornită. Încercați din nou."
+    }
   }
 }

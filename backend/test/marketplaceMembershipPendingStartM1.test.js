@@ -108,7 +108,7 @@ describe("M1 status model constants", () => {
   });
 
   it("locks Stripe period start vs admin approval start policies", () => {
-    assert.equal(PAID_MEMBERSHIP_PERIOD_START, "COMPANY_APPROVAL_TIME");
+    assert.equal(PAID_MEMBERSHIP_PERIOD_START, "FIRST_REAL_ORDER");
     assert.equal(PAID_MEMBERSHIP_STRIPE_PERIOD_START, "FIRST_REAL_ORDER");
     assert.ok(PAID_MARKETPLACE_MEMBERSHIP_TIER_CODES.includes("silver"));
     assert.ok(PAID_MARKETPLACE_MEMBERSHIP_TIER_CODES.includes("pro"));

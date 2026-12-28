@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "De betaalde lidmaatschapsperiode is beëindigd.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "Training voor betaald lidmaatschap is nog niet geconfigureerd.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "Voltooi de vereiste trainingsconfiguratie voordat u activering aanvraagt.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "Voltooi de vereiste training voordat u lidmaatschapsactivering aanvraagt.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "Voltooi eerst de vereiste training.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "Betaal de accountverificatievergoeding voordat u het marktplaats-lidmaatschap activeert.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "De status van de verificatievergoeding kon niet worden bevestigd. Lidmaatschapsactivering is geblokkeerd.",
     "MIGRATION_REQUIRED": "Deze functie vereist een database-update. Probeer het later opnieuw.",

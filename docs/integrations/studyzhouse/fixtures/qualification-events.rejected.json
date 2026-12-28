@@ -1,0 +1,438 @@
+[
+  {
+    "description": "Mock evaluation",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "EVIDENCE_NOT_ACCEPTED"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 9,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "passed",
+      "qualificationStatus": "qualified",
+      "evidenceType": "mock",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Self-reported evaluation",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "EVIDENCE_NOT_ACCEPTED"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 9,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "passed",
+      "qualificationStatus": "qualified",
+      "evidenceType": "self_reported",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Qualified without evidence",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "EVIDENCE_NOT_ACCEPTED"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 9,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "passed",
+      "qualificationStatus": "qualified",
+      "evidenceType": "none",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Qualified with an unfinished task",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "QUALIFICATION_INCONSISTENT"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 9,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 2,
+      "finalAssessmentStatus": "passed",
+      "qualificationStatus": "qualified",
+      "evidenceType": "human_reviewed",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Qualified without a passed assessment",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "QUALIFICATION_INCONSISTENT"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 9,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "submitted",
+      "qualificationStatus": "qualified",
+      "evidenceType": "human_reviewed",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Personal data included",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "UNEXPECTED_FIELD"
+    },
+    "body": {
+      "eventId": "evt_demo_0001",
+      "schemaVersion": "1",
+      "revision": 1,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z",
+      "email": "learner@example.test"
+    }
+  },
+  {
+    "description": "Unsupported schema version",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "UNSUPPORTED_SCHEMA_VERSION"
+    },
+    "body": {
+      "eventId": "evt_demo_0001",
+      "schemaVersion": "2",
+      "revision": 1,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Different OrderzHouse account",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "SUBJECT_MISMATCH"
+    },
+    "body": {
+      "eventId": "evt_demo_0101",
+      "schemaVersion": "1",
+      "revision": 20,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "d4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a23",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Different student",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "STUDENT_MISMATCH"
+    },
+    "body": {
+      "eventId": "evt_demo_0102",
+      "schemaVersion": "1",
+      "revision": 20,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_999",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Different enrollment",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "ENROLLMENT_MISMATCH"
+    },
+    "body": {
+      "eventId": "evt_demo_0103",
+      "schemaVersion": "1",
+      "revision": 20,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_999",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Unknown course",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "COURSE_POLICY_NOT_ACCEPTED"
+    },
+    "body": {
+      "eventId": "evt_demo_0104",
+      "schemaVersion": "1",
+      "revision": 20,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_other",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Unknown policy version",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "COURSE_POLICY_NOT_ACCEPTED"
+    },
+    "body": {
+      "eventId": "evt_demo_0105",
+      "schemaVersion": "1",
+      "revision": 20,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_0",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Unknown link",
+    "expect": {
+      "httpStatus": 422,
+      "outcome": "rejected",
+      "code": "LINK_UNKNOWN"
+    },
+    "body": {
+      "eventId": "evt_demo_0106",
+      "schemaVersion": "1",
+      "revision": 1,
+      "linkId": "8b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e12",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Same event id, different content",
+    "expect": {
+      "httpStatus": 409,
+      "outcome": "rejected",
+      "code": "EVENT_ID_CONFLICT"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 21,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Same revision, different content",
+    "expect": {
+      "httpStatus": 409,
+      "outcome": "rejected",
+      "code": "REVISION_CONFLICT"
+    },
+    "body": {
+      "eventId": "evt_demo_0107",
+      "schemaVersion": "1",
+      "revision": 10,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 3,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  }
+]

@@ -1304,6 +1304,18 @@ export const getFreelancerDashboardSummaryRequest = async () => {
   return data;
 };
 
+/** Server-side readiness projection. 404 while the guided overview is off. */
+export const getFreelancerReadinessRequest = async () => {
+  const { data } = await api.get("/freelancer/readiness", { timeout: 20000 });
+  return data;
+};
+
+/** Starts explicit StudyzHouse account linking; `activationUrl` is null while the request is queued. */
+export const createTrainingGrantRequest = async ({ courseId, consent }) => {
+  const { data } = await api.post("/freelancer/training/activation-grants", { courseId, consent }, { timeout: 20000 });
+  return data;
+};
+
 export const getOnboardingMyCurrentRequest = async () => {
   const { data } = await api.get("/onboarding/my-current", { timeout: 12000 });
   return data;

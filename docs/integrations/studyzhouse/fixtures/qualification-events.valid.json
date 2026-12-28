@@ -1,0 +1,198 @@
+[
+  {
+    "description": "Learner confirmed the link and enrolled",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "applied"
+    },
+    "body": {
+      "eventId": "evt_demo_0001",
+      "schemaVersion": "1",
+      "revision": 1,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 0,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 0,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-01T09:00:00.000Z"
+    }
+  },
+  {
+    "description": "Lessons in progress",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "applied"
+    },
+    "body": {
+      "eventId": "evt_demo_0004",
+      "schemaVersion": "1",
+      "revision": 4,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 7,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 1,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-08T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Final assessment ready",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "applied"
+    },
+    "body": {
+      "eventId": "evt_demo_0006",
+      "schemaVersion": "1",
+      "revision": 6,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "ready",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-15T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Same event delivered again",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "duplicate"
+    },
+    "body": {
+      "eventId": "evt_demo_0006",
+      "schemaVersion": "1",
+      "revision": 6,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "ready",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-15T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Older revision arriving late",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "stale"
+    },
+    "body": {
+      "eventId": "evt_demo_0005",
+      "schemaVersion": "1",
+      "revision": 5,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "active",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 11,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 2,
+      "finalAssessmentStatus": "locked",
+      "qualificationStatus": "not_qualified",
+      "evidenceType": "none",
+      "qualifiedAt": null,
+      "updatedAt": "2026-12-12T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Qualified after human review; revisions 7 and 8 were lost",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "applied"
+    },
+    "body": {
+      "eventId": "evt_demo_0009",
+      "schemaVersion": "1",
+      "revision": 9,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "passed",
+      "qualificationStatus": "qualified",
+      "evidenceType": "human_reviewed",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-20T10:00:00.000Z"
+    }
+  },
+  {
+    "description": "Explicit revocation",
+    "expect": {
+      "httpStatus": 200,
+      "outcome": "applied"
+    },
+    "body": {
+      "eventId": "evt_demo_0010",
+      "schemaVersion": "1",
+      "revision": 10,
+      "linkId": "7b0c2f52-6b1e-4c55-9a0a-3c1d5a8f0e11",
+      "orderzSubjectId": "c4a1c2be-02b7-4d0e-8a35-5f5b3a9d7a22",
+      "studentId": "stu_demo_100",
+      "courseId": "course_demo_content_writing",
+      "enrollmentId": "enr_demo_100",
+      "enrollmentStatus": "completed",
+      "policyVersion": "policy_demo_1",
+      "requiredLessons": 12,
+      "completedRequiredLessons": 12,
+      "requiredTasks": 3,
+      "passedRequiredTasks": 3,
+      "finalAssessmentStatus": "passed",
+      "qualificationStatus": "revoked",
+      "evidenceType": "human_reviewed",
+      "qualifiedAt": "2026-12-20T10:00:00.000Z",
+      "updatedAt": "2026-12-22T10:00:00.000Z"
+    }
+  }
+]
