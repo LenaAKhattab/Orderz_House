@@ -92,7 +92,7 @@ const STATE_TEXTS = new Set([
   "revoked",
 ]);
 
-export function TrainingCard({ training }) {
+export function TrainingCard({ training, children }) {
   const { t, locale } = useTranslation();
   const { progress, finalAssessment, status } = training;
   const stateText = STATE_TEXTS.has(status) ? t(`${K}.training.state.${status}`) : null;
@@ -131,6 +131,7 @@ export function TrainingCard({ training }) {
           {status === "not_linked" && !training.required ? ` (${t(`${K}.optional`)})` : ""}
         </p>
       )}
+      {children}
     </Card>
   );
 }
