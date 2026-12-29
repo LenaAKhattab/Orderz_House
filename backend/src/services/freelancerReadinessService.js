@@ -2,12 +2,12 @@
  * Readiness projection for one freelancer. Reuses the live services and gates; decides nothing itself.
  */
 const { pool } = require("../config/db");
-const { getStudyzhouseConfig, isSafeBaseUrl } = require("../config/studyzhouseIntegration");
+const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
 const { buildReadinessProjection } = require("../utils/freelancerReadinessModel");
 const externalTraining = require("./externalTrainingRequirementService");
-const { resolveTrainingEntitlement } = require("./studyzhouseAccountLinkService");
+const { resolveTrainingEntitlement } = require("./trainingEntitlementService");
 
-const NO_RECORDS = Object.freeze({ userCreatedAt: null, link: null, snapshots: [], cohort: null });
+const NO_RECORDS = Object.freeze({ link: null, snapshot: null, cohort: null });
 
 /** The projection must keep working where migration 224 is not applied yet. */
 async function loadRecordsIfPresent(freelancerUserId) {
@@ -32,6 +32,7 @@ async function evaluateLiveOrderGate(freelancerUserId, membership) {
     if (!err.publicCode) throw err;
     return { eligible: false, reason: err.publicCode };
   }
+  await externalTraining.noteWorkAccepted(freelancerUserId);
   return { eligible: true, reason: null };
 }
 
@@ -43,7 +44,7 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
   const { resolveCurrentMarketplaceMembershipForFreelancer } = require("./marketplaceMembershipsService");
   const { getEffectiveFreelancerRestrictions } = require("./freelancerAccountRestrictionsService");
 
-  const [userResult, identity, subscription, membership, records, restrictions, planResult] = await Promise.all([
+  const [userResult, identity, subscription, membership, records, restrictions, planResult, entitlement] = await Promise.all([
     pool.query(`SELECT first_name, family_name, email_verified, is_active FROM users WHERE id = $1`, [uid]),
     getCanonicalIdentityState(uid),
     getCurrentSubscriptionForFreelancer(uid),
@@ -55,6 +56,7 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
         WHERE fs.freelancer_user_id = $1 AND fs.is_current LIMIT 1`,
       [uid],
     ),
+    resolveTrainingEntitlement(uid, { config }),
   ]);
   const row = userResult.rows[0];
   if (!row) return null;
@@ -65,7 +67,7 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
     isActive: row.is_active === true,
   };
   const { training, requirement } = externalTraining.evaluateRecords(records, config, {
-    entitlement: resolveTrainingEntitlement(user, config),
+    entitlement,
     now,
   });
   const gate = await evaluateLiveOrderGate(uid, membership);
@@ -89,15 +91,11 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
     gate,
     requirement,
     training,
+    entitlement,
     restrictionScopes: restrictions.effectiveScopes,
   });
   return {
     ...projection,
-    training: {
-      ...projection.training,
-      offeredCourseId: config.integrationEnabled ? config.coursePolicies[0]?.courseId || null : null,
-      learnerUrl: config.integrationEnabled && isSafeBaseUrl(config.learnerUrl) ? config.learnerUrl : null,
-    },
     generatedAt: now.toISOString(),
     features: { training: config.integrationEnabled, legacyCoursesRetired: config.legacyCoursesRetired },
   };

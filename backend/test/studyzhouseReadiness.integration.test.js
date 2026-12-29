@@ -1,43 +1,43 @@
 /**
- * StudyzHouse foundation against Postgres (isolated database with synthetic users only).
+ * StudyzHouse integration against Postgres and a simulated peer (isolated database, synthetic users only).
  * Run: INTEGRATION_TEST_DATABASE_URL=… JWT_SECRET=… node --test test/studyzhouseReadiness.integration.test.js
  */
 const { describe, it, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const fs = require("node:fs");
 const http = require("node:http");
-const path = require("node:path");
 
 const { isIntegrationEnvConfigured } = require("./helpers/integrationEnv");
+const { startPeer } = require("./helpers/studyzhousePeerSimulator");
 const ready = isIntegrationEnvConfigured();
 const suite = ready ? describe : describe.skip;
 
-const FIXTURES = path.join(__dirname, "..", "..", "docs", "integrations", "studyzhouse", "fixtures");
-const fixture = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8"));
 const COURSE = "course_demo_content_writing";
-const POLICY = "policy_demo_1";
+const PASSWORD = "qa-only-password";
 const INBOUND_SECRET = crypto.randomBytes(32).toString("hex");
+const OUTBOUND_SECRET = crypto.randomBytes(32).toString("hex");
 
 const BASE_ENV = {
   STUDYZHOUSE_INTEGRATION_ENABLED: "1",
-  STUDYZHOUSE_BASE_URL: "https://studyzhouse.example",
+  FREELANCER_GUIDED_OVERVIEW_ENABLED: "1",
   STUDYZHOUSE_INBOUND_KEY_ID: "studyzhouse-test",
   STUDYZHOUSE_INBOUND_SECRET: INBOUND_SECRET,
   STUDYZHOUSE_OUTBOUND_KEY_ID: "orderzhouse-test",
-  STUDYZHOUSE_OUTBOUND_SECRET: crypto.randomBytes(32).toString("hex"),
-  STUDYZHOUSE_COURSE_POLICIES: `${COURSE}@${POLICY}`,
-  STUDYZHOUSE_ENTITLEMENT_POLICY: "verified_freelancers",
+  STUDYZHOUSE_OUTBOUND_SECRET: OUTBOUND_SECRET,
+  STUDYZHOUSE_COURSE_POLICIES: `${COURSE}@1`,
+  STUDYZHOUSE_ENTITLEMENT_SOURCES: "valid_package,training_purchase",
   STUDYZHOUSE_ENFORCEMENT_ENABLED: "",
-  STUDYZHOUSE_ENFORCEMENT_NEW_USERS_FROM: "",
+  STUDYZHOUSE_ENFORCEMENT_STARTS_AT: "",
 };
-const enforce = () => {
+const enforce = (startsAt = "2026-01-01T00:00:00Z") => {
   process.env.STUDYZHOUSE_ENFORCEMENT_ENABLED = "1";
-  process.env.STUDYZHOUSE_ENFORCEMENT_NEW_USERS_FROM = "2026-01-01T00:00:00Z";
+  process.env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT = startsAt;
 };
 
-suite("StudyzHouse foundation (Postgres)", () => {
+suite("StudyzHouse integration (Postgres)", () => {
   let pool;
+  let peer;
+  let passwordHash;
   let svc;
   let adminId;
   let silverPlanId;
@@ -49,9 +49,9 @@ suite("StudyzHouse foundation (Postgres)", () => {
     const { rows } = await pool.query(
       `INSERT INTO users (account_id, first_name, father_name, family_name, email, password_hash, role, country,
                           phone, whatsapp, gender, terms_accepted, email_verified, created_at)
-       VALUES ($1, 'QA', 'Test', 'User', $2, 'x', $3, 'JO', '+10000000000', '+10000000000', 'ذكر', TRUE, TRUE, $4)
+       VALUES ($1, 'QA', 'Test', 'User', $2, $5, $3, 'JO', '+10000000000', '+10000000000', 'ذكر', TRUE, TRUE, $4)
        RETURNING id`,
-      [tag.slice(0, 10).toUpperCase(), `qa_${tag}@example.test`, role, createdAt],
+      [tag.slice(0, 10).toUpperCase(), `qa_${tag}@example.test`, role, createdAt, passwordHash],
     );
     return Number(rows[0].id);
   }
@@ -87,36 +87,61 @@ suite("StudyzHouse foundation (Postgres)", () => {
       membership: await svc.memberships.resolveCurrentMarketplaceMembershipForFreelancer(id),
     });
 
-  /** Link through the real grant flow, then return a state builder for that link. */
-  async function linkFreelancer(id, studentId = `stu_${crypto.randomBytes(6).toString("hex")}`) {
-    const grant = await svc.links.createActivationGrant({ freelancerUserId: id, courseId: COURSE, consent: true });
-    await svc.links.deliverDueGrants({ grantId: grant.grantId, send: async (g) => ({ grantId: g.grantId }) });
-    const { rows } = await pool.query(`SELECT * FROM studyzhouse_account_links WHERE link_id = $1`, [grant.linkId]);
-    const template = fixture("qualification-events.valid")[0].body;
-    return (patch = {}) => ({
-      ...template,
-      eventId: `evt_${crypto.randomUUID()}`,
-      linkId: rows[0].link_id,
-      orderzSubjectId: rows[0].orderz_subject_id,
-      studentId,
-      enrollmentId: `enr_${studentId}`,
-      ...patch,
+  const justNow = () => new Date();
+  const linkRow = async (id) =>
+    (await pool.query(`SELECT * FROM studyzhouse_account_links WHERE freelancer_user_id = $1 ORDER BY created_at DESC LIMIT 1`, [id])).rows[0];
+  const view = (id) => svc.readiness.getFreelancerReadiness(id);
+  const start = (id, extra = {}) => svc.links.startLink({ freelancerUserId: id, consent: true, ...extra });
+  const confirm = async (id, code, extra = {}) =>
+    svc.links.confirmLink({
+      freelancerUserId: id,
+      candidateId: (await linkRow(id)).candidate_id,
+      code,
+      consent: true,
+      authenticatedAt: justNow(),
+      ...extra,
     });
+
+  /** Both sides agree, over HTTP. Returns the link id. */
+  async function linkFreelancer(id, studentId) {
+    await start(id);
+    const { link_id: linkId } = await linkRow(id);
+    const code = peer.agree(linkId, studentId);
+    await svc.links.refreshLink({ freelancerUserId: id });
+    await confirm(id, code);
+    return linkId;
   }
-  const QUALIFIED = {
-    enrollmentStatus: "completed",
-    completedRequiredLessons: 12,
-    passedRequiredTasks: 3,
-    finalAssessmentStatus: "passed",
-    qualificationStatus: "qualified",
-    evidenceType: "human_reviewed",
-    qualifiedAt: "2026-12-20T10:00:00.000Z",
-    updatedAt: "2026-12-20T10:00:00.000Z",
-  };
-  const ingest = (body) => svc.qualifications.ingestQualificationState(body);
+  const ingest = (body) => svc.qualifications.ingestSnapshot(body);
+  const qualify = (linkId) => ingest(peer.setState(linkId, peer.QUALIFIED));
+
+  const createOrder = (patch) =>
+    svc.orders.createInternalOrder({
+      actorUserId: adminId,
+      actorRole: "super_admin",
+      payload: {
+        title: "QA order for membership start",
+        description: "Synthetic order used only to verify when a paid membership starts counting.",
+        categoryId,
+        durationValue: 7,
+        durationUnit: "days",
+        preferredSkills: [],
+        orderCode: `QA-${crypto.randomBytes(5).toString("hex")}`,
+        ...patch,
+      },
+      uploadedFiles: [],
+    });
 
   before(async () => {
     ({ pool } = require("../src/config/db"));
+    passwordHash = await require("bcrypt").hash(PASSWORD, 4);
+    peer = await startPeer({
+      requestSecret: OUTBOUND_SECRET,
+      eventSecret: INBOUND_SECRET,
+      eventKeyId: BASE_ENV.STUDYZHOUSE_INBOUND_KEY_ID,
+      courseId: COURSE,
+    });
+    BASE_ENV.STUDYZHOUSE_API_ORIGIN = peer.origin;
+    BASE_ENV.STUDYZHOUSE_BROWSER_ORIGIN = peer.browserOrigin;
     svc = {
       links: require("../src/services/studyzhouseAccountLinkService"),
       qualifications: require("../src/services/studyzhouseQualificationService"),
@@ -157,8 +182,12 @@ suite("StudyzHouse foundation (Postgres)", () => {
       [adminId],
     );
   });
-  beforeEach(() => Object.assign(process.env, BASE_ENV));
+  beforeEach(() => {
+    Object.assign(process.env, BASE_ENV);
+    Object.assign(peer, { received: [], failNext: [], dropNext: 0, activationUrl: null });
+  });
   after(async () => {
+    await peer.close();
     await pool.end();
   });
 
@@ -174,93 +203,238 @@ suite("StudyzHouse foundation (Postgres)", () => {
     });
   });
 
-  it("applies the fixture sequence: duplicate, late and lost events, then revocation", async () => {
-    const f = fixture("qualification-events.valid");
+  it("linking needs both sides: grant, agreement there, code here", async () => {
     const id = await addEligibleFreelancer();
-    const state = await linkFreelancer(id);
-    const { linkId, orderzSubjectId, studentId, enrollmentId } = state();
-    const prefix = crypto.randomBytes(4).toString("hex");
-    const rebind = (body, original) => ({
-      ...body,
-      eventId: `${prefix}_${body.eventId}`,
-      linkId: body.linkId === original.linkId ? linkId : body.linkId,
-      orderzSubjectId: body.orderzSubjectId === original.orderzSubjectId ? orderzSubjectId : body.orderzSubjectId,
-      studentId: body.studentId === original.studentId ? studentId : body.studentId,
-      enrollmentId: body.enrollmentId === original.enrollmentId ? enrollmentId : body.enrollmentId,
+    assert.equal((await view(id)).training.status, "not_linked");
+    await assert.rejects(start(id, { consent: undefined }), { publicCode: "STUDYZHOUSE_CONSENT_REQUIRED" });
+
+    const { activationUrl } = await start(id);
+    assert.ok(activationUrl.startsWith(`${peer.browserOrigin}/integrations/orderzhouse#token=`));
+    const sent = peer.received[0];
+    assert.deepEqual(Object.keys(sent.body).sort(), [
+      "courseId", "expiresAt", "grantId", "issuedAt", "linkId", "orderzSubjectId", "policyVersion", "schemaVersion",
+    ]);
+    assert.equal(sent.idempotencyKey, sent.body.grantId);
+    assert.equal((await view(id)).training.status, "link_pending");
+
+    const { link_id: linkId } = await linkRow(id);
+    const code = peer.agree(linkId);
+    await svc.links.refreshLink({ freelancerUserId: id });
+    const waiting = await view(id);
+    assert.deepEqual([waiting.training.status, waiting.training.qualified], ["link_confirm", false]);
+    // An event before the second confirmation proves nothing about who owns the account.
+    const early = peer.setState(linkId, { enrollmentId: "enr_x" });
+    assert.deepEqual([(await ingest(early)).code, (await ingest(early)).httpStatus], ["LINK_NOT_CONFIRMED", 409]);
+
+    await assert.rejects(confirm(id, "short"), { publicCode: "STUDYZHOUSE_CODE_INVALID" });
+    await assert.rejects(confirm(id, "AAAAAAAAAA"), { publicCode: "STUDYZHOUSE_CODE_INVALID" });
+    await assert.rejects(confirm(id, code, { candidateId: crypto.randomUUID() }), { publicCode: "STUDYZHOUSE_CONFIRMATION_EXPIRED" });
+    assert.deepEqual(await confirm(id, ` ${code.slice(0, 5).toLowerCase()}-${code.slice(5)}`), { status: "ACTIVE" });
+    const linked = await view(id);
+    assert.equal(linked.training.status, "lessons_in_progress");
+    assert.equal(linked.training.continueUrl, `${peer.browserOrigin}/learn/${COURSE}`);
+    await assert.rejects(start(id), { publicCode: "STUDYZHOUSE_ALREADY_LINKED" });
+
+    const { rows } = await pool.query(`SELECT to_jsonb(o)::text AS t FROM studyzhouse_link_operations o WHERE link_id = $1`, [linkId]);
+    assert.ok(rows.every((row) => !row.t.includes(code)), "the code is never stored");
+  });
+
+  it("confirming asks for the password unless the sign-in is recent", async () => {
+    const id = await addEligibleFreelancer();
+    await start(id);
+    const code = peer.agree((await linkRow(id)).link_id);
+    await svc.links.refreshLink({ freelancerUserId: id });
+    const old = { authenticatedAt: new Date(Date.now() - 16 * 60_000) };
+    await assert.rejects(confirm(id, code, old), { publicCode: "STUDYZHOUSE_REAUTH_REQUIRED" });
+    await assert.rejects(confirm(id, code, { ...old, currentPassword: "wrong" }), { publicCode: "STUDYZHOUSE_REAUTH_REQUIRED" });
+    assert.equal((await confirm(id, code, { ...old, currentPassword: PASSWORD })).status, "ACTIVE");
+  });
+
+  it("parallel clicks share one grant; a restart replaces it; an expired candidate starts again", async () => {
+    const id = await addEligibleFreelancer();
+    await Promise.all([start(id), start(id), start(id)]);
+    const grants = async () =>
+      (await pool.query(`SELECT g.status FROM studyzhouse_activation_grants g JOIN studyzhouse_account_links l USING (link_id)
+                          WHERE l.freelancer_user_id = $1 ORDER BY g.created_at`, [id])).rows.map((g) => g.status);
+    assert.deepEqual(await grants(), ["ISSUED"]);
+    const { link_id: linkId } = await linkRow(id);
+    peer.agree(linkId, "stu_wrong_account");
+    await svc.links.refreshLink({ freelancerUserId: id });
+    await start(id, { restart: true });
+    assert.deepEqual(await grants(), ["SUPERSEDED", "ISSUED"]);
+    assert.equal((await linkRow(id)).candidate_id, null);
+
+    const code = peer.agree(linkId);
+    await svc.links.refreshLink({ freelancerUserId: id });
+    await pool.query(`UPDATE studyzhouse_account_links SET candidate_expires_at = NOW() - INTERVAL '1 second' WHERE link_id = $1`, [linkId]);
+    assert.equal((await view(id)).training.status, "link_expired");
+    await assert.rejects(confirm(id, code), { publicCode: "STUDYZHOUSE_CONFIRMATION_EXPIRED" });
+  });
+
+  it("an outage while linking loses nothing: lost answers are repaired without a second link", async () => {
+    const id = await addEligibleFreelancer();
+    peer.failNext.push([503, "TEMPORARILY_UNAVAILABLE"]);
+    await assert.rejects(start(id), { publicCode: "STUDYZHOUSE_UNAVAILABLE" });
+    await start(id);
+    const [first, second] = peer.received;
+    assert.deepEqual(first.body, second.body, "the same grant is sent again");
+
+    const { link_id: linkId } = await linkRow(id);
+    const code = peer.agree(linkId);
+    await svc.links.refreshLink({ freelancerUserId: id });
+    // StudyzHouse confirms twice but neither answer arrives.
+    peer.dropNext = 2;
+    await assert.rejects(confirm(id, code), { publicCode: "STUDYZHOUSE_UNAVAILABLE" });
+    assert.equal((await linkRow(id)).status, "AWAITING_OH_CONFIRMATION");
+    await svc.links.refreshLink({ freelancerUserId: id });
+    assert.equal((await linkRow(id)).status, "ACTIVE");
+  });
+
+  it("refuses an address outside the agreed page, and an activation nobody confirmed here", async () => {
+    const id = await addEligibleFreelancer();
+    peer.activationUrl = "https://attacker.example/integrations/orderzhouse#token=OZG-0000000000000000";
+    await assert.rejects(start(id));
+    peer.activationUrl = null;
+    await start(id);
+    const { link_id: linkId } = await linkRow(id);
+    peer.agree(linkId);
+    Object.assign(peer.links.get(linkId), {
+      linkStatus: "ACTIVE", operationId: crypto.randomUUID(), enrollmentId: "enr_x", candidateId: null, confirmationExpiresAt: null,
     });
-    for (const step of f) {
-      const out = await ingest(rebind(step.body, f[0].body));
-      assert.equal(out.outcome, step.expect.outcome, step.description);
-      assert.equal(out.httpStatus, step.expect.httpStatus, step.description);
-    }
-    for (const step of fixture("qualification-events.rejected")) {
-      const out = await ingest(rebind(step.body, f[0].body));
-      assert.equal(out.code, step.expect.code, step.description);
-      assert.equal(out.httpStatus, step.expect.httpStatus, step.description);
-    }
-    const { rows } = await pool.query(`SELECT revision, qualification_status FROM studyzhouse_qualification_snapshots WHERE link_id = $1`, [linkId]);
-    assert.deepEqual(rows, [{ revision: "10", qualification_status: "revoked" }]);
+    await svc.links.refreshLink({ freelancerUserId: id });
+    const row = await linkRow(id);
+    assert.deepEqual([row.status, row.last_sync_error_code], ["PENDING", "LINK_NOT_CONFIRMED_LOCALLY"]);
+  });
+
+  it("the entitlement is separate: nothing by default, a paid purchase or a valid package when chosen", async () => {
+    const buyer = await addUser();
+    await pool.query(
+      `INSERT INTO training_package_purchases (user_id, package_code, amount_jod, status, paid_at) VALUES ($1, 'qa', 35, 'paid', NOW())`,
+      [buyer],
+    );
+    const nobody = await addUser();
+    const packaged = await addEligibleFreelancer();
+    const ask = (id) => require("../src/services/trainingEntitlementService").resolveTrainingEntitlement(id);
+    assert.equal((await ask(buyer)).basis, "training_purchase");
+    assert.equal((await ask(packaged)).basis, "valid_package");
+    assert.equal((await ask(nobody)).reason, "identity_not_verified");
+    await pool.query(`UPDATE freelancer_subscriptions SET activation_status = 'company_pending' WHERE freelancer_user_id = $1`, [packaged]);
+    assert.equal((await ask(packaged)).entitled, true, "company approval is a separate step");
+    await pool.query(`UPDATE freelancer_subscriptions SET payment_status = 'failed' WHERE freelancer_user_id = $1`, [packaged]);
+    assert.equal((await ask(packaged)).reason, "package_required");
+    await assert.rejects(start(nobody), { publicCode: "STUDYZHOUSE_NOT_ENTITLED" });
+    process.env.STUDYZHOUSE_ENTITLEMENT_SOURCES = "";
+    assert.equal((await ask(buyer)).reason, "policy_not_decided");
+  });
+
+  it("orders states by revision: duplicate, late, conflicting, wrong account, silent downgrade, revocation", async () => {
+    const id = await addEligibleFreelancer();
+    const linkId = await linkFreelancer(id);
+    const progress = peer.setState(linkId, { completedRequiredLessons: 5, qualificationStatus: "IN_PROGRESS", evidenceType: "REAL_AUTOMATIC" });
+    const qualified = peer.setState(linkId, peer.QUALIFIED);
+    assert.equal((await ingest(qualified)).outcome, "APPLIED");
+    assert.equal((await ingest(qualified)).outcome, "DUPLICATE");
+    assert.equal((await ingest(progress)).outcome, "STALE");
+    const next = (patch) => ({ ...qualified, eventId: crypto.randomUUID(), revision: qualified.revision + 1, ...patch });
+    const code = async (body) => (await ingest(body)).code;
+    assert.equal(await code({ ...qualified, revision: 99 }), "EVENT_ID_CONFLICT");
+    assert.equal(await code(next({ revision: qualified.revision })), "REVISION_CONFLICT");
+    assert.equal(await code(next({ studentId: "stu_other" })), "STUDENT_MISMATCH");
+    assert.equal(await code(next({ enrollmentId: "enr_other" })), "ENROLLMENT_MISMATCH");
+    assert.equal(await code(next({ policyVersion: 2 })), "COURSE_POLICY_NOT_ACCEPTED");
+    assert.equal(await code(next({ orderzSubjectId: crypto.randomUUID() })), "LINK_SUBJECT_MISMATCH");
+    assert.equal(await code(next({ linkId: crypto.randomUUID() })), "LINK_NOT_FOUND");
+    assert.equal(await code(next({ evidenceType: "MOCK" })), "EVIDENCE_NOT_ACCEPTED");
+    const lower = { ...progress, eventId: crypto.randomUUID(), revision: qualified.revision + 1 };
+    assert.equal(await code(lower), "EXPLICIT_REVOCATION_REQUIRED");
+    assert.equal((await view(id)).training.qualified, true);
+    peer.links.get(linkId).revision += 1;
+    assert.equal((await ingest(peer.setState(linkId, peer.REVOKED))).outcome, "APPLIED");
+    assert.equal((await view(id)).training.status, "revoked");
   });
 
   it("20 parallel copies of one event apply once; parallel revisions end at the newest", async () => {
-    const state = await linkFreelancer(await addEligibleFreelancer());
-    const event = state();
+    const linkId = await linkFreelancer(await addEligibleFreelancer());
+    const working = (n) => ({ completedRequiredLessons: n, qualificationStatus: "IN_PROGRESS", evidenceType: "REAL_AUTOMATIC" });
+    const event = peer.setState(linkId, working(1));
     const outcomes = await Promise.all(Array.from({ length: 20 }, () => ingest(event)));
-    assert.equal(outcomes.filter((o) => o.outcome === "applied").length, 1);
-    assert.equal(outcomes.filter((o) => o.outcome === "duplicate").length, 19);
-    await Promise.all([5, 3, 8, 2, 7, 4, 6].map((revision) => ingest(state({ revision, completedRequiredLessons: revision }))));
-    const { rows } = await pool.query(
-      `SELECT revision, completed_required_lessons FROM studyzhouse_qualification_snapshots WHERE link_id = $1`,
-      [event.linkId],
-    );
-    assert.deepEqual(rows, [{ revision: "8", completed_required_lessons: 8 }]);
+    assert.equal(outcomes.filter((o) => o.outcome === "APPLIED").length, 1);
+    assert.equal(outcomes.filter((o) => o.outcome === "DUPLICATE").length, 19);
+    const later = [2, 3, 4, 5, 6, 7, 8].map((n) => peer.setState(linkId, working(n)));
+    await Promise.all([3, 1, 6, 0, 5, 2, 4].map((i) => ingest(later[i])));
+    const { rows } = await pool.query(`SELECT completed_required_lessons AS n FROM studyzhouse_qualification_snapshots WHERE link_id = $1`, [linkId]);
+    assert.equal(rows[0].n, 8);
   });
 
-  it("one student cannot qualify two OrderzHouse accounts", async () => {
-    const student = `stu_shared_${crypto.randomUUID()}`;
-    const first = await linkFreelancer(await addEligibleFreelancer(), student);
-    const second = await linkFreelancer(await addEligibleFreelancer(), student);
-    assert.equal((await ingest(first())).outcome, "applied");
-    assert.equal((await ingest(second())).code, "STUDENT_ALREADY_LINKED");
+  it("one student cannot serve two OrderzHouse accounts, not even after an unlink", async () => {
+    const first = await addEligibleFreelancer();
+    const student = `stu_${crypto.randomUUID()}`;
+    await linkFreelancer(first, student);
+    const reject = async () => {
+      const other = await addEligibleFreelancer();
+      await assert.rejects(linkFreelancer(other, student), { publicCode: "STUDYZHOUSE_LINK_REFUSED" });
+      assert.equal((await linkRow(other)).student_id, null);
+    };
+    await reject();
+    const end = { freelancerUserId: first, actorUserId: adminId, reasonCode: "WRONG_ACCOUNT", note: "QA unlink", authenticatedAt: justNow() };
+    await assert.rejects(svc.links.endLink({ ...end, note: "" }), { publicCode: "STUDYZHOUSE_END_REASON_REQUIRED" });
+    await assert.rejects(svc.links.endLink({ ...end, authenticatedAt: null }), { publicCode: "STUDYZHOUSE_REAUTH_REQUIRED" });
+    assert.equal((await svc.links.endLink(end)).status, "ENDED");
+    await reject();
+    await linkFreelancer(first, student);
+    assert.equal((await linkRow(first)).status, "ACTIVE", "the same person can link again");
   });
 
-  it("a rejected event is judged again after its cause is fixed", async () => {
-    const event = (await linkFreelancer(await addEligibleFreelancer()))();
-    process.env.STUDYZHOUSE_COURSE_POLICIES = "";
-    assert.equal((await ingest(event)).code, "COURSE_POLICY_NOT_ACCEPTED");
-    process.env.STUDYZHOUSE_COURSE_POLICIES = BASE_ENV.STUDYZHOUSE_COURSE_POLICIES;
-    assert.equal((await ingest(event)).outcome, "applied");
-  });
-
-  it("an outage changes nothing, and reconciliation repairs a lost event", async () => {
+  it("ending a link blocks new work at once, even while StudyzHouse is down, and is delivered later", async () => {
     enforce();
     const id = await addEligibleFreelancer();
     await givePaidPending(id);
-    const state = await linkFreelancer(id);
-    await ingest(state({ ...QUALIFIED, revision: 4 }));
+    const linkId = await linkFreelancer(id);
+    await qualify(linkId);
     assert.equal((await applyGate(id)).trainingOk, true);
-
-    const age = () =>
-      pool.query(`UPDATE studyzhouse_qualification_snapshots SET last_sync_attempt_at = NOW() - INTERVAL '3 days' WHERE link_id = $1`, [state().linkId]);
-    await pool.query(`UPDATE studyzhouse_qualification_snapshots SET last_sync_attempt_at = NOW()`);
-    await age();
-    const down = await svc.qualifications.reconcileQualifications({
-      fetchState: async () => {
-        throw Object.assign(new Error("down"), { code: "TIMEOUT" });
-      },
+    const before = await membershipRow(id);
+    peer.failNext.push([503, "TEMPORARILY_UNAVAILABLE"]);
+    const ended = await svc.links.endLink({
+      freelancerUserId: id, actorUserId: adminId, reasonCode: "SECURITY", note: "QA security", authenticatedAt: justNow(),
     });
-    assert.equal(down.unavailable, 1);
-    assert.equal((await applyGate(id)).trainingOk, true);
-    const during = await svc.readiness.getFreelancerReadiness(id);
-    assert.equal(during.training.qualified, true);
-    assert.equal(during.training.syncDelayed, true);
-
-    await age();
-    const healed = await svc.qualifications.reconcileQualifications({
-      fetchState: async () => state({ ...QUALIFIED, revision: 6, qualificationStatus: "revoked" }),
-    });
-    assert.equal(healed.applied, 1);
+    assert.equal(ended.status, "ENDING");
     await assert.rejects(applyGate(id), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
+    await assert.rejects(start(id), { publicCode: "STUDYZHOUSE_LINK_ENDING" });
+    await pool.query(`UPDATE studyzhouse_link_operations SET next_attempt_at = NOW() WHERE link_id = $1`, [linkId]);
+    await svc.links.runSync();
+    assert.equal((await linkRow(id)).status, "ENDED");
+    const { rows } = await pool.query(`SELECT qualification_status AS q FROM studyzhouse_qualification_snapshots WHERE link_id = $1`, [linkId]);
+    assert.equal(rows[0].q, "REVOKED");
+    assert.deepEqual(await membershipRow(id), before);
+  });
+
+  it("an outage keeps an accepted right, gives no first one, and reconciliation repairs a lost event", async () => {
+    enforce();
+    const ids = [await addEligibleFreelancer(), await addEligibleFreelancer()];
+    const linkIds = [];
+    for (const id of ids) {
+      await givePaidPending(id);
+      linkIds.push(await linkFreelancer(id));
+      await qualify(linkIds.at(-1));
+    }
+    const [accepted, unseen] = ids;
+    assert.equal((await view(accepted)).orderEligibility.eligible, true);
+    await pool.query(`UPDATE studyzhouse_account_links SET last_verified_at = NOW() - INTERVAL '3 days', next_sync_at = NOW() - INTERVAL '1 hour' WHERE link_id = ANY($1)`, [linkIds]);
+    peer.failNext.push(...Array(20).fill([503, "TEMPORARILY_UNAVAILABLE"]));
+    const down = await svc.links.runSync();
+    assert.ok(down.links.errors.TEMPORARILY_UNAVAILABLE >= 2);
+    assert.ok(down.alerts.links_silent_24h >= 2);
+    const during = await view(accepted);
+    assert.deepEqual([during.orderEligibility.eligible, during.training.syncDelayed], [true, true]);
+    const stale = await view(unseen);
+    assert.deepEqual(stale.blockers.map((b) => [b.code, b.action]), [["training_verification_stale", "refresh_training"]]);
+
+    peer.failNext = [];
+    peer.setState(linkIds[0], peer.REVOKED); // This event never arrives.
+    await pool.query(`UPDATE studyzhouse_account_links SET next_sync_at = NOW() - INTERVAL '1 hour' WHERE link_id = ANY($1)`, [linkIds]);
+    await svc.links.runSync();
+    await assert.rejects(applyGate(accepted), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
+    assert.equal((await view(unseen)).orderEligibility.eligible, true);
   });
 
   it("new freelancer: blocked until qualified, on bids, claims and Starter alike", async () => {
@@ -278,8 +452,7 @@ suite("StudyzHouse foundation (Postgres)", () => {
     }
     await assert.rejects(svc.memberships.startStarterTrial({ freelancerUserId: id }), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
 
-    const state = await linkFreelancer(id);
-    await ingest(state({ ...QUALIFIED, revision: 2 }));
+    await qualify(await linkFreelancer(id));
     const open = await svc.readiness.getFreelancerReadiness(id);
     assert.equal(open.orderEligibility.eligible, true);
     assert.equal(open.phase, "operational");
@@ -314,18 +487,58 @@ suite("StudyzHouse foundation (Postgres)", () => {
     await assert.rejects(applyGate(paid), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
   });
 
-  it("an account from before the cutoff is never enforced", async () => {
-    enforce();
+  it("an old registration date is not an exemption; nothing applies before the start date", async () => {
     const id = await addEligibleFreelancer({ createdAt: new Date("2025-05-01T00:00:00Z") });
     await givePaidPending(id);
+    enforce("2999-01-01T00:00:00Z");
     assert.equal((await applyGate(id)).trainingOk, true);
+    enforce();
+    await assert.rejects(applyGate(id), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
+  });
+
+  it("no way around it: assignment and selection are refused; earlier applications and existing work are not", async () => {
+    const id = await addEligibleFreelancer({ planId: 3 });
+    const existing = await createOrder({ projectType: "fixed", budget: 50, assignedFreelancerId: id });
+    const training = require("../src/services/externalTrainingRequirementService");
+    const applied = new Date();
+    enforce(new Date(Date.now() - 1000).toISOString());
+    await assert.rejects(createOrder({ projectType: "fixed", budget: 50, assignedFreelancerId: id }), { assigneeReason: "training_required" });
+    await assert.rejects(svc.orders.assertAssignableFreelancer({ freelancerUserId: id }), { assigneeReason: "training_required" });
+    const refused = { publicCode: "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK" };
+    await assert.rejects(training.assertSelectableForNewWork(id, null, { appliedAt: applied }), refused);
+    await training.assertSelectableForNewWork(id, null, { appliedAt: new Date(applied - 60_000) });
+    const { rows } = await pool.query(`SELECT assigned_freelancer_id AS f FROM orders WHERE id = $1`, [Number(existing.id)]);
+    assert.equal(Number(rows[0].f), id);
+    await qualify(await linkFreelancer(id));
+    assert.ok(await createOrder({ projectType: "fixed", budget: 50, assignedFreelancerId: id }));
+  });
+
+  it("an auction does not award work to a bidder whose training right was lost after bidding", async () => {
+    const { isBidderEligibleAtResolution } = require("../src/services/marketplacePriorityAuctionService");
+    const id = await addEligibleFreelancer({ planId: 3 });
+    await givePaidPending(id);
+    await createOrder({ projectType: "fixed", budget: 50, assignedFreelancerId: id });
+    const bid = { id: 1, freelancer_user_id: id, status: "active", submitted_at: new Date() };
+    assert.deepEqual(await isBidderEligibleAtResolution(pool, bid), { eligible: true, reason: null });
+    enforce(new Date(Date.now() - 60_000).toISOString());
+    assert.deepEqual(await isBidderEligibleAtResolution(pool, bid), { eligible: false, reason: "TRAINING_REQUIRED" });
+    const earlier = { ...bid, submitted_at: new Date(Date.now() - 3_600_000) };
+    assert.equal((await isBidderEligibleAtResolution(pool, earlier)).eligible, true);
+    await qualify(await linkFreelancer(id));
+    assert.equal((await isBidderEligibleAtResolution(pool, bid)).eligible, true);
+  });
+
+  it("fails closed when the training tables are missing", async () => {
+    enforce();
+    const { getExternalTrainingRequirement } = require("../src/services/externalTrainingRequirementService");
+    const client = { query: async () => Promise.reject(Object.assign(new Error("missing"), { code: "42P01" })) };
+    await assert.rejects(getExternalTrainingRequirement(1, client), { statusCode: 503, publicCode: "TRAINING_STATUS_UNAVAILABLE" });
   });
 
   it("identity recapture blocks orders without touching qualification or membership dates", async () => {
     const id = await addEligibleFreelancer();
     await givePaidPending(id);
-    const state = await linkFreelancer(id);
-    await ingest(state({ ...QUALIFIED, revision: 2 }));
+    await qualify(await linkFreelancer(id));
     const before = await membershipRow(id);
     await pool.query(
       `UPDATE freelancer_identity_manual_verifications SET status = 'revoked', revoked_at = NOW() WHERE freelancer_user_id = $1`,
@@ -345,6 +558,7 @@ suite("StudyzHouse foundation (Postgres)", () => {
 
   it("an expired membership and plan stay expired after qualification", async () => {
     const id = await addEligibleFreelancer();
+    await qualify(await linkFreelancer(id));
     await pool.query(
       `UPDATE freelancer_subscriptions
           SET status = 'expired', has_first_order = TRUE, first_order_date = NOW() - INTERVAL '400 days',
@@ -352,8 +566,6 @@ suite("StudyzHouse foundation (Postgres)", () => {
         WHERE freelancer_user_id = $1`,
       [id],
     );
-    const state = await linkFreelancer(id);
-    await ingest(state({ ...QUALIFIED, revision: 2 }));
     const view = await svc.readiness.getFreelancerReadiness(id);
     assert.equal(view.training.qualified, true);
     assert.equal(view.orderEligibility.eligible, false);
@@ -363,18 +575,7 @@ suite("StudyzHouse foundation (Postgres)", () => {
   it("a bid never starts the countdown; the first real order does, once", async () => {
     const id = await addEligibleFreelancer({ planId: 3 });
     await givePaidPending(id);
-    const payload = (patch) => ({
-      title: "QA order for membership start",
-      description: "Synthetic order used only to verify when a paid membership starts counting.",
-      categoryId,
-      durationValue: 7,
-      durationUnit: "days",
-      preferredSkills: [],
-      orderCode: `QA-${crypto.randomBytes(5).toString("hex")}`,
-      ...patch,
-    });
-    const create = (patch) =>
-      svc.orders.createInternalOrder({ actorUserId: adminId, actorRole: "super_admin", payload: payload(patch), uploadedFiles: [] });
+    const create = createOrder;
 
     const open = await create({ projectType: "bidding", bidBudgetMin: 10, bidBudgetMax: 100 });
     await svc.orders.submitPoolOrderBid({ freelancerUserId: id, orderId: Number(open.id), amount: 20 });
@@ -395,8 +596,7 @@ suite("StudyzHouse foundation (Postgres)", () => {
   it("approving an activation request no longer starts the paid term", async () => {
     enforce();
     const id = await addEligibleFreelancer();
-    const state = await linkFreelancer(id);
-    await ingest(state({ ...QUALIFIED, revision: 2 }));
+    await qualify(await linkFreelancer(id));
     const request = await svc.activation.createActivationRequest({ freelancerUserId: id, marketplacePlanId: silverPlanId });
     const out = await svc.activation.approveActivationRequest({ requestId: request.id, actorUserId: adminId });
     assert.equal(out.request.status, "approved");
@@ -406,69 +606,28 @@ suite("StudyzHouse foundation (Postgres)", () => {
     assert.equal(Number(out.request.activatedMembershipId), Number(row.id));
   });
 
-  it("grants: consent, one open grant, retry after an outage, foreign links refused, no personal data sent", async () => {
-    const id = await addEligibleFreelancer();
-    const ask = (consent) => svc.links.createActivationGrant({ freelancerUserId: id, courseId: COURSE, consent });
-    await assert.rejects(ask(undefined), { publicCode: "STUDYZHOUSE_CONSENT_REQUIRED" });
-    const [a, b] = await Promise.all([ask(true), ask(true)]);
-    assert.equal(a.grantId, b.grantId);
-
-    const failing = async () => {
-      throw Object.assign(new Error("down"), { code: "TIMEOUT", retryable: true });
-    };
-    assert.equal((await svc.links.deliverDueGrants({ grantId: a.grantId, send: failing }))[0].status, "pending");
-    assert.deepEqual(await svc.links.deliverDueGrants({ grantId: a.grantId, send: failing }), [], "waits before retrying");
-    await pool.query(`UPDATE studyzhouse_activation_grants SET next_attempt_at = NOW() WHERE grant_id = $1`, [a.grantId]);
-    let sent;
-    const [done] = await svc.links.deliverDueGrants({
-      grantId: a.grantId,
-      send: async (g) => {
-        sent = g;
-        return { grantId: g.grantId, activationUrl: "https://attacker.example/x" };
-      },
-    });
-    assert.equal(done.status, "accepted");
-    assert.equal(done.activationUrl, null);
-    assert.deepEqual(Object.keys(sent).sort(), Object.keys(fixture("activation-grant.request")).sort());
-
-    process.env.STUDYZHOUSE_ENTITLEMENT_POLICY = "";
-    await assert.rejects(ask(true), { publicCode: "STUDYZHOUSE_NOT_ENTITLED" });
-  });
-
-  it("receiver over HTTP: off by default, then signature, replay and clock checks", async () => {
-    const { buildSigningPayload, signHmacSha256Hex } = require("../src/utils/fazatCrypto");
+  it("receiver over HTTP: off by default, then signature, replay, clock and path checks", async () => {
     const server = http.createServer(require("../src/app"));
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-    const route = "/api/integrations/studyzhouse/v1/qualification-events";
-    const event = (await linkFreelancer(await addEligibleFreelancer()))();
-    const post = async ({ secret = INBOUND_SECRET, nonce = crypto.randomUUID(), skew = 0, tamper = false } = {}) => {
-      const rawBody = JSON.stringify(event);
-      const timestamp = String(Math.floor(Date.now() / 1000) + skew);
-      const signature = signHmacSha256Hex(secret, buildSigningPayload({ timestamp, nonce, method: "POST", pathWithQuery: route, rawBody }));
-      const res = await fetch(`http://127.0.0.1:${server.address().port}${route}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Integration-Key": BASE_ENV.STUDYZHOUSE_INBOUND_KEY_ID,
-          "X-Integration-Timestamp": timestamp,
-          "X-Integration-Nonce": nonce,
-          "X-Integration-Signature": signature,
-        },
-        body: tamper ? rawBody.replace('"revision":1', '"revision":2') : rawBody,
-      });
-      return [res.status, await res.json()];
+    const target = `http://127.0.0.1:${server.address().port}`;
+    const linkId = await linkFreelancer(await addEligibleFreelancer());
+    const event = peer.setState(linkId, peer.QUALIFIED);
+    const post = async (options) => {
+      const [status, body] = await peer.post(target, event, options);
+      return [status, body.success ? body.data.outcome : body.error.code];
     };
     try {
       process.env.STUDYZHOUSE_INTEGRATION_ENABLED = "";
-      assert.equal((await post())[0], 404);
+      assert.deepEqual(await post(), [404, "INTEGRATION_DISABLED"]);
       process.env.STUDYZHOUSE_INTEGRATION_ENABLED = "1";
-      assert.equal((await post({ secret: "wrong" }))[1].code, "INVALID_SIGNATURE");
-      assert.equal((await post({ tamper: true }))[1].code, "INVALID_SIGNATURE");
-      assert.equal((await post({ skew: -600 }))[1].code, "TIMESTAMP_REJECTED");
+      assert.deepEqual(await post({ secret: "w".repeat(40) }), [401, "INVALID_SIGNATURE"]);
+      assert.deepEqual(await post({ sentBody: JSON.stringify({ ...event, revision: 50 }) }), [401, "INVALID_SIGNATURE"]);
+      assert.deepEqual(await post({ suffix: "?x=1" }), [401, "INVALID_SIGNATURE"]);
+      assert.deepEqual(await post({ skew: -600 }), [401, "STALE_REQUEST"]);
       const nonce = crypto.randomUUID();
-      assert.deepEqual(await post({ nonce }), [200, { success: true, outcome: "applied" }]);
-      assert.equal((await post({ nonce }))[1].code, "REPLAY_REJECTED");
-      assert.deepEqual(await post(), [200, { success: true, outcome: "duplicate" }]);
+      assert.deepEqual(await post({ nonce }), [200, "APPLIED"]);
+      assert.deepEqual(await post({ nonce }), [401, "REPLAYED_REQUEST"]);
+      assert.deepEqual(await post(), [200, "DUPLICATE"]);
     } finally {
       server.closeAllConnections();
       await new Promise((resolve) => server.close(resolve));

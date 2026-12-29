@@ -242,10 +242,9 @@ async function getMarketplaceMembershipRequiredCourseId(client) {
  */
 async function assertMarketplaceApplyGates(client, freelancerUserId, { membership = null } = {}) {
   await assertMarketplaceVerificationComplete(client, freelancerUserId);
-  if (!membership) return { verificationOk: true, trainingRequired: false, trainingOk: true };
-
   const external = await assertExternalTraining(freelancerUserId, client);
   if (external.applies) return { verificationOk: true, trainingRequired: true, trainingOk: true };
+  if (!membership) return { verificationOk: true, trainingRequired: false, trainingOk: true };
 
   const status = String(membership.status || "");
   const tierCode =

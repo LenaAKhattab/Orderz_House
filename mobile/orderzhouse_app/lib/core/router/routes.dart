@@ -33,6 +33,7 @@ abstract final class AppRoutes {
   static const freelancerMiniArticles = '/freelancer/mini-articles';
   static const freelancerMiniArticleDetail = '/freelancer/mini-articles/:id';
   static const freelancerMyArticles = '/freelancer/my-articles';
+  static const freelancerTraining = '/freelancer/training';
   static const freelancerMyArticleSubmit = '/freelancer/my-articles/:applicationId/submit';
   static const notifications = '/notifications';
 

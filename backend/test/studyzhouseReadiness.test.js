@@ -1,6 +1,7 @@
 /** StudyzHouse foundation: contract, flags, requirement decision and readiness state model (no database). */
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -11,44 +12,32 @@ const contract = require("../src/utils/studyzhouseContract");
 const model = require("../src/utils/freelancerReadinessModel");
 const configModule = require("../src/config/studyzhouseIntegration");
 
-const FIXTURES = path.join(__dirname, "..", "..", "docs", "integrations", "studyzhouse", "fixtures");
-const fixture = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), "utf8"));
-const NOW = new Date("2026-12-28T12:00:00.000Z");
-const policies = [{ courseId: "c1", policyVersion: "p1" }];
+const PACKAGE = path.join(__dirname, "..", "contracts", "studyzhouse-v1-u1");
+const fixture = (name) => JSON.parse(fs.readFileSync(path.join(PACKAGE, "fixtures", `${name}.json`), "utf8"));
+const NOW = new Date("2026-12-29T12:10:00.000Z");
 
 const snapshot = (patch = {}) => ({
-  courseId: "c1",
-  policyVersion: "p1",
-  enrollmentStatus: "active",
+  enrollmentStatus: "ACTIVE",
   requiredLessons: 10,
   completedRequiredLessons: 4,
   requiredTasks: 2,
   passedRequiredTasks: 0,
-  finalAssessmentStatus: "locked",
-  qualificationStatus: "not_qualified",
+  finalAssessmentStatus: "LOCKED",
+  qualificationStatus: "IN_PROGRESS",
   qualifiedAt: null,
-  lastSyncedAt: NOW.toISOString(),
-  lastSyncErrorCode: null,
   ...patch,
 });
 const QUALIFIED = {
-  enrollmentStatus: "completed",
+  enrollmentStatus: "COMPLETED",
   completedRequiredLessons: 10,
   passedRequiredTasks: 2,
-  finalAssessmentStatus: "passed",
-  qualificationStatus: "qualified",
+  finalAssessmentStatus: "PASSED",
+  qualificationStatus: "QUALIFIED",
   qualifiedAt: "2026-12-20T10:00:00.000Z",
 };
-const training = (snap, extra = {}) =>
-  model.describeTraining({
-    integrationEnabled: true,
-    entitlement: { entitled: true },
-    link: { status: "active" },
-    snapshot: snap,
-    coursePolicies: policies,
-    now: NOW,
-    ...extra,
-  });
+const LINK = { status: "ACTIVE", continueUrl: "https://studyzhouse.example/learn/x", lastVerifiedAt: NOW, workAcceptedAt: null };
+const training = (snap, { link = LINK, ...extra } = {}) =>
+  model.describeTraining({ integrationEnabled: true, entitlement: { entitled: true }, link, snapshot: snap, now: NOW, ...extra });
 
 const NOT_ENFORCED = { applies: false, satisfied: true, reason: "enforcement_disabled" };
 const facts = (patch = {}) => ({
@@ -58,131 +47,145 @@ const facts = (patch = {}) => ({
   membership: null,
   gate: { eligible: true, reason: null },
   requirement: NOT_ENFORCED,
-  training: training(null, { integrationEnabled: false }),
+  training: training(null, { link: null, integrationEnabled: false }),
   restrictionScopes: [],
   ...patch,
 });
 const stage = (p, key) => p.stages.find((s) => s.key === key).status;
 
-describe("contract V1", () => {
-  const stateful = new Set([
-    "SUBJECT_MISMATCH",
-    "STUDENT_MISMATCH",
-    "ENROLLMENT_MISMATCH",
-    "COURSE_POLICY_NOT_ACCEPTED",
-    "LINK_UNKNOWN",
-    "EVENT_ID_CONFLICT",
-    "REVISION_CONFLICT",
-  ]);
+describe("frozen contract V1-U1", () => {
+  it("the package files are exactly the ones received", () => {
+    const lines = fs.readFileSync(path.join(PACKAGE, "SHA256SUMS.txt"), "utf8").trim().split(/\r?\n/);
+    let checked = 0;
+    for (const line of lines) {
+      const [, sum, name] = /^([0-9a-f]{64})\s+\*?(?:\.\/)?(.+)$/.exec(line);
+      if (!/^(schemas|fixtures)\//.test(name)) continue;
+      assert.equal(crypto.createHash("sha256").update(fs.readFileSync(path.join(PACKAGE, name))).digest("hex"), sum, name);
+      checked += 1;
+    }
+    assert.equal(checked, 9 + 20);
+  });
 
-  it("accepts every valid fixture", () => {
-    for (const f of fixture("qualification-events.valid")) {
-      assert.equal(contract.validateQualificationState(f.body, { now: NOW }).ok, true, f.description);
+  it("every fixture matches its schema", () => {
+    const schemas = {
+      "grant-request": "grantRequest", "grant-response": "grantResponse", "link-state": "linkState",
+      "confirm-request": "confirmRequest", "revoke-request": "revokeRequest", "qualification-snapshot": "snapshot",
+      "event-ack": "eventAck", error: "error",
+    };
+    for (const [name, { schema, wrapped }] of Object.entries(fixture("fixture-index"))) {
+      const body = fixture(name);
+      if (wrapped) assert.equal(contract.matches(contract.SCHEMAS.successEnvelope, body), true, name);
+      assert.equal(contract.matches(contract.SCHEMAS[schemas[schema]], wrapped ? body.data : body), true, name);
     }
   });
 
-  it("rejects mock, self-reported, inconsistent and personal-data payloads", () => {
-    for (const f of fixture("qualification-events.rejected").filter((x) => !stateful.has(x.expect.code))) {
-      assert.equal(contract.validateQualificationState(f.body, { now: NOW }).code, f.expect.code, f.description);
+  it("every signature vector matches byte for byte, and any change breaks it", () => {
+    const { vectors } = fixture("signature-vectors");
+    assert.equal(vectors.length, 7);
+    for (const v of vectors) {
+      const parts = { method: v.method, path: v.externalPath, timestamp: v.timestamp, nonce: v.nonce, rawBody: v.rawBody };
+      assert.equal(contract.canonicalString(parts), v.canonicalString, v.name);
+      assert.equal(contract.signRequest(v.testOnlySecretUtf8, parts), v.signature, v.name);
+      assert.equal(contract.verifySignature(v.testOnlySecretUtf8, { ...parts, rawBody: Buffer.from(v.rawBody) }, v.signature), true);
+      for (const change of [{ rawBody: `${v.rawBody} ` }, { path: `${v.externalPath}/` }, { nonce: `${v.nonce}x` }, { method: "PUT" }]) {
+        assert.equal(contract.verifySignature(v.testOnlySecretUtf8, { ...parts, ...change }, v.signature), false, v.name);
+      }
     }
   });
 
-  it("rejects future qualification dates and impossible progress", () => {
-    const valid = fixture("qualification-events.valid");
-    const good = valid.find((f) => f.body.qualificationStatus === "qualified").body;
-    const check = (patch) => contract.validateQualificationState({ ...good, ...patch }, { now: NOW }).ok;
-    assert.equal(check({ qualifiedAt: "2027-01-05T00:00:00.000Z" }), false);
-    assert.equal(check({ completedRequiredLessons: 13 }), false);
-    assert.equal(check({ requiredLessons: 0, completedRequiredLessons: 0, requiredTasks: 0, passedRequiredTasks: 0 }), false);
-    assert.equal(check({ revision: "9" }), false);
+  it("accepts the five events and refuses every bad snapshot with the agreed code", () => {
+    for (const name of Object.keys(fixture("fixture-index")).filter((n) => /^event\.0/.test(n))) {
+      assert.equal(contract.validateSnapshot(fixture(name), { now: NOW }).ok, true, name);
+    }
+    const rejected = fixture("rejected-snapshots");
+    assert.equal(rejected.length, 13);
+    for (const f of rejected) {
+      const result = contract.validateSnapshot(f.body, { now: NOW });
+      // "state" cases are well formed; they are refused against the stored link (integration test).
+      if (f.validationLayer === "state") assert.equal(result.ok, true, f.name);
+      else assert.equal(result.code, f.expectedError, f.name);
+    }
   });
 });
 
 describe("controls are off by default", () => {
   it("everything is disabled with an empty environment", () => {
     const cfg = configModule.getStudyzhouseConfig({});
-    for (const flag of [
-      "integrationEnabled",
-      "shadowEnabled",
-      "guidedOverviewEnabled",
-      "enforcementEnabled",
-      "legacyCoursesRetired",
-    ]) {
+    for (const flag of ["integrationEnabled", "shadowEnabled", "guidedOverviewEnabled", "enforcementEnabled", "legacyCoursesRetired"]) {
       assert.equal(cfg[flag], false, flag);
     }
-    assert.equal(cfg.entitlementPolicy, "none");
+    assert.deepEqual([cfg.entitlementSources, cfg.coursePolicies, cfg.enforcementStartsAt], [[], [], null]);
   });
 
-  it("enforcement without a cutoff date applies to nobody", () => {
-    const d = model.decideTrainingRequirement({
-      enforcementEnabled: true,
-      newUsersFrom: null,
-      userCreatedAt: NOW,
-      training: training(null),
-    });
-    assert.equal(d.applies, false);
-  });
-
-  it("needs separate credentials per direction, and https", () => {
-    const secret = "s".repeat(40);
+  it("needs separate credentials per direction, and https outside loopback tests", () => {
     const env = {
       STUDYZHOUSE_INTEGRATION_ENABLED: "1",
-      STUDYZHOUSE_BASE_URL: "https://studyzhouse.example",
+      STUDYZHOUSE_API_ORIGIN: "https://api.studyzhouse.example",
+      STUDYZHOUSE_BROWSER_ORIGIN: "https://studyzhouse.example",
       STUDYZHOUSE_INBOUND_KEY_ID: "inbound-key",
-      STUDYZHOUSE_INBOUND_SECRET: secret,
+      STUDYZHOUSE_INBOUND_SECRET: "s".repeat(40),
       STUDYZHOUSE_OUTBOUND_KEY_ID: "outbound-key",
-      STUDYZHOUSE_OUTBOUND_SECRET: secret,
+      STUDYZHOUSE_OUTBOUND_SECRET: "s".repeat(40),
     };
-    assert.throws(() => configModule.assertStudyzhouseInboundReady(env), { code: "STUDYZHOUSE_SHARED_SECRET_REUSED" });
+    const refused = { code: "INTEGRATION_MISCONFIGURED" };
+    assert.throws(() => configModule.assertStudyzhouseInboundReady(env), refused);
     env.STUDYZHOUSE_OUTBOUND_SECRET = "t".repeat(40);
     assert.ok(configModule.assertStudyzhouseOutboundReady(env));
-    env.STUDYZHOUSE_BASE_URL = "http://studyzhouse.example";
-    assert.throws(() => configModule.assertStudyzhouseOutboundReady(env), { code: "STUDYZHOUSE_MISCONFIGURED" });
+    for (const origin of ["http://studyzhouse.example", "https://studyzhouse.example/path", "https://u:p@studyzhouse.example"]) {
+      assert.throws(() => configModule.assertStudyzhouseOutboundReady({ ...env, STUDYZHOUSE_API_ORIGIN: origin }), refused, origin);
+    }
+    const loopback = { ...env, STUDYZHOUSE_API_ORIGIN: "http://127.0.0.1:4000" };
+    assert.ok(configModule.assertStudyzhouseOutboundReady(loopback));
+    assert.throws(() => configModule.assertStudyzhouseOutboundReady({ ...loopback, NODE_ENV: "production" }), refused);
   });
 
-  it("the requirement service does not touch the database while enforcement is off", async () => {
-    const { assertExternalTraining } = require("../src/services/externalTrainingRequirementService");
+  it("the requirement service does not touch the database while enforcement is off or not started", async () => {
+    const service = require("../src/services/externalTrainingRequirementService");
     const client = { query: () => assert.fail("database must not be used") };
-    assert.deepEqual(await assertExternalTraining(1, client), NOT_ENFORCED);
+    const check = async () => {
+      assert.deepEqual(await service.assertExternalTraining(1, client), NOT_ENFORCED);
+      await service.assertSelectableForNewWork(1, client);
+      await service.noteWorkAccepted(1, client);
+    };
+    await check();
+    Object.assign(process.env, { STUDYZHOUSE_ENFORCEMENT_ENABLED: "1" });
+    await check();
+    process.env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT = "2999-01-01T00:00:00Z";
+    await check();
+    delete process.env.STUDYZHOUSE_ENFORCEMENT_ENABLED;
+    delete process.env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT;
   });
 });
 
 describe("training requirement", () => {
   const decide = (patch) =>
-    model.decideTrainingRequirement({
-      enforcementEnabled: true,
-      newUsersFrom: new Date("2027-01-01T00:00:00Z"),
-      userCreatedAt: "2027-02-01T00:00:00Z",
-      cohort: null,
-      training: training(null),
-      ...patch,
-    });
+    model.decideTrainingRequirement({ enforcementActive: true, cohort: null, training: training(null), ...patch });
 
-  it("blocks a new freelancer until qualified, and unknown is not qualified", () => {
+  it("applies to everyone without an approved cohort; unknown is not qualified", () => {
     assert.equal(decide({}).satisfied, false);
     assert.equal(decide({ training: undefined }).satisfied, false);
     assert.equal(decide({ training: training(snapshot(QUALIFIED)) }).satisfied, true);
-  });
-
-  it("never applies to accounts from before the cutoff", () => {
-    assert.equal(decide({ userCreatedAt: "2026-06-01T00:00:00Z" }).applies, false);
-  });
-
-  it("protects approved cohorts only", () => {
     for (const code of model.PROTECTIVE_COHORTS) {
       assert.equal(decide({ cohort: { code, status: "approved" } }).applies, false, code);
       assert.equal(decide({ cohort: { code, status: "proposed" } }).applies, true, code);
     }
+    assert.equal(decide({ cohort: { code: "registered_before", status: "approved" } }).applies, true);
   });
 
-  it("an outage keeps a qualification; revocation, another policy or an unlinked account do not count", () => {
-    const old = { lastSyncedAt: "2026-11-01T00:00:00Z", lastSyncErrorCode: "TIMEOUT" };
-    const stale = training(snapshot({ ...QUALIFIED, ...old }));
-    assert.equal(stale.qualified, true);
-    assert.equal(stale.syncDelayed, true);
-    assert.equal(training(snapshot({ ...QUALIFIED, qualificationStatus: "revoked" })).qualified, false);
-    assert.equal(training(snapshot({ ...QUALIFIED, policyVersion: "p0" })).qualified, false);
+  it("an outage keeps an accepted right, but does not grant a first one", () => {
+    const lastVerifiedAt = new Date(NOW - 25 * 60 * 60 * 1000);
+    const first = training(snapshot(QUALIFIED), { link: { ...LINK, lastVerifiedAt } });
+    assert.deepEqual([first.qualified, first.syncDelayed], [true, true]);
+    assert.equal(decide({ training: first }).reason, "verification_stale");
+    const accepted = training(snapshot(QUALIFIED), { link: { ...LINK, lastVerifiedAt, workAcceptedAt: lastVerifiedAt } });
+    assert.equal(decide({ training: accepted }).satisfied, true);
+  });
+
+  it("revoked, unlinked and ending accounts do not count", () => {
+    const revoked = { ...QUALIFIED, enrollmentStatus: "REVOKED", qualificationStatus: "REVOKED" };
+    assert.equal(training(snapshot(revoked)).qualified, false);
     assert.equal(training(snapshot(QUALIFIED), { link: null }).qualified, false);
+    assert.equal(training(snapshot(QUALIFIED), { link: { ...LINK, status: "ENDING" } }).qualified, false);
   });
 });
 
@@ -261,11 +264,31 @@ describe("readiness projection", () => {
 
   it("names each training step", () => {
     const status = (patch) => training(snapshot(patch)).status;
+    const lessons = { completedRequiredLessons: 10 };
+    const tasks = { ...lessons, passedRequiredTasks: 2 };
+    assert.equal(training(null).status, "linked");
+    assert.equal(status({ enrollmentStatus: "NONE" }), "linked");
     assert.equal(status({}), "lessons_in_progress");
-    assert.equal(status({ completedRequiredLessons: 10 }), "tasks_in_progress");
-    assert.equal(status({ completedRequiredLessons: 10, passedRequiredTasks: 2, finalAssessmentStatus: "ready" }), "assessment_ready");
-    assert.equal(status({ completedRequiredLessons: 10, passedRequiredTasks: 2, finalAssessmentStatus: "failed" }), "assessment_failed");
-    assert.equal(training(null, { integrationEnabled: false }).status, "unavailable");
+    assert.equal(status(lessons), "tasks_in_progress");
+    assert.equal(status({ ...lessons, qualificationStatus: "REVISION_REQUIRED" }), "tasks_revision");
+    assert.equal(status({ ...tasks, finalAssessmentStatus: "AVAILABLE" }), "assessment_ready");
+    assert.equal(status({ ...tasks, finalAssessmentStatus: "FAILED" }), "assessment_failed");
+    assert.equal(status({ ...tasks, finalAssessmentStatus: "ATTEMPTS_EXHAUSTED" }), "assessment_cooldown");
+    // Passed but not yet declared qualified is never shown as qualified.
+    assert.equal(status({ ...tasks, finalAssessmentStatus: "PASSED" }), "result_processing");
+    assert.equal(training(null, { link: null, integrationEnabled: false }).status, "unavailable");
+    assert.equal(training(null, { link: null, entitlement: { entitled: false } }).status, "not_entitled");
+  });
+
+  it("names each linking step, and shows a candidate only while it can be confirmed", () => {
+    const linking = (link) => training(null, { link });
+    assert.equal(linking({ status: "PENDING", grantOpen: true }).status, "link_pending");
+    assert.equal(linking({ status: "PENDING", grantOpen: false }).status, "link_expired");
+    const waiting = { status: "AWAITING_OH_CONFIRMATION", candidateId: "c", candidateExpiresAt: new Date(NOW.getTime() + 60_000) };
+    assert.deepEqual([linking(waiting).status, linking(waiting).candidate.id], ["link_confirm", "c"]);
+    const late = linking({ ...waiting, candidateExpiresAt: new Date(NOW - 1) });
+    assert.deepEqual([late.status, late.candidate], ["link_expired", null]);
+    assert.equal(linking({ status: "ENDING" }).status, "link_ending");
   });
 });
 

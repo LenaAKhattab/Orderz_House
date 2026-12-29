@@ -373,6 +373,19 @@
     "ROLE_CONVERSION_ACTIVE_ORDERS": "Contul nu poate fi convertit cât timp are comenzi active. Finalizează-le mai întâi.",
     "ROLE_CONVERSION_FINANCIAL_HISTORY": "Contul nu poate fi convertit deoarece are înregistrări financiare. Contactează asistența.",
     "UNSUPPORTED_SETTLEMENT_CURRENCY": "Decontările trebuie să fie în dinari iordanieni (JOD).",
-    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Această comandă are deja o solicitare financiară. Respinge-o înainte de a aproba decontarea."
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Această comandă are deja o solicitare financiară. Respinge-o înainte de a aproba decontarea.",
+    "STUDYZHOUSE_CONSENT_REQUIRED": "Acceptați asocierea conturilor pentru a continua.",
+    "STUDYZHOUSE_NOT_ENTITLED": "Instruirea nu este disponibilă acum pentru contul dvs.",
+    "STUDYZHOUSE_COURSE_UNAVAILABLE": "Instruirea nu este disponibilă acum.",
+    "STUDYZHOUSE_ALREADY_LINKED": "Contul dvs. este deja asociat.",
+    "STUDYZHOUSE_LINK_ENDING": "Asocierea anterioară se încheie. Încercați mai târziu.",
+    "STUDYZHOUSE_CONFIRMATION_EXPIRED": "Codul a expirat. Reluați asocierea.",
+    "STUDYZHOUSE_CODE_INVALID": "Codul nu este corect. Verificați-l pe StudyzHouse.",
+    "STUDYZHOUSE_REAUTH_REQUIRED": "Introduceți parola pentru a confirma că este contul dvs.",
+    "STUDYZHOUSE_LINK_REFUSED": "Aceste conturi nu pot fi asociate. Contactați asistența.",
+    "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse nu răspunde acum. Încercați din nou în curând.",
+    "TRAINING_STATUS_UNAVAILABLE": "Instruirea nu a putut fi verificată acum. Încercați din nou în curând.",
+    "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "Acest freelancer nu este disponibil acum pentru lucrări noi.",
+    "PANTRY_TRAINING_REQUIRED": "Finalizați instruirea profesională înainte de a aplica la cererile Pantry House."
   }
 }

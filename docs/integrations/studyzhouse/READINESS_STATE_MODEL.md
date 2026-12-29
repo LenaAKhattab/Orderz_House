@@ -14,36 +14,48 @@ Rules live in `backend/src/utils/freelancerReadinessModel.js` (no database acces
 | `identity` | The central identity gate says verified | `waiting` in review; `action_required` when missing, rejected or a new photo is needed |
 | `package` | A current package exists, not failed, cancelled or expired | `action_required` |
 | `company_activation` | Company approved | `waiting`; `blocked` when rejected |
-| `training` | StudyzHouse qualification accepted | See below. `required` is false for anyone outside enforcement |
+| `training` | StudyzHouse qualification accepted | See below. `required` is false when the rule does not apply to this person |
 | `orders` | The live gates allow orders | `locked` |
 
-No stage can complete another. Qualification does not prove identity or payment, and payment does not prove training.
+No stage can complete another. The training entitlement (`trainingEntitlement`) and account restrictions (`restrictions`) are reported separately from the stages.
 
 ## Training states
 
 | State | Meaning | Next action |
 |---|---|---|
 | `unavailable` | Integration off | None |
-| `not_entitled` | Entitlement policy undecided, or email not verified | None |
+| `not_entitled` | No right to training under the chosen sources | None |
 | `not_linked` | No linked account | `start_training` |
-| `link_pending` | Agreed here, not confirmed on StudyzHouse | `confirm_training_account` |
-| `not_enrolled` | Linked, no state received | `continue_training` |
+| `link_pending` | Started here, not yet agreed on StudyzHouse | `confirm_training_account` |
+| `link_confirm` | Agreed there; the code must be entered here | `enter_confirmation_code` |
+| `link_expired` | The link attempt ran out | `restart_linking` |
+| `link_ending` | Ended here, StudyzHouse not yet informed | None |
+| `linked` | Linked, no enrollment state received | `continue_training` |
+| `track_unavailable` | The course is not ready on StudyzHouse | None |
 | `lessons_in_progress` | Required lessons remain | `continue_lessons` |
 | `tasks_in_progress` | Required tasks remain | `continue_tasks` |
-| `assessment_ready` | Lessons and tasks done | `take_final_assessment` |
-| `assessment_review` | Submitted, in review, or passed but not yet qualified | None |
+| `tasks_revision` | A task needs revision | `review_tasks` |
+| `assessment_ready`, `assessment_in_progress` | Final assessment open | `take_final_assessment` |
 | `assessment_failed` | Not passed | `review_assessment_result` |
-| `enrollment_inactive` | Suspended or cancelled | `contact_support` |
-| `expired` | Qualification expired | `renew_qualification` |
+| `assessment_cooldown` | No attempts left for now | None |
+| `result_processing` | Everything submitted, no result yet | `refresh_training` |
 | `revoked` | Qualification withdrawn | `contact_support` |
-| `qualified` | Accepted, link active, course and policy recognised | None |
+| `qualified` | Qualification accepted | None |
 
-`syncDelayed` is true after a failed update or 48 hours without one. It changes only the wording.
+The page shows lesson and task counts and the assessment state. It never shows a score: the contract does not provide one.
 
-## Phase
+## Outages and freshness
 
-- `journey`: orders are not allowed. The guided view shows the next action, stages and exact blockers.
-- `operational`: orders are allowed. The normal dashboard returns, with identity, package, training and membership cards.
+- A first right to work needs a state verified within 24 hours. Otherwise the blocker is `training_verification_stale` with the action `refresh_training`.
+- Once work has been accepted, an outage does not take the right away. A revocation does.
+- `syncDelayed` is true after a failed update or 24 hours without one. It changes only the wording.
+- If the training tables cannot be read while the rule is on, the gates answer 503 `TRAINING_STATUS_UNAVAILABLE`. Nobody is let through by accident.
+
+## Who the rule applies to
+
+Everyone, from `STUDYZHOUSE_ENFORCEMENT_STARTS_AT`, except members of an **approved** protection cohort. A registration date alone never exempts anyone. A cohort exempts from training only; every other gate still applies. Proposals have no effect until approved, and approval can be revoked.
+
+An application sent before the start time can still be selected.
 
 ## Membership countdown
 
@@ -55,7 +67,7 @@ No stage can complete another. Qualification does not prove identity or payment,
 | `not_running` | Expired or stopped |
 | `none` | No membership |
 
-A bid, an application, training, or identity and profile changes never start or reset it.
+Payment, identity approval, training, a bid or an application never start or reset it.
 
 ## Controls
 
@@ -66,15 +78,21 @@ All are off by default and independent.
 | `STUDYZHOUSE_INTEGRATION_ENABLED` | Linking, grants and event receiver |
 | `STUDYZHOUSE_SHADOW_ENABLED` | Comparison report, totals only; no effect on users |
 | `FREELANCER_GUIDED_OVERVIEW_ENABLED` | Readiness endpoint and guided Overview |
-| `STUDYZHOUSE_ENFORCEMENT_ENABLED` | Requires qualification for new accounts. Also needs the date below |
-| `LEGACY_COURSES_RETIRED` | Hides the web courses menu entry. Pages, records and mobile endpoints remain |
-
-`STUDYZHOUSE_ENFORCEMENT_NEW_USERS_FROM` is the cutoff. Accounts created before it are never enforced. Without a valid date, nobody is.
+| `STUDYZHOUSE_ENFORCEMENT_ENABLED` | Requires qualification for new work. Also needs the start time below |
+| `LEGACY_COURSES_RETIRED` | Hides course navigation on web and in the app. Pages, records and endpoints remain |
 
 | Setting | Use |
 |---|---|
-| `STUDYZHOUSE_ENTITLEMENT_POLICY` | `none` (default) or `verified_freelancers` |
-| `STUDYZHOUSE_COURSE_POLICIES` | Accepted `courseId@policyVersion` pairs |
-| `STUDYZHOUSE_BASE_URL`, `STUDYZHOUSE_LEARNER_URL` | API address, and the page a linked learner opens |
-| `STUDYZHOUSE_INBOUND_KEY_ID`, `STUDYZHOUSE_INBOUND_SECRET` | Credentials StudyzHouse uses to call OrderzHouse |
-| `STUDYZHOUSE_OUTBOUND_KEY_ID`, `STUDYZHOUSE_OUTBOUND_SECRET` | Credentials OrderzHouse uses to call StudyzHouse |
+| `STUDYZHOUSE_ENFORCEMENT_STARTS_AT` | Start of the rule. Missing or invalid means it has not started |
+| `STUDYZHOUSE_ENTITLEMENT_SOURCES` | `valid_package`, `training_purchase` or both. Empty by default: nobody is entitled |
+| `STUDYZHOUSE_COURSE_POLICIES` | Accepted `courseId@policyVersion` pairs; the first is offered to new learners |
+| `STUDYZHOUSE_API_ORIGIN`, `STUDYZHOUSE_BROWSER_ORIGIN` | StudyzHouse server and learner site. HTTPS only outside local tests |
+| `STUDYZHOUSE_INBOUND_KEY_ID`, `STUDYZHOUSE_INBOUND_SECRET` | Credential StudyzHouse uses to call OrderzHouse |
+| `STUDYZHOUSE_INBOUND_PREVIOUS_KEY_ID`, `STUDYZHOUSE_INBOUND_PREVIOUS_SECRET` | Old inbound credential, only during a key rotation |
+| `STUDYZHOUSE_OUTBOUND_KEY_ID`, `STUDYZHOUSE_OUTBOUND_SECRET` | Credential OrderzHouse uses to call StudyzHouse |
+
+## Operations
+
+- **Sync:** `node scripts/studyzhouseSync.js`, intended every 5 minutes. **It is not scheduled yet.** It delivers pending unlinks and repairs missed events. Exit code 2 means an operator should look.
+- **Support, Super Admin only:** `GET /api/super-admin/users/:userId/training-link` shows links. `POST …/training-link/end` ends one, with a reason and the admin's password. There is no reset and no way to mark training as passed.
+- **Freelancer:** `POST /api/freelancer/training/link`, `…/link/refresh` and `…/link/confirm`.

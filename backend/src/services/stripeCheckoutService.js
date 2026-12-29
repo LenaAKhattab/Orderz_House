@@ -629,6 +629,9 @@ async function openClientSelectedBidCheckoutAttempt({ clientUserId, orderId, bid
     }
     // After the paid check: money already collected must still be applied.
     await require("../utils/freelancerAccountActive").assertFreelancerAccountActive(selectedBid.freelancer_user_id, db);
+    await require("./externalTrainingRequirementService").assertSelectableForNewWork(selectedBid.freelancer_user_id, db, {
+      appliedAt: selectedBid.created_at,
+    });
     if (resumable) {
       await db.query("COMMIT");
       try {

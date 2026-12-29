@@ -14,77 +14,109 @@ const PATHS = Object.freeze({
 
 const PROTECTIVE_COHORTS = Object.freeze(["grandfathered_eligible", "paid_pending_start"]);
 
-/** Local view of the last trusted StudyzHouse state. Unknown is never "qualified". */
-function describeTraining({ integrationEnabled, entitlement, link, snapshot, coursePolicies = [], now = new Date() }) {
+/** A first right to work needs a state verified within this window. */
+const FRESH_HOURS = 24;
+
+const QUALIFICATION_STATES = Object.freeze({
+  REVOKED: "revoked",
+  NOT_CONFIGURED: "track_unavailable",
+  QUALIFIED: "qualified",
+});
+const ASSESSMENT_STATES = Object.freeze({
+  NOT_CONFIGURED: "track_unavailable",
+  AVAILABLE: "assessment_ready",
+  IN_PROGRESS: "assessment_in_progress",
+  FAILED: "assessment_failed",
+  ATTEMPTS_EXHAUSTED: "assessment_cooldown",
+  PASSED: "result_processing",
+});
+
+function linkingState(link, now) {
+  if (link.status === "ENDING") return "link_ending";
+  if (link.status === "AWAITING_OH_CONFIRMATION" && new Date(link.candidateExpiresAt) > now) return "link_confirm";
+  return link.status === "PENDING" && link.grantOpen ? "link_pending" : "link_expired";
+}
+
+function progressState(snapshot) {
+  if (!snapshot || snapshot.enrollmentStatus === "NONE") return "linked";
+  if (QUALIFICATION_STATES[snapshot.qualificationStatus]) return QUALIFICATION_STATES[snapshot.qualificationStatus];
+  if (ASSESSMENT_STATES[snapshot.finalAssessmentStatus]) return ASSESSMENT_STATES[snapshot.finalAssessmentStatus];
+  if (snapshot.qualificationStatus === "REVISION_REQUIRED") return "tasks_revision";
+  if (snapshot.completedRequiredLessons < snapshot.requiredLessons) return "lessons_in_progress";
+  if (snapshot.passedRequiredTasks < snapshot.requiredTasks) return "tasks_in_progress";
+  return "result_processing";
+}
+
+/** Local view of the last accepted StudyzHouse state. Unknown is never "qualified". */
+function describeTraining({ integrationEnabled, entitlement, link, snapshot, now = new Date() }) {
   const base = {
     status: "unavailable",
     qualified: false,
-    entitled: Boolean(entitlement?.entitled || link),
-    linkStatus: link?.status || "none",
+    linkStatus: link?.status || "NONE",
+    linkReference: link?.reference || null,
+    candidate: null,
+    continueUrl: null,
+    enrollmentStatus: null,
     progress: null,
     finalAssessment: null,
     qualifiedAt: null,
     lastSyncedAt: null,
     syncDelayed: false,
+    verifiedForWork: false,
   };
-  if (!snapshot) {
+  if (!link) {
     if (!integrationEnabled) return base;
-    if (!base.entitled) return { ...base, status: "not_entitled" };
-    if (!link) return { ...base, status: "not_linked" };
-    return { ...base, status: link.status === "active" ? "not_enrolled" : "link_pending" };
+    return { ...base, status: entitlement?.entitled ? "not_linked" : "not_entitled" };
+  }
+  if (link.status !== "ACTIVE") {
+    const status = linkingState(link, now);
+    return {
+      ...base,
+      status,
+      candidate: status === "link_confirm" ? { id: link.candidateId, expiresAt: link.candidateExpiresAt } : null,
+    };
   }
 
-  const accepted = coursePolicies.some(
-    (p) => p.courseId === snapshot.courseId && p.policyVersion === snapshot.policyVersion,
-  );
-  const qualified = link?.status === "active" && snapshot.qualificationStatus === "qualified" && accepted;
-  const lessonsDone = snapshot.completedRequiredLessons >= snapshot.requiredLessons;
-  const tasksDone = snapshot.passedRequiredTasks >= snapshot.requiredTasks;
-
-  let status;
-  if (qualified) status = "qualified";
-  else if (["revoked", "expired"].includes(snapshot.qualificationStatus)) status = snapshot.qualificationStatus;
-  else if (["suspended", "cancelled"].includes(snapshot.enrollmentStatus)) status = "enrollment_inactive";
-  else if (["submitted", "under_review", "passed"].includes(snapshot.finalAssessmentStatus)) status = "assessment_review";
-  else if (snapshot.finalAssessmentStatus === "failed") status = "assessment_failed";
-  else if (!lessonsDone) status = "lessons_in_progress";
-  else if (!tasksDone) status = "tasks_in_progress";
-  else status = "assessment_ready";
-
-  const syncedMs = snapshot.lastSyncedAt ? new Date(snapshot.lastSyncedAt).getTime() : 0;
+  const status = progressState(snapshot);
+  const qualified = status === "qualified";
+  const verifiedMs = link.lastVerifiedAt ? new Date(link.lastVerifiedAt).getTime() : 0;
+  const recent = now.getTime() - verifiedMs <= FRESH_HOURS * 60 * 60 * 1000;
   return {
     ...base,
     status,
     qualified,
-    progress: {
-      requiredLessons: snapshot.requiredLessons,
-      completedRequiredLessons: snapshot.completedRequiredLessons,
-      requiredTasks: snapshot.requiredTasks,
-      passedRequiredTasks: snapshot.passedRequiredTasks,
-    },
-    finalAssessment: snapshot.finalAssessmentStatus,
+    continueUrl: link.continueUrl || null,
+    enrollmentStatus: snapshot?.enrollmentStatus || null,
+    progress: snapshot
+      ? {
+          requiredLessons: snapshot.requiredLessons,
+          completedRequiredLessons: snapshot.completedRequiredLessons,
+          requiredTasks: snapshot.requiredTasks,
+          passedRequiredTasks: snapshot.passedRequiredTasks,
+        }
+      : null,
+    finalAssessment: snapshot?.finalAssessmentStatus || null,
     qualifiedAt: qualified ? snapshot.qualifiedAt : null,
-    lastSyncedAt: snapshot.lastSyncedAt || null,
-    // Shown as "last known"; an outage changes nothing else.
-    syncDelayed: Boolean(snapshot.lastSyncErrorCode) || now.getTime() - syncedMs > 48 * 60 * 60 * 1000,
+    lastSyncedAt: link.lastVerifiedAt || null,
+    // Shown as "last known"; an outage changes nothing for someone already accepted for work.
+    syncDelayed: Boolean(link.lastSyncErrorCode) || (Boolean(snapshot) && !recent),
+    verifiedForWork: qualified && (Boolean(link.workAcceptedAt) || recent),
   };
 }
 
 /**
- * Does external training apply to this person, and is it met?
- * Accounts created before the cutoff are outside enforcement even without a cohort row.
+ * Does training apply to this person, and is it met? Only an approved, named cohort is exempt:
+ * a registration date alone never is.
  */
-function decideTrainingRequirement({ enforcementEnabled, newUsersFrom, userCreatedAt, cohort, training }) {
-  if (!enforcementEnabled || !newUsersFrom) return { applies: false, satisfied: true, reason: "enforcement_disabled" };
+function decideTrainingRequirement({ enforcementActive, cohort, training }) {
+  if (!enforcementActive) return { applies: false, satisfied: true, reason: "enforcement_disabled" };
   if (cohort?.status === "approved" && PROTECTIVE_COHORTS.includes(cohort.code)) {
     return { applies: false, satisfied: true, reason: `cohort_${cohort.code}` };
   }
-  if (new Date(userCreatedAt).getTime() < newUsersFrom.getTime()) {
-    return { applies: false, satisfied: true, reason: "existing_account" };
-  }
-  return training?.qualified === true
+  if (training?.qualified !== true) return { applies: true, satisfied: false, reason: training?.status || "unknown" };
+  return training.verifiedForWork
     ? { applies: true, satisfied: true, reason: "qualified" }
-    : { applies: true, satisfied: false, reason: training?.status || "unknown" };
+    : { applies: true, satisfied: false, reason: "verification_stale" };
 }
 
 const TRAINING_STAGES = Object.freeze({
@@ -92,15 +124,20 @@ const TRAINING_STAGES = Object.freeze({
   not_entitled: ["not_available", null],
   not_linked: ["action_required", "start_training"],
   link_pending: ["action_required", "confirm_training_account"],
-  not_enrolled: ["action_required", "continue_training"],
+  link_confirm: ["action_required", "enter_confirmation_code"],
+  link_expired: ["action_required", "restart_linking"],
+  link_ending: ["waiting", null],
+  linked: ["in_progress", "continue_training"],
+  track_unavailable: ["not_available", null],
   lessons_in_progress: ["in_progress", "continue_lessons"],
   tasks_in_progress: ["in_progress", "continue_tasks"],
+  tasks_revision: ["action_required", "review_tasks"],
   assessment_ready: ["action_required", "take_final_assessment"],
-  assessment_review: ["waiting", null],
+  assessment_in_progress: ["in_progress", "take_final_assessment"],
   assessment_failed: ["action_required", "review_assessment_result"],
-  enrollment_inactive: ["blocked", "contact_support"],
+  assessment_cooldown: ["waiting", null],
+  result_processing: ["waiting", "refresh_training"],
   revoked: ["blocked", "contact_support"],
-  expired: ["action_required", "renew_qualification"],
   qualified: ["complete", null],
 });
 
@@ -118,6 +155,7 @@ const GATE_BLOCKERS = Object.freeze({
   status_inactive: ["package_expired", "choose_package", PATHS.packages],
   MEMBERSHIP_VERIFICATION_REQUIRED: ["email_not_verified", "verify_email", PATHS.profile],
   MEMBERSHIP_TRAINING_REQUIRED: ["training_required", "continue_training", null],
+  TRAINING_STATUS_UNAVAILABLE: ["training_status_unavailable", "refresh_training", null],
 });
 
 function describeMembership(membership) {
@@ -142,10 +180,11 @@ function describeMembership(membership) {
  * @param {{ eligible: boolean, reason: string|null }} facts.gate  result of the live order gates
  * @param {{ applies, satisfied, reason }} facts.requirement
  * @param {object} facts.training  describeTraining()
+ * @param {{ entitled, basis, reason }} facts.entitlement  the right to training, apart from everything else
  * @param {string[]} facts.restrictionScopes
  */
 function buildReadinessProjection(facts) {
-  const { user, identity, subscription, membership, gate, requirement, training, restrictionScopes = [] } = facts;
+  const { user, identity, subscription, membership, gate, requirement, training, entitlement, restrictionScopes = [] } = facts;
   const filled = (v) => Boolean(String(v || "").trim());
   const profileDone = filled(user.firstName) && filled(user.familyName);
   const emailDone = user.emailVerified === true;
@@ -202,9 +241,11 @@ function buildReadinessProjection(facts) {
     if (!covered) add(code, stageForBlocker(code), action, target);
   }
   if (requirement.applies && !requirement.satisfied) {
+    const stale = requirement.reason === "verification_stale";
+    const blocker = { code: stale ? "training_verification_stale" : "training_required", action: stale ? "refresh_training" : trainingAction };
     const existing = blockers.find((b) => b.code === "training_required");
-    if (existing) existing.action = trainingAction;
-    else add("training_required", "training", trainingAction, null);
+    if (existing) Object.assign(existing, blocker);
+    else add(blocker.code, "training", blocker.action, null);
   }
   if (restrictionScopes.length > 0) add("account_restricted", "orders", "contact_support", null, false);
 
@@ -222,6 +263,8 @@ function buildReadinessProjection(facts) {
       companyActivation: subscription?.activationStatus || null,
     },
     training: { ...training, required: requirement.applies, requirementReason: requirement.reason },
+    trainingEntitlement: { entitled: entitlement?.entitled === true, basis: entitlement?.basis || null, reason: entitlement?.reason || null },
+    restrictions: { active: restrictionScopes.length > 0, scopes: restrictionScopes },
     membership: describeMembership(membership),
     orderEligibility: { eligible: gate.eligible, reason: gate.eligible ? null : gate.reason },
   };
@@ -247,7 +290,8 @@ function pickNextAction({ blockers, gate, requirement, trainingAction, trainingS
   if (gate.eligible && (!requirement.applies || requirement.satisfied)) {
     return { code: "browse_orders", stage: "orders", target: PATHS.orders };
   }
-  return { code: "wait_for_review", stage: blockers[0]?.stage || "company_activation", target: null };
+  const stage = blockers[0]?.stage || "company_activation";
+  return { code: stage === "training" ? "wait_for_training" : "wait_for_review", stage, target: null };
 }
 
 /** Shadow comparison of today's decision with the one external training would give. */
@@ -268,6 +312,7 @@ function classifyMigrationCohort({ eligibleNow, membershipStatus, activationStat
 
 module.exports = {
   PROTECTIVE_COHORTS,
+  FRESH_HOURS,
   describeTraining,
   decideTrainingRequirement,
   describeMembership,

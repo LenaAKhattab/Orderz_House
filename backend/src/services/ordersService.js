@@ -14,6 +14,7 @@ const { decodeMultipartFilename, sanitizeOriginalFilename } = require("../utils/
 const orderSubmissionHistoryService = require("./orderSubmissionHistoryService");
 const { createPublicApiError } = require("../utils/publicApiError");
 const { assertFreelancerAccountActive } = require("../utils/freelancerAccountActive");
+const { assertSelectableForNewWork } = require("./externalTrainingRequirementService");
 const { getStaffNotificationTarget } = require("../utils/staffNotificationTarget");
 const {
   mapCachedEnglishFields,
@@ -360,6 +361,16 @@ async function assertAssignableFreelancer({ freelancerUserId }, client) {
     err.assigneeReason = "not_eligible";
     throw err;
   }
+  // Direct, WhatsApp, offer and partner assignments all pass here.
+  const externalTraining = require("./externalTrainingRequirementService");
+  const training = await externalTraining.getExternalTrainingRequirement(snap.id, client);
+  if (training.applies && !training.satisfied) {
+    const err = new Error("Assigned freelancer has not completed the required training.");
+    err.statusCode = 400;
+    err.assigneeReason = "training_required";
+    throw err;
+  }
+  await externalTraining.noteWorkAccepted(snap.id, client);
   return true;
 }
 
@@ -3347,6 +3358,7 @@ async function approvePoolClaimAdmin({ actorUserId, orderId, claimId }) {
       await accountRestrictions.assertOrderAssignmentAllowed(claim.freelancer_user_id, client);
     }
     await assertFreelancerAccountActive(claim.freelancer_user_id, client);
+    await assertSelectableForNewWork(claim.freelancer_user_id, client, { appliedAt: claim.created_at });
 
     const receivedAt = new Date();
     const startedAt = receivedAt;
@@ -3600,6 +3612,7 @@ async function approveInternalPricedBidAdmin({ actorUserId, orderId, bidId }) {
       await accountRestrictions.assertOrderAssignmentAllowed(selectedBid.freelancer_user_id, client);
     }
     await assertFreelancerAccountActive(selectedBid.freelancer_user_id, client);
+    await assertSelectableForNewWork(selectedBid.freelancer_user_id, client, { appliedAt: selectedBid.created_at });
 
     const receivedAt = new Date();
     const dueAt = computeDueAt(receivedAt, order.duration_value, order.duration_unit);
@@ -4098,6 +4111,7 @@ async function approvePoolClaimClient({ clientUserId, orderId, claimId }) {
       await accountRestrictions.assertOrderAssignmentAllowed(claim.freelancer_user_id, client);
     }
     await assertFreelancerAccountActive(claim.freelancer_user_id, client);
+    await assertSelectableForNewWork(claim.freelancer_user_id, client, { appliedAt: claim.created_at });
 
     const receivedAt = new Date();
     const startedAt = receivedAt;

@@ -1,28 +1,20 @@
 /**
- * Retry queued activation grants and reconcile quiet qualifications. Meant for a schedule once the
- * integration is approved; it is not scheduled anywhere yet.
- *   node scripts/studyzhouseSync.js
+ * Periodic StudyzHouse work: retry unlinks, read unfinished and active links, repair missed states.
+ * What is due is stored in the database, so missed runs and restarts lose nothing. Prints counts only.
+ *   node scripts/studyzhouseSync.js        intended every 5 minutes; not scheduled anywhere yet
+ * Exit code 2 means an operator should look (stuck unlinks, or active links silent for 24 hours).
  */
 const { loadBackendEnv } = require("../src/config/loadBackendEnv");
 loadBackendEnv({ profile: "default", failClosed: false, quiet: true });
 
 const { pool } = require("../src/config/db");
-const { assertStudyzhouseOutboundReady } = require("../src/config/studyzhouseIntegration");
-const { deliverDueGrants } = require("../src/services/studyzhouseAccountLinkService");
-const { reconcileQualifications } = require("../src/services/studyzhouseQualificationService");
-const { sendActivationGrant, fetchQualification } = require("../src/services/studyzhouseClient");
+const { runSync } = require("../src/services/studyzhouseAccountLinkService");
 
-async function main() {
-  assertStudyzhouseOutboundReady();
-  const grants = await deliverDueGrants({ send: sendActivationGrant });
-  const qualifications = await reconcileQualifications({ fetchState: fetchQualification });
-  const by = (status) => grants.filter((g) => g.status === status).length;
-  console.log(
-    JSON.stringify({ grants: { accepted: by("accepted"), pending: by("pending"), failed: by("failed") }, qualifications }),
-  );
-}
-
-main()
+runSync()
+  .then((report) => {
+    console.log(JSON.stringify(report));
+    if (report.alerts.stuck_revocations || report.alerts.links_silent_24h) process.exitCode = 2;
+  })
   .catch((err) => {
     console.error(err.code || err.message);
     process.exitCode = 1;

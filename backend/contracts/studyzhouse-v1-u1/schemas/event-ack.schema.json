@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "event-ack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "outcome",
+    "eventId",
+    "revision"
+  ],
+  "properties": {
+    "outcome": {
+      "type": "string",
+      "enum": [
+        "APPLIED",
+        "DUPLICATE",
+        "STALE",
+        "UNCHANGED"
+      ]
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    }
+  }
+}

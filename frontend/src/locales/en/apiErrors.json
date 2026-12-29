@@ -373,6 +373,19 @@
     "ROLE_CONVERSION_ACTIVE_ORDERS": "The account cannot be converted while it has active orders. Complete them first.",
     "ROLE_CONVERSION_FINANCIAL_HISTORY": "The account cannot be converted because it has financial records. Contact support.",
     "UNSUPPORTED_SETTLEMENT_CURRENCY": "Settlements must be in Jordanian dinars (JOD).",
-    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "This order already has a financial claim. Reject the claim before approving the settlement."
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "This order already has a financial claim. Reject the claim before approving the settlement.",
+    "STUDYZHOUSE_CONSENT_REQUIRED": "Agree to link the accounts to continue.",
+    "STUDYZHOUSE_NOT_ENTITLED": "Training is not available for your account now.",
+    "STUDYZHOUSE_COURSE_UNAVAILABLE": "Training is not available now.",
+    "STUDYZHOUSE_ALREADY_LINKED": "Your account is already linked.",
+    "STUDYZHOUSE_LINK_ENDING": "The previous link is being ended. Try again later.",
+    "STUDYZHOUSE_CONFIRMATION_EXPIRED": "The code has expired. Start linking again.",
+    "STUDYZHOUSE_CODE_INVALID": "The code is not correct. Check it on StudyzHouse.",
+    "STUDYZHOUSE_REAUTH_REQUIRED": "Enter your password to confirm this is your account.",
+    "STUDYZHOUSE_LINK_REFUSED": "These accounts cannot be linked. Contact support.",
+    "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse is not responding now. Try again shortly.",
+    "TRAINING_STATUS_UNAVAILABLE": "Training could not be checked just now. Try again shortly.",
+    "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "This freelancer is not available for new work now.",
+    "PANTRY_TRAINING_REQUIRED": "Complete professional training before applying to Pantry House requests."
   }
 }

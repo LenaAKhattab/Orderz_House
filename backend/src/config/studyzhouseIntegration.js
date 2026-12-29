@@ -2,108 +2,106 @@
  * StudyzHouse integration config. Every control is off unless its variable is explicitly set.
  * Secrets come from env only. Each direction has its own credential.
  */
-
 const MAX_SKEW_SEC = 300;
-const MIN_SECRET_LENGTH = 32;
-const ENTITLEMENT_POLICIES = Object.freeze(["none", "verified_freelancers"]);
+const MIN_SECRET_BYTES = 32;
+/** What gives a right to training. The default is nothing: this is a management decision. */
+const ENTITLEMENT_SOURCES = Object.freeze(["valid_package", "training_purchase"]);
 
-function truthy(v) {
-  return ["1", "true", "yes", "on"].includes(String(v || "").trim().toLowerCase());
-}
+const truthy = (v) => ["1", "true", "yes", "on"].includes(String(v || "").trim().toLowerCase());
+const text = (v) => String(v || "").trim();
 
-function text(v) {
-  return String(v || "").trim();
-}
-
-/** "courseId@policyVersion,courseId@policyVersion": the only pairs accepted as qualification. */
+/** "courseId@3,courseId@2": accepted pairs. The first one is offered to new learners. */
 function parseCoursePolicies(raw) {
   return text(raw)
     .split(",")
-    .map((pair) => {
-      const at = pair.lastIndexOf("@");
-      if (at < 1) return null;
-      const courseId = pair.slice(0, at).trim();
-      const policyVersion = pair.slice(at + 1).trim();
-      return courseId && policyVersion ? { courseId, policyVersion } : null;
-    })
-    .filter(Boolean);
+    .map((pair) => /^([A-Za-z0-9_-]{1,128})@([1-9]\d{0,15})$/.exec(pair.trim()))
+    .filter((m) => m && Number.isSafeInteger(Number(m[2])))
+    .map((m) => ({ courseId: m[1], policyVersion: Number(m[2]) }));
 }
 
 function parseInstant(raw) {
-  const value = text(raw);
-  if (!value) return null;
-  const date = new Date(value);
+  const date = new Date(text(raw) || NaN);
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function getStudyzhouseConfig(env = process.env) {
-  const policy = text(env.STUDYZHOUSE_ENTITLEMENT_POLICY).toLowerCase();
+  const sources = text(env.STUDYZHOUSE_ENTITLEMENT_SOURCES).toLowerCase().split(",").map((s) => s.trim());
+  const credential = (name) => ({
+    keyId: text(env[`STUDYZHOUSE_${name}_KEY_ID`]),
+    secret: text(env[`STUDYZHOUSE_${name}_SECRET`]),
+  });
   return {
     integrationEnabled: truthy(env.STUDYZHOUSE_INTEGRATION_ENABLED),
     shadowEnabled: truthy(env.STUDYZHOUSE_SHADOW_ENABLED),
     guidedOverviewEnabled: truthy(env.FREELANCER_GUIDED_OVERVIEW_ENABLED),
     enforcementEnabled: truthy(env.STUDYZHOUSE_ENFORCEMENT_ENABLED),
     legacyCoursesRetired: truthy(env.LEGACY_COURSES_RETIRED),
-    /** Accounts created before this instant are never enforced. Missing or invalid = nobody is. */
-    enforcementNewUsersFrom: parseInstant(env.STUDYZHOUSE_ENFORCEMENT_NEW_USERS_FROM),
-    entitlementPolicy: ENTITLEMENT_POLICIES.includes(policy) ? policy : "none",
+    /** When the rule starts. It is not an exemption by registration date. Missing or invalid = not started. */
+    enforcementStartsAt: parseInstant(env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT),
+    entitlementSources: ENTITLEMENT_SOURCES.filter((s) => sources.includes(s)),
     coursePolicies: parseCoursePolicies(env.STUDYZHOUSE_COURSE_POLICIES),
-    baseUrl: text(env.STUDYZHOUSE_BASE_URL).replace(/\/+$/, ""),
-    /** Page a linked freelancer opens to continue. Not part of the server contract. */
-    learnerUrl: text(env.STUDYZHOUSE_LEARNER_URL),
-    inbound: { keyId: text(env.STUDYZHOUSE_INBOUND_KEY_ID), secret: text(env.STUDYZHOUSE_INBOUND_SECRET) },
-    outbound: { keyId: text(env.STUDYZHOUSE_OUTBOUND_KEY_ID), secret: text(env.STUDYZHOUSE_OUTBOUND_SECRET) },
+    apiOrigin: text(env.STUDYZHOUSE_API_ORIGIN).replace(/\/$/, ""),
+    browserOrigin: text(env.STUDYZHOUSE_BROWSER_ORIGIN).replace(/\/$/, ""),
+    inbound: credential("INBOUND"),
+    /** Only during a key rotation. */
+    inboundPrevious: credential("INBOUND_PREVIOUS"),
+    outbound: credential("OUTBOUND"),
     maxSkewSec: MAX_SKEW_SEC,
     timeoutMs: 8000,
   };
 }
 
-function configError(code, statusCode = 503) {
-  const err = new Error("StudyzHouse integration is not available.");
-  err.statusCode = statusCode;
-  err.code = code;
-  return err;
+function configError(code, statusCode) {
+  return Object.assign(new Error("StudyzHouse integration is not available."), { statusCode, code });
 }
 
-function credentialReady({ keyId, secret }) {
-  return keyId.length >= 8 && secret.length >= MIN_SECRET_LENGTH;
+const credentialReady = ({ keyId, secret }) => keyId.length >= 8 && Buffer.byteLength(secret, "utf8") >= MIN_SECRET_BYTES;
+
+/** Plain HTTP is for isolated loopback testing only. */
+function isLoopbackTesting(hostname, env = process.env) {
+  const shared = [env.NODE_ENV, env.APP_ENV].some((v) => ["production", "staging"].includes(text(v).toLowerCase()));
+  return !shared && ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
 }
 
-function isSafeBaseUrl(baseUrl, env = process.env) {
+/** An origin has no path, query or credentials. */
+function isSafeOrigin(value, env = process.env) {
   try {
-    const url = new URL(baseUrl);
-    if (url.username || url.password || url.search || url.hash) return false;
-    if (url.protocol === "https:") return true;
-    const local = ["localhost", "127.0.0.1"].includes(url.hostname);
-    return url.protocol === "http:" && local && text(env.NODE_ENV).toLowerCase() !== "production";
+    const url = new URL(value);
+    if (url.origin !== value) return false;
+    return url.protocol === "https:" || (url.protocol === "http:" && isLoopbackTesting(url.hostname, env));
   } catch {
     return false;
   }
 }
 
+function assertSeparateSecrets(cfg) {
+  const inbound = [cfg.inbound.secret, cfg.inboundPrevious.secret].filter(Boolean);
+  if (inbound.includes(cfg.outbound.secret)) throw configError("INTEGRATION_MISCONFIGURED", 503);
+}
+
 function assertStudyzhouseInboundReady(env = process.env) {
   const cfg = getStudyzhouseConfig(env);
-  if (!cfg.integrationEnabled) throw configError("STUDYZHOUSE_DISABLED", 404);
-  if (!credentialReady(cfg.inbound)) throw configError("STUDYZHOUSE_MISCONFIGURED");
-  if (cfg.inbound.secret === cfg.outbound.secret) throw configError("STUDYZHOUSE_SHARED_SECRET_REUSED");
+  if (!cfg.integrationEnabled) throw configError("INTEGRATION_DISABLED", 404);
+  if (!credentialReady(cfg.inbound)) throw configError("INTEGRATION_MISCONFIGURED", 503);
+  assertSeparateSecrets(cfg);
   return cfg;
 }
 
 function assertStudyzhouseOutboundReady(env = process.env) {
   const cfg = getStudyzhouseConfig(env);
-  if (!cfg.integrationEnabled) throw configError("STUDYZHOUSE_DISABLED", 404);
-  if (!credentialReady(cfg.outbound) || !isSafeBaseUrl(cfg.baseUrl, env)) {
-    throw configError("STUDYZHOUSE_MISCONFIGURED");
+  if (!cfg.integrationEnabled) throw configError("INTEGRATION_DISABLED", 404);
+  if (!credentialReady(cfg.outbound) || !isSafeOrigin(cfg.apiOrigin, env) || !isSafeOrigin(cfg.browserOrigin, env)) {
+    throw configError("INTEGRATION_MISCONFIGURED", 503);
   }
-  if (cfg.inbound.secret === cfg.outbound.secret) throw configError("STUDYZHOUSE_SHARED_SECRET_REUSED");
+  assertSeparateSecrets(cfg);
   return cfg;
 }
 
 module.exports = {
-  isSafeBaseUrl,
+  ENTITLEMENT_SOURCES,
+  credentialReady,
+  isLoopbackTesting,
   getStudyzhouseConfig,
-  parseCoursePolicies,
   assertStudyzhouseInboundReady,
   assertStudyzhouseOutboundReady,
-  MAX_SKEW_SEC,
 };

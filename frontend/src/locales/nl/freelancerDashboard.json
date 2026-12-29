@@ -1432,6 +1432,7 @@
       "complete": "Voltooid",
       "action_required": "Actie van u nodig",
       "in_progress": "Bezig",
+      "waiting_training": "In afwachting",
       "waiting": "In beoordeling",
       "blocked": "Stilgelegd",
       "locked": "Nog niet geopend",
@@ -1469,13 +1470,13 @@
         "cta": "Training starten"
       },
       "confirm_training_account": {
-        "title": "Bevestig uw StudyzHouse-account",
-        "body": "Log daar in om de koppeling te bevestigen.",
-        "cta": "Koppeling bevestigen"
+        "title": "Rond de koppeling af op StudyzHouse",
+        "body": "Log daar in, ga akkoord en kom hier terug met de bevestigingscode.",
+        "cta": "StudyzHouse openen"
       },
       "continue_training": {
-        "title": "Schrijf u in voor uw training",
-        "body": "Uw account is gekoppeld. Begin uw traject op StudyzHouse.",
+        "title": "Begin met uw traject",
+        "body": "Uw account is gekoppeld. Ga verder op StudyzHouse.",
         "cta": "Training voortzetten"
       },
       "continue_lessons": {
@@ -1498,11 +1499,6 @@
         "body": "De eindbeoordeling is niet behaald. Bekijk de feedback op StudyzHouse.",
         "cta": "Resultaat bekijken"
       },
-      "renew_qualification": {
-        "title": "Vernieuw uw kwalificatie",
-        "body": "Uw StudyzHouse-kwalificatie is verlopen.",
-        "cta": "Kwalificatie vernieuwen"
-      },
       "contact_support": {
         "title": "Neem contact met ons op",
         "body": "Uw account moet door ons supportteam worden bekeken.",
@@ -1516,6 +1512,30 @@
         "title": "Ga aan de slag",
         "body": "Uw account is klaar om opdrachten aan te nemen.",
         "cta": "Opdrachten bekijken"
+      },
+      "enter_confirmation_code": {
+        "title": "Voer uw bevestigingscode in",
+        "body": "Neem de code over die op StudyzHouse staat. Hij is maar enkele minuten geldig.",
+        "cta": "Code invoeren"
+      },
+      "restart_linking": {
+        "title": "Start de koppeling opnieuw",
+        "body": "De vorige koppelpoging is verlopen voordat deze klaar was.",
+        "cta": "Opnieuw starten"
+      },
+      "refresh_training": {
+        "title": "Werk uw trainingsstatus bij",
+        "body": "We hebben het laatste resultaat van StudyzHouse nodig voordat u verdergaat.",
+        "cta": "Status bijwerken"
+      },
+      "review_tasks": {
+        "title": "Pas uw praktijkopdrachten aan",
+        "body": "Er zijn aanpassingen gevraagd. De feedback staat op StudyzHouse.",
+        "cta": "Feedback bekijken"
+      },
+      "wait_for_training": {
+        "title": "U hoeft nu niets te doen",
+        "body": "Uw trainingsstatus staat hieronder in de StudyzHouse-kaart."
       }
     },
     "blockers": {
@@ -1535,7 +1555,9 @@
       "activation_fee_unpaid": "De activeringskosten zijn niet betaald",
       "training_required": "De professionele training is niet afgerond",
       "account_restricted": "Er gelden beperkingen voor uw account",
-      "not_eligible": "Uw account komt nu niet in aanmerking"
+      "not_eligible": "Uw account komt nu niet in aanmerking",
+      "training_verification_stale": "Uw trainingsresultaat moet worden bijgewerkt",
+      "training_status_unavailable": "De training kon nu niet worden gecontroleerd"
     },
     "accountCard": {
       "title": "Identiteit en pakket",
@@ -1555,12 +1577,25 @@
       "syncDelayed": "Dit is het laatst ontvangen resultaat. Een late update heeft geen invloed op uw voortgang.",
       "qualified": "Professioneel gekwalificeerd sinds {{date}}",
       "assessmentStatus": {
-        "locked": "Opent na lessen en opdrachten",
-        "ready": "Klaar om te starten",
-        "submitted": "Ingediend",
-        "under_review": "In beoordeling",
-        "passed": "Behaald",
-        "failed": "Niet behaald"
+        "NOT_CONFIGURED": "Nog niet beschikbaar",
+        "LOCKED": "Opent na lessen en opdrachten",
+        "AVAILABLE": "Klaar om te starten",
+        "IN_PROGRESS": "Bezig",
+        "FAILED": "Niet behaald",
+        "ATTEMPTS_EXHAUSTED": "Geen pogingen meer",
+        "PASSED": "Behaald"
+      },
+      "state": {
+        "not_entitled": "Training is nu niet beschikbaar voor uw account.",
+        "link_pending": "De koppeling is nog niet klaar. Ga ermee akkoord op StudyzHouse.",
+        "link_confirm": "U bent akkoord gegaan op StudyzHouse. Voer hier de code in.",
+        "link_expired": "De koppelpoging is verlopen. Begin opnieuw.",
+        "link_ending": "De koppeling met StudyzHouse wordt beëindigd.",
+        "linked": "Uw account is gekoppeld. Het traject is nog niet begonnen.",
+        "track_unavailable": "Dit traject is nog niet klaar op StudyzHouse.",
+        "assessment_cooldown": "Uw pogingen zijn op. StudyzHouse toont wanneer u het opnieuw kunt proberen.",
+        "result_processing": "We wachten op het definitieve resultaat van StudyzHouse.",
+        "revoked": "Uw kwalificatie is ingetrokken. Neem contact op met support."
       }
     },
     "membership": {
@@ -1574,13 +1609,26 @@
       "notStarted": "Niet begonnen"
     },
     "consent": {
+      "submit": "Verder naar StudyzHouse",
       "title": "Koppel uw account met StudyzHouse",
       "body": "Wij brengen u naar StudyzHouse om in te loggen en de koppeling te bevestigen. Wij delen alleen een kenmerk voor deze koppeling, nooit uw e-mailadres, documenten of betaalgegevens.",
       "agree": "Ik ga akkoord met de koppeling",
       "cancel": "Annuleren",
       "sending": "Bezig met voorbereiden…",
-      "queued": "Uw aanvraag is opgeslagen, maar StudyzHouse reageert nu niet. Probeer het zo opnieuw.",
       "error": "De training kon niet worden gestart. Probeer het opnieuw."
+    },
+    "linking": {
+      "title": "Voer de StudyzHouse-code in",
+      "body": "Met de code bevestigt u dat het gebruikte StudyzHouse-account van u is.",
+      "code": "Bevestigingscode",
+      "password": "Uw OrderzHouse-wachtwoord",
+      "agree": "Dit is mijn account en ik ga akkoord met de koppeling",
+      "submit": "Koppeling bevestigen",
+      "sending": "Bevestigen…",
+      "restart": "Niet mijn account, opnieuw beginnen",
+      "check": "Ik ging daar akkoord, nu controleren",
+      "checking": "Controleren…",
+      "error": "Het verzoek kon niet worden voltooid. Probeer het opnieuw."
     }
   }
 }

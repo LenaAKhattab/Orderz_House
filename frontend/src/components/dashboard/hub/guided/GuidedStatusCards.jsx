@@ -78,10 +78,24 @@ export function AccountPackageCard({ readiness }) {
   );
 }
 
+/** Statuses that need words of their own; the others are clear from the progress below. */
+const STATE_TEXTS = new Set([
+  "not_entitled",
+  "link_pending",
+  "link_confirm",
+  "link_expired",
+  "link_ending",
+  "linked",
+  "track_unavailable",
+  "assessment_cooldown",
+  "result_processing",
+  "revoked",
+]);
+
 export function TrainingCard({ training }) {
   const { t, locale } = useTranslation();
   const { progress, finalAssessment, status } = training;
-  const unavailable = status === "unavailable" || status === "not_entitled";
+  const stateText = STATE_TEXTS.has(status) ? t(`${K}.training.state.${status}`) : null;
   return (
     <Card id="fgo-training" icon={IconBookOpen} title={t(`${K}.training.title`)}>
       {training.qualified && training.qualifiedAt ? (
@@ -89,6 +103,7 @@ export function TrainingCard({ training }) {
           {t(`${K}.training.qualified`, { date: formatLocaleDate(training.qualifiedAt, locale) })}
         </p>
       ) : null}
+      {progress && stateText ? <p className="fgo-card__text">{stateText}</p> : null}
       {progress ? (
         <>
           <Meter
@@ -99,19 +114,21 @@ export function TrainingCard({ training }) {
           <Meter label={t(`${K}.training.tasks`)} done={progress.passedRequiredTasks} total={progress.requiredTasks} />
           <div className="fgo-row">
             <span>{t(`${K}.training.assessment`)}</span>
-            <StatusPill status={`assessment_${finalAssessment}`}>
+            <StatusPill status={`assessment_${String(finalAssessment).toLowerCase()}`}>
               {t(`${K}.training.assessmentStatus.${finalAssessment}`)}
             </StatusPill>
           </div>
           {training.syncDelayed ? <p className="fgo-note">{t(`${K}.training.syncDelayed`)}</p> : null}
-          <p className="fgo-muted">
-            {t(`${K}.training.synced`, { date: formatLocaleDateTime(training.lastSyncedAt, locale) })}
-          </p>
+          {training.lastSyncedAt ? (
+            <p className="fgo-muted">
+              {t(`${K}.training.synced`, { date: formatLocaleDateTime(training.lastSyncedAt, locale) })}
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="fgo-card__text">
-          {t(`${K}.training.${unavailable ? "unavailable" : "notStarted"}`)}
-          {!unavailable && !training.required ? ` (${t(`${K}.optional`)})` : ""}
+          {stateText || t(`${K}.training.${status === "unavailable" ? "unavailable" : "notStarted"}`)}
+          {status === "not_linked" && !training.required ? ` (${t(`${K}.optional`)})` : ""}
         </p>
       )}
     </Card>

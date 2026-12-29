@@ -1432,6 +1432,7 @@
       "complete": "Abgeschlossen",
       "action_required": "Ihre Aktion erforderlich",
       "in_progress": "In Bearbeitung",
+      "waiting_training": "Wartet",
       "waiting": "In Prüfung",
       "blocked": "Angehalten",
       "locked": "Noch nicht freigeschaltet",
@@ -1469,13 +1470,13 @@
         "cta": "Schulung beginnen"
       },
       "confirm_training_account": {
-        "title": "Bestätigen Sie Ihr StudyzHouse-Konto",
-        "body": "Melden Sie sich dort an, um die Verknüpfung zu bestätigen.",
-        "cta": "Verknüpfung bestätigen"
+        "title": "Schließen Sie die Verknüpfung auf StudyzHouse ab",
+        "body": "Melden Sie sich dort an, stimmen Sie zu und kehren Sie mit dem Bestätigungscode hierher zurück.",
+        "cta": "StudyzHouse öffnen"
       },
       "continue_training": {
-        "title": "Melden Sie sich zur Schulung an",
-        "body": "Ihr Konto ist verknüpft. Beginnen Sie Ihren Lernweg auf StudyzHouse.",
+        "title": "Beginnen Sie Ihren Lernweg",
+        "body": "Ihr Konto ist verknüpft. Machen Sie auf StudyzHouse weiter.",
         "cta": "Schulung fortsetzen"
       },
       "continue_lessons": {
@@ -1498,11 +1499,6 @@
         "body": "Die Abschlussbewertung wurde nicht bestanden. Das Feedback finden Sie auf StudyzHouse.",
         "cta": "Ergebnis ansehen"
       },
-      "renew_qualification": {
-        "title": "Erneuern Sie Ihre Qualifikation",
-        "body": "Ihre StudyzHouse-Qualifikation ist abgelaufen.",
-        "cta": "Qualifikation erneuern"
-      },
       "contact_support": {
         "title": "Kontaktieren Sie uns",
         "body": "Ihr Konto muss von unserem Support geprüft werden.",
@@ -1516,6 +1512,30 @@
         "title": "Beginnen Sie zu arbeiten",
         "body": "Ihr Konto ist bereit für Aufträge.",
         "cta": "Aufträge ansehen"
+      },
+      "enter_confirmation_code": {
+        "title": "Geben Sie Ihren Bestätigungscode ein",
+        "body": "Übernehmen Sie den auf StudyzHouse angezeigten Code. Er gilt nur wenige Minuten.",
+        "cta": "Code eingeben"
+      },
+      "restart_linking": {
+        "title": "Verknüpfung neu starten",
+        "body": "Der letzte Verknüpfungsversuch ist vor dem Abschluss abgelaufen.",
+        "cta": "Neu starten"
+      },
+      "refresh_training": {
+        "title": "Aktualisieren Sie Ihren Schulungsstatus",
+        "body": "Wir benötigen das neueste Ergebnis von StudyzHouse, bevor Sie fortfahren.",
+        "cta": "Status aktualisieren"
+      },
+      "review_tasks": {
+        "title": "Überarbeiten Sie Ihre Praxisaufgaben",
+        "body": "Zu Ihren Aufgaben wurden Änderungen angefordert. Das Feedback finden Sie auf StudyzHouse.",
+        "cta": "Feedback ansehen"
+      },
+      "wait_for_training": {
+        "title": "Derzeit nichts zu tun",
+        "body": "Den Stand Ihrer Schulung finden Sie unten in der StudyzHouse-Karte."
       }
     },
     "blockers": {
@@ -1535,7 +1555,9 @@
       "activation_fee_unpaid": "Die Aktivierungsgebühr ist nicht bezahlt",
       "training_required": "Die berufliche Schulung ist nicht abgeschlossen",
       "account_restricted": "Ihr Konto unterliegt Einschränkungen",
-      "not_eligible": "Ihr Konto ist derzeit nicht berechtigt"
+      "not_eligible": "Ihr Konto ist derzeit nicht berechtigt",
+      "training_verification_stale": "Ihr Schulungsergebnis muss aktualisiert werden",
+      "training_status_unavailable": "Die Schulung konnte gerade nicht geprüft werden"
     },
     "accountCard": {
       "title": "Identität und Paket",
@@ -1555,12 +1577,25 @@
       "syncDelayed": "Dies ist das zuletzt empfangene Ergebnis. Eine verspätete Aktualisierung ändert nichts an Ihrem Fortschritt.",
       "qualified": "Beruflich qualifiziert seit {{date}}",
       "assessmentStatus": {
-        "locked": "Öffnet nach Lektionen und Aufgaben",
-        "ready": "Startbereit",
-        "submitted": "Eingereicht",
-        "under_review": "In Prüfung",
-        "passed": "Bestanden",
-        "failed": "Nicht bestanden"
+        "NOT_CONFIGURED": "Noch nicht verfügbar",
+        "LOCKED": "Öffnet nach Lektionen und Aufgaben",
+        "AVAILABLE": "Startbereit",
+        "IN_PROGRESS": "In Bearbeitung",
+        "FAILED": "Nicht bestanden",
+        "ATTEMPTS_EXHAUSTED": "Keine Versuche mehr",
+        "PASSED": "Bestanden"
+      },
+      "state": {
+        "not_entitled": "Die Schulung ist für Ihr Konto derzeit nicht verfügbar.",
+        "link_pending": "Die Verknüpfung ist noch nicht abgeschlossen. Stimmen Sie ihr auf StudyzHouse zu.",
+        "link_confirm": "Sie haben auf StudyzHouse zugestimmt. Geben Sie hier den Code ein.",
+        "link_expired": "Der Verknüpfungsversuch ist abgelaufen. Bitte neu starten.",
+        "link_ending": "Die Verknüpfung mit StudyzHouse wird beendet.",
+        "linked": "Ihr Konto ist verknüpft. Der Lernweg hat noch nicht begonnen.",
+        "track_unavailable": "Dieser Lernweg ist auf StudyzHouse noch nicht verfügbar.",
+        "assessment_cooldown": "Ihre Versuche sind aufgebraucht. StudyzHouse zeigt, wann ein neuer möglich ist.",
+        "result_processing": "Wir warten auf das endgültige Ergebnis von StudyzHouse.",
+        "revoked": "Ihre Qualifikation wurde zurückgezogen. Kontaktieren Sie den Support."
       }
     },
     "membership": {
@@ -1574,13 +1609,26 @@
       "notStarted": "Nicht begonnen"
     },
     "consent": {
+      "submit": "Weiter zu StudyzHouse",
       "title": "Konto mit StudyzHouse verknüpfen",
       "body": "Wir leiten Sie zu StudyzHouse weiter, wo Sie sich anmelden und die Verknüpfung bestätigen. Wir geben nur eine eigens dafür erstellte Kennung weiter, niemals Ihre E-Mail-Adresse, Dokumente oder Zahlungsdaten.",
       "agree": "Ich stimme der Verknüpfung zu",
       "cancel": "Abbrechen",
       "sending": "Wird vorbereitet…",
-      "queued": "Ihre Anfrage ist gespeichert, aber StudyzHouse antwortet gerade nicht. Versuchen Sie es in Kürze erneut.",
       "error": "Die Schulung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
+    },
+    "linking": {
+      "title": "StudyzHouse-Code eingeben",
+      "body": "Mit dem Code bestätigen Sie, dass das verwendete StudyzHouse-Konto Ihres ist.",
+      "code": "Bestätigungscode",
+      "password": "Ihr OrderzHouse-Passwort",
+      "agree": "Das ist mein Konto und ich stimme der Verknüpfung zu",
+      "submit": "Verknüpfung bestätigen",
+      "sending": "Wird bestätigt…",
+      "restart": "Nicht mein Konto, neu starten",
+      "check": "Ich habe dort zugestimmt, jetzt prüfen",
+      "checking": "Wird geprüft…",
+      "error": "Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen."
     }
   }
 }

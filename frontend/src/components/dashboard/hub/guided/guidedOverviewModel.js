@@ -4,28 +4,33 @@
  */
 export const SUPPORT_PATH = "/dashboard/freelancer/feedback";
 
-const GRANT_ACTIONS = new Set(["start_training", "confirm_training_account"]);
+const LINK_ACTIONS = { start_training: false, confirm_training_account: false, restart_linking: true };
 const LEARNER_ACTIONS = new Set([
   "continue_training",
   "continue_lessons",
   "continue_tasks",
+  "review_tasks",
   "take_final_assessment",
   "review_assessment_result",
-  "renew_qualification",
 ]);
 
-/** How a button for this action behaves: internal page, StudyzHouse page, account linking, or none. */
-export function resolveGuidedAction(action, training) {
+/** How a button for this action behaves: internal page, StudyzHouse page, a linking step, a refresh, or none. */
+export function resolveGuidedAction(action, training, entitlement) {
   const code = action?.code;
-  if (!code || code === "wait_for_review") return { kind: "none" };
+  if (!code || code.startsWith("wait_for_")) return { kind: "none" };
   if (code === "contact_support") return { kind: "link", to: SUPPORT_PATH };
-  if (GRANT_ACTIONS.has(code)) {
-    return training?.entitled && training?.offeredCourseId ? { kind: "grant" } : { kind: "none" };
-  }
+  if (code in LINK_ACTIONS) return entitlement?.entitled ? { kind: "link_start", restart: LINK_ACTIONS[code] } : { kind: "none" };
+  if (code === "enter_confirmation_code") return training?.candidate ? { kind: "link_confirm" } : { kind: "none" };
+  if (code === "refresh_training") return { kind: "refresh" };
   if (LEARNER_ACTIONS.has(code)) {
-    return training?.learnerUrl ? { kind: "external", href: training.learnerUrl } : { kind: "none" };
+    return training?.continueUrl ? { kind: "external", href: training.continueUrl } : { kind: "none" };
   }
   return action.target ? { kind: "link", to: action.target } : { kind: "none" };
+}
+
+/** The freelancer may have just agreed on StudyzHouse in this or another tab. */
+export function isLinkingUnfinished(training) {
+  return ["link_pending", "link_confirm"].includes(training?.status);
 }
 
 /** Optional training is not counted, so nobody looks incomplete because of it. */

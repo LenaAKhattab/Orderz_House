@@ -122,6 +122,30 @@
   accent-color: var(--dash-primary);
 }
 
+.fgo-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.fgo-field input {
+  width: 100%;
+  max-width: 320px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--dash-border, #d5d9e6);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--dash-ink, #1c2340);
+  font: inherit;
+  letter-spacing: 0.08em;
+}
+
+.fgo-field input:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+}
+
 .fgo-consent__status:empty {
   display: none;
 }
@@ -329,7 +353,7 @@
 }
 
 .fgo-pill--action_required,
-.fgo-pill--assessment_ready {
+.fgo-pill--assessment_available {
   background: var(--dash-warning-bg);
   color: #8a4f00;
 }
@@ -342,8 +366,8 @@
 
 .fgo-pill--waiting,
 .fgo-pill--in_progress,
-.fgo-pill--assessment_submitted,
-.fgo-pill--assessment_under_review {
+.fgo-pill--assessment_in_progress,
+.fgo-pill--assessment_attempts_exhausted {
   background: var(--dash-info-bg);
   color: var(--dash-info);
 }

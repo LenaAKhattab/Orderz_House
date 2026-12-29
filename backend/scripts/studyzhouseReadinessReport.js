@@ -2,6 +2,7 @@
  * Read-only aggregate report: migration cohorts and the shadow comparison. No names, ids or emails.
  *   node scripts/studyzhouseReadinessReport.js
  * Requires STUDYZHOUSE_SHADOW_ENABLED=1. Prints totals only and writes nothing.
+ * Do not switch enforcement on while `shadow.would_be_blocked` is above zero without a decision about those people.
  */
 const { loadBackendEnv } = require("../src/config/loadBackendEnv");
 loadBackendEnv({ profile: "default", failClosed: false, quiet: true });
@@ -15,13 +16,14 @@ async function buildReport() {
   const { canFreelancerTakeOrders } = require("../src/services/subscriptionsService");
   const external = require("../src/services/externalTrainingRequirementService");
   const { rows } = await pool.query(
-    `SELECT u.id, s.activation_status, m.status AS membership_status
+    `SELECT u.id, s.activation_status, m.status AS membership_status,
+            EXISTS (SELECT 1 FROM training_package_purchases p WHERE p.user_id = u.id AND p.status = 'paid') AS paid_training
        FROM users u
        LEFT JOIN freelancer_subscriptions s ON s.freelancer_user_id = u.id AND s.is_current
        LEFT JOIN freelancer_marketplace_memberships m ON m.freelancer_user_id = u.id AND m.is_current
       WHERE u.role = 'freelancer' AND u.is_active`,
   );
-  const report = { freelancers: rows.length, cohorts: {}, shadow: {} };
+  const report = { freelancers: rows.length, cohorts: {}, shadow: {}, paidTrainingPurchases: rows.filter((r) => r.paid_training).length };
   const count = (bucket, key) => {
     bucket[key] = (bucket[key] || 0) + 1;
   };
@@ -44,7 +46,7 @@ async function buildReport() {
         let protectedByCohort = false;
         try {
           const records = await external.loadExternalTrainingRecords(row.id);
-          trainingQualified = external.evaluateRecords(records, config).training.qualified;
+          trainingQualified = external.evaluateRecords(records, config).training.verifiedForWork;
           protectedByCohort = Boolean(records.cohort);
         } catch (err) {
           if (err.code !== "42P01") throw err;

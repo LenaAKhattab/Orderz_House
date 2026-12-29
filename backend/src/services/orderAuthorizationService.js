@@ -241,6 +241,7 @@ async function assertFreelancerCanBidOrder(freelancerUserId, orderOrId, clientMa
         clientMaybe || null,
       );
     }
+    await require("./externalTrainingRequirementService").noteWorkAccepted(freelancerUserId, clientMaybe || null);
   } catch (gateErr) {
     if (gateErr?.statusCode) throw gateErr;
     if (gateErr?.code === "42P01" || gateErr?.code === "42703") {
@@ -276,6 +277,7 @@ async function assertFreelancerCanClaimOrder(freelancerUserId, orderOrId, client
         clientMaybe || null,
       );
     }
+    await require("./externalTrainingRequirementService").noteWorkAccepted(freelancerUserId, clientMaybe || null);
   } catch (gateErr) {
     if (gateErr?.statusCode) throw gateErr;
     if (gateErr?.code === "42P01" || gateErr?.code === "42703") {

@@ -293,6 +293,12 @@ export default function FreelancerDashboardHome({ user }) {
   const [onboarding, setOnboarding] = useState(null);
   const [readiness, setReadiness] = useState(null);
 
+  /** After a training step only this part changes. A failure keeps what is on screen. */
+  const reloadReadiness = useCallback(async () => {
+    const next = (await getFreelancerReadinessRequest().catch(() => null))?.data;
+    if (isUsableReadiness(next)) setReadiness(next);
+  }, []);
+
   const load = useCallback(async () => {
 
     setError("");
@@ -601,7 +607,7 @@ export default function FreelancerDashboardHome({ user }) {
   if (readiness?.phase === "journey") {
     return (
       <DashboardHubPage>
-        <FreelancerGuidedOverview readiness={readiness} welcomeName={welcomeName} />
+        <FreelancerGuidedOverview onReload={reloadReadiness} readiness={readiness} welcomeName={welcomeName} />
       </DashboardHubPage>
     );
   }
@@ -617,7 +623,7 @@ export default function FreelancerDashboardHome({ user }) {
         showCoursesStartCard={!readiness}
       />
 
-      {readiness ? <FreelancerOperationalStrip readiness={readiness} /> : null}
+      {readiness ? <FreelancerOperationalStrip onReload={reloadReadiness} readiness={readiness} /> : null}
 
       {onboarding?.showPanel && !readiness ? <FreelancerOnboardingPanel payload={onboarding} /> : null}
 

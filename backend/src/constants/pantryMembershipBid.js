@@ -46,6 +46,7 @@ const PANTRY_REFUND_POLICY = Object.freeze({
 const PANTRY_MEMBERSHIP_BID_ERROR_CODES = Object.freeze({
   PANTRY_MEMBERSHIP_REQUIRED: "PANTRY_MEMBERSHIP_REQUIRED",
   PANTRY_VERIFICATION_REQUIRED: "PANTRY_VERIFICATION_REQUIRED",
+  PANTRY_TRAINING_REQUIRED: "PANTRY_TRAINING_REQUIRED",
   PANTRY_PLAN_NOT_ELIGIBLE: "PANTRY_PLAN_NOT_ELIGIBLE",
   PANTRY_PROJECT_VALUE_BLOCKED: "PANTRY_PROJECT_VALUE_BLOCKED",
   PANTRY_APPLICATIONS_CLOSED: "PANTRY_APPLICATIONS_CLOSED",
@@ -65,6 +66,7 @@ const PANTRY_APPLY_BLOCK_MESSAGES = Object.freeze({
   PANTRY_PROJECT_VALUE_BLOCKED: "هذه الفرصة غير متاحة لباقتك الحالية.",
   PANTRY_MEMBERSHIP_REQUIRED: "يلزم تفعيل باقة السوق للتقديم على بيت المونة.",
   PANTRY_VERIFICATION_REQUIRED: "يلزم إكمال توثيق الحساب قبل التقديم على بيت المونة.",
+  PANTRY_TRAINING_REQUIRED: "أكمل التدريب المهني قبل التقديم على بيت المونة.",
   PANTRY_STARTER_UNVERIFIED: "يلزم إكمال توثيق الحساب قبل استخدام فرصة بيت المونة الخاصة بباقة STARTER.",
   PANTRY_STARTER_OPPORTUNITY_USED: "لقد استخدمت فرصة بيت المونة الخاصة بباقة STARTER.",
   PANTRY_INSUFFICIENT_BIDS: "تحتاج إلى {n} عرض متاح للتقديم.",

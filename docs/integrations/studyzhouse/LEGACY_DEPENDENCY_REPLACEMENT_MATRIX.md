@@ -6,34 +6,32 @@ The required internal course stays **unset** and must not be used as a stopgap.
 
 ## 1. Order and membership paths
 
-| Path | Old check today | With enforcement, for new accounts | Phase 01 state |
-|---|---|---|---|
-| Bidding | Skipped; no course set | Qualification required, with or without a membership | Connected, off |
-| Claiming | Skipped | Same | Connected, off |
-| Article application | Skipped; engine off | Same | Connected through the shared gate, off |
-| Pantry membership bid | Skipped; mode off | Same | Connected through the shared gate, off |
-| Starter trial | Always refused: no course set | Qualification required | Connected, off |
-| Membership activation request | Always refused: no course set | Qualification required | Connected, off |
-| Direct admin assignment | None | None | **Unchanged; decision needed** |
-| WhatsApp order approval | None | None | **Unchanged; decision needed** |
-| Assignment offers and acceptance | None | None | **Unchanged; decision needed** |
-| FAZAT assignment | None | None | **Unchanged; decision needed** |
-| Pantry, legacy mode | None | None | **Unchanged; decision needed** |
-| Elite Direct, Priority Auction | None; off | None | **Unchanged; decision needed** |
-| Staff award of an earlier bid | None | None | Unchanged; protects work already submitted |
-| Practice orders | None | None | Unchanged; separate from professional training |
+All of these are connected and off. When the rule is on, each one needs an accepted qualification or an approved protection cohort.
 
-For existing accounts, Starter trials and activation requests stay refused as they are today.
+| Path | Checked when |
+|---|---|
+| Bidding and claiming | Applying |
+| Article application and writer selection | Applying, and again at selection |
+| Pantry bid, membership and legacy mode | Applying, and again at acceptance |
+| Staff or client award of a bid or claim | Selection |
+| Client pays for a selected bid | Before checkout opens. A completed payment is never refused |
+| Direct admin assignment, WhatsApp approval, FAZAT | Assignment |
+| Assignment offer | Sending, and again at acceptance |
+| Elite Direct offer | Acceptance |
+| Priority Auction | Bidding, and again when the winner is chosen. A skipped bidder gets the tokens back |
+| Starter trial and membership activation request | Request |
 
-Active orders, deliveries, claims and settlements do not use the new check.
+An application sent before the rule started can still be selected.
+
+**Not checked:** practice orders, work already assigned, deliveries, claims, earnings and settlements.
 
 ## 2. Displays and management
 
-| Component | Replacement | Phase 01 state |
+| Component | Replacement | State |
 |---|---|---|
 | Freelancer Overview | Guided Overview from the readiness projection | Built, off |
 | Overview course start card, onboarding panel and readiness notice | Removed while the guided Overview is shown | Built, off |
-| Web courses menu entry and badge | `LEGACY_COURSES_RETIRED` | Built, off |
+| Web courses menu entry and badge; app courses tab and profile entry | `LEGACY_COURSES_RETIRED` | Built, off |
 | Web course pages | Archive in a later phase | Unchanged |
 | Dashboard course totals, trust points, profile completion, achievements | Decide whether earned values remain | Later phase |
 | Onboarding facts and banners | Read the projection | Later phase |
@@ -49,9 +47,9 @@ Active orders, deliveries, claims and settlements do not use the new check.
 ## 3. Mobile compatibility
 
 - All old course endpoints stay available with the same responses.
-- A refused action returns the existing code `MEMBERSHIP_TRAINING_REQUIRED`. Installed apps do not have special handling for it: they show the server's Arabic message. An English translation in the app needs a release.
-- The app has no guided Overview yet. **Do not enforce before an app release can lead the user to StudyzHouse.** Otherwise the app points them to old courses that no longer help.
-- Flutter text and screens were not changed in this phase.
+- Installed apps show the server's Arabic message for `MEMBERSHIP_TRAINING_REQUIRED`; they have no training screen.
+- The next app version has a training screen, a home card and Arabic and English text for every state. It hides course navigation only when the server says the courses are retired. **It has not been released.**
+- **Do not enforce before that release is public on Android and iOS.** Older apps point to courses that no longer help.
 
 ## 4. Activation path correction
 
@@ -60,3 +58,5 @@ Approving a membership activation request used to start the paid term immediatel
 The request endpoint also accepted a payment date sent by the freelancer. It now ignores it.
 
 Production has no activation requests, and the path cannot currently be completed, so no member is affected.
+
+The wording that promised automatic activation after payment was corrected in the code and the five web languages. Plan text stored in the live database was not checked or changed.

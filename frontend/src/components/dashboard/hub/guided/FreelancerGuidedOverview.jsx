@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../../../i18n/LanguageProvider";
-import { createTrainingGrantRequest } from "../../../../services/api";
+import { refreshTrainingLinkRequest } from "../../../../services/api";
+import { getSafeApiErrorMessage } from "../../../../utils/apiErrorMessage.js";
 import DashboardButton from "../DashboardButton";
 import {
   IconBookOpen,
@@ -12,7 +13,8 @@ import {
   IconWallet,
 } from "../icons/DashboardIcons";
 import { AccountPackageCard, MembershipCard, TrainingCard } from "./GuidedStatusCards";
-import { journeyProgress, resolveGuidedAction } from "./guidedOverviewModel";
+import { isLinkingUnfinished, journeyProgress, resolveGuidedAction } from "./guidedOverviewModel";
+import { LinkConfirmPanel, LinkConsentPanel } from "./TrainingLinkPanel";
 import "./guidedOverview.css";
 
 const K = "freelancerDashboard.guided";
@@ -26,15 +28,17 @@ const STAGE_ICONS = {
   orders: IconBriefcase,
 };
 
-function ActionButton({ action, training, onLink, variant = "primary" }) {
+/** `flow` holds what the linking and refresh buttons do on this page. */
+function ActionButton({ action, readiness, flow, variant = "primary" }) {
   const { t } = useTranslation();
-  const behavior = resolveGuidedAction(action, training);
+  const behavior = resolveGuidedAction(action, readiness.training, readiness.trainingEntitlement);
   if (behavior.kind === "none") return null;
   const label = t(`${K}.actions.${action.code}.cta`);
-  if (behavior.kind === "grant") {
+  if (["link_start", "link_confirm", "refresh"].includes(behavior.kind)) {
+    const run = behavior.kind === "refresh" ? flow.refresh : () => flow.open(behavior);
     return (
-      <DashboardButton variant={variant} onClick={onLink}>
-        {label}
+      <DashboardButton variant={variant} onClick={run} disabled={flow.busy}>
+        {behavior.kind === "refresh" && flow.busy ? t(`${K}.linking.checking`) : label}
       </DashboardButton>
     );
   }
@@ -49,51 +53,6 @@ function ActionButton({ action, training, onLink, variant = "primary" }) {
     <DashboardButton variant={variant} to={behavior.to} icon={IconChevronStart} iconEnd>
       {label}
     </DashboardButton>
-  );
-}
-
-/** Linking always needs this explicit agreement; the freelancer then signs in on StudyzHouse. */
-function LinkConsentPanel({ courseId, onClose }) {
-  const { t } = useTranslation();
-  const [agreed, setAgreed] = useState(false);
-  const [state, setState] = useState("idle");
-
-  const submit = async (event) => {
-    event.preventDefault();
-    setState("sending");
-    try {
-      const res = await createTrainingGrantRequest({ courseId, consent: true });
-      const url = res?.data?.activationUrl;
-      if (url) {
-        window.location.assign(url);
-        return;
-      }
-      setState("queued");
-    } catch {
-      setState("error");
-    }
-  };
-
-  return (
-    <form className="fgo-consent" onSubmit={submit} aria-labelledby="fgo-consent-title">
-      <h3 id="fgo-consent-title">{t(`${K}.consent.title`)}</h3>
-      <p>{t(`${K}.consent.body`)}</p>
-      <label className="fgo-consent__check">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        <span>{t(`${K}.consent.agree`)}</span>
-      </label>
-      <p className="fgo-consent__status" role="status">
-        {state === "queued" || state === "error" ? t(`${K}.consent.${state}`) : ""}
-      </p>
-      <div className="fgo-consent__actions">
-        <DashboardButton type="submit" disabled={!agreed || state === "sending"}>
-          {state === "sending" ? t(`${K}.consent.sending`) : t(`${K}.actions.start_training.cta`)}
-        </DashboardButton>
-        <DashboardButton variant="secondary" onClick={onClose}>
-          {t(`${K}.consent.cancel`)}
-        </DashboardButton>
-      </div>
-    </form>
   );
 }
 
@@ -120,7 +79,7 @@ function StageList({ stages, currentKey }) {
               <span className="fgo-stage__text">
                 <strong>{t(`${K}.stages.${stage.key}`)}</strong>
                 <small>
-                  {t(`${K}.status.${stage.status}`)}
+                  {t(`${K}.status.${stage.key === "training" && stage.status === "waiting" ? "waiting_training" : stage.status}`)}
                   {stage.key === "training" && !stage.required ? ` · ${t(`${K}.optional`)}` : ""}
                 </small>
               </span>
@@ -132,7 +91,7 @@ function StageList({ stages, currentKey }) {
   );
 }
 
-function BlockerList({ title, items, training, primaryCode, onLink }) {
+function BlockerList({ title, items, readiness, primaryCode, flow }) {
   const { t } = useTranslation();
   if (!items.length) return null;
   return (
@@ -145,8 +104,8 @@ function BlockerList({ title, items, training, primaryCode, onLink }) {
             {item.action && item.action !== primaryCode ? (
               <ActionButton
                 action={{ code: item.action, target: item.target }}
-                training={training}
-                onLink={onLink}
+                readiness={readiness}
+                flow={flow}
                 variant="secondary"
               />
             ) : null}
@@ -167,23 +126,71 @@ function StatusCards({ readiness }) {
   );
 }
 
-/** Shown inside the normal dashboard once the freelancer can take orders. */
-export function FreelancerOperationalStrip({ readiness }) {
+/**
+ * Linking steps of this page. While a link is unfinished, StudyzHouse is asked again when the page opens and when
+ * the freelancer returns to it, at most every 15 seconds.
+ */
+function useTrainingFlow(readiness, onReload) {
   const { t } = useTranslation();
+  const [panel, setPanel] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const lastCheck = useRef(0);
+  const unfinished = isLinkingUnfinished(readiness.training);
+
+  const refresh = useCallback(async () => {
+    lastCheck.current = Date.now();
+    setBusy(true);
+    setError("");
+    try {
+      const result = await refreshTrainingLinkRequest();
+      if (result?.data?.synced === false) setError(t("apiErrors.codes.STUDYZHOUSE_UNAVAILABLE"));
+      await onReload();
+    } catch (err) {
+      setError(getSafeApiErrorMessage(err, t(`${K}.linking.error`)));
+    } finally {
+      setBusy(false);
+    }
+  }, [onReload, t]);
+
+  useEffect(() => {
+    if (!unfinished) return undefined;
+    const check = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastCheck.current > 15000) void refresh();
+    };
+    const first = setTimeout(check, 0);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearTimeout(first);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [unfinished, refresh]);
+
+  const changed = async () => {
+    await onReload();
+    setPanel(null);
+  };
+  return { panel, open: setPanel, close: () => setPanel(null), changed, refresh, busy, error };
+}
+
+/** Shown inside the normal dashboard once the freelancer can take orders. */
+export function FreelancerOperationalStrip({ readiness, onReload }) {
+  const { t } = useTranslation();
+  const flow = useTrainingFlow(readiness, onReload);
   return (
     <div className="fgo" aria-label={t(`${K}.ariaLabel`)} role="group">
-      <BlockerList title={t(`${K}.todosTitle`)} items={readiness.blockers} training={readiness.training} />
+      <BlockerList title={t(`${K}.todosTitle`)} items={readiness.blockers} readiness={readiness} flow={flow} />
       <StatusCards readiness={readiness} />
     </div>
   );
 }
 
-export default function FreelancerGuidedOverview({ readiness, welcomeName }) {
+export default function FreelancerGuidedOverview({ readiness, welcomeName, onReload }) {
   const { t } = useTranslation();
-  const [linking, setLinking] = useState(false);
+  const flow = useTrainingFlow(readiness, onReload);
   const { stages, blockers, nextAction, training } = readiness;
+  const confirming = flow.panel?.kind === "link_confirm" && training.candidate;
   const progress = journeyProgress(stages);
-  const openLinking = () => setLinking(true);
 
   return (
     <div className="fgo">
@@ -208,13 +215,29 @@ export default function FreelancerGuidedOverview({ readiness, welcomeName }) {
           </div>
         </div>
         <div className="fgo-next">
-          {linking ? (
-            <LinkConsentPanel courseId={training.offeredCourseId} onClose={() => setLinking(false)} />
+          {confirming ? (
+            <LinkConfirmPanel
+              candidateId={training.candidate.id}
+              onRestart={() => flow.open({ kind: "link_start", restart: true })}
+              onChanged={flow.changed}
+            />
+          ) : flow.panel?.kind === "link_start" ? (
+            <LinkConsentPanel restart={flow.panel.restart} onClose={flow.close} onChanged={flow.changed} />
           ) : (
             <>
               <h3>{t(`${K}.actions.${nextAction.code}.title`)}</h3>
               <p>{t(`${K}.actions.${nextAction.code}.body`)}</p>
-              <ActionButton action={nextAction} training={training} onLink={openLinking} />
+              <div className="fgo-consent__actions">
+                <ActionButton action={nextAction} readiness={readiness} flow={flow} />
+                {training.status === "link_pending" ? (
+                  <DashboardButton variant="secondary" onClick={flow.refresh} disabled={flow.busy}>
+                    {t(`${K}.linking.${flow.busy ? "checking" : "check"}`)}
+                  </DashboardButton>
+                ) : null}
+              </div>
+              <p className="fgo-consent__status" role="status">
+                {flow.error}
+              </p>
             </>
           )}
         </div>
@@ -223,16 +246,16 @@ export default function FreelancerGuidedOverview({ readiness, welcomeName }) {
       <BlockerList
         title={t(`${K}.blockersTitle`)}
         items={blockers.filter((b) => b.blocksOrders)}
-        training={training}
+        readiness={readiness}
         primaryCode={nextAction.code}
-        onLink={openLinking}
+        flow={flow}
       />
       <BlockerList
         title={t(`${K}.todosTitle`)}
         items={blockers.filter((b) => !b.blocksOrders)}
-        training={training}
+        readiness={readiness}
         primaryCode={nextAction.code}
-        onLink={openLinking}
+        flow={flow}
       />
       <StatusCards readiness={readiness} />
     </div>

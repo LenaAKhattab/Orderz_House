@@ -1,0 +1,103 @@
+{
+  "note": "Fixed historical test clock; synthetic test keys only. Never send these fixtures or keys to production. UTF8 transport-only vector intentionally fails business schema.",
+  "vectors": [
+    {
+      "name": "grant",
+      "direction": "OH_TO_SH",
+      "testOnlySecretUtf8": "1111111111111111111111111111111111111111111111111111111111111111",
+      "method": "POST",
+      "externalPath": "/api/v1/integrations/orderzhouse/v1/activation-grants",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0001-a1b2c3d4",
+      "rawBody": "{\"schemaVersion\":1,\"linkId\":\"11111111-1111-4111-8111-111111111111\",\"orderzSubjectId\":\"22222222-2222-4222-8222-222222222222\",\"courseId\":\"fixture-content-writing\",\"policyVersion\":1,\"grantId\":\"33333333-3333-4333-8333-333333333333\",\"issuedAt\":\"2026-12-29T12:00:00Z\",\"expiresAt\":\"2027-01-01T12:00:00Z\"}",
+      "bodySha256": "033c29afd7bdf3d38715c6b44a2e2a14e48f07b95dfed787bf0e3c7d161004cb",
+      "canonicalString": "v1\nPOST\n/api/v1/integrations/orderzhouse/v1/activation-grants\n1798545600\nfixture-nonce-0001-a1b2c3d4\n033c29afd7bdf3d38715c6b44a2e2a14e48f07b95dfed787bf0e3c7d161004cb",
+      "signature": "v1=08911d7279ff71c5474a1f2248089905303a9bcfdb9b25db99d810cd206730ca",
+      "transportOnly": false
+    },
+    {
+      "name": "link-read",
+      "direction": "OH_TO_SH",
+      "testOnlySecretUtf8": "1111111111111111111111111111111111111111111111111111111111111111",
+      "method": "GET",
+      "externalPath": "/api/v1/integrations/orderzhouse/v1/links/11111111-1111-4111-8111-111111111111",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0002-a1b2c3d4",
+      "rawBody": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonicalString": "v1\nGET\n/api/v1/integrations/orderzhouse/v1/links/11111111-1111-4111-8111-111111111111\n1798545600\nfixture-nonce-0002-a1b2c3d4\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "v1=041b6ca713931c7d3b70eea39b8d76447ba229fcd7aa9503751506c5deb67a99",
+      "transportOnly": false
+    },
+    {
+      "name": "confirm",
+      "direction": "OH_TO_SH",
+      "testOnlySecretUtf8": "1111111111111111111111111111111111111111111111111111111111111111",
+      "method": "POST",
+      "externalPath": "/api/v1/integrations/orderzhouse/v1/links/11111111-1111-4111-8111-111111111111/confirm",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0003-a1b2c3d4",
+      "rawBody": "{\"schemaVersion\":1,\"linkId\":\"11111111-1111-4111-8111-111111111111\",\"orderzSubjectId\":\"22222222-2222-4222-8222-222222222222\",\"courseId\":\"fixture-content-writing\",\"policyVersion\":1,\"operationId\":\"55555555-5555-4555-8555-555555555555\",\"grantId\":\"33333333-3333-4333-8333-333333333333\",\"candidateId\":\"44444444-4444-4444-8444-444444444444\",\"studentId\":\"fixture-student-001\",\"confirmationCode\":\"EXAMPLE123\"}",
+      "bodySha256": "6133e25c06d3a7fbf6f05099b0e57f15a6a20615d17f98478b97c21921187c9c",
+      "canonicalString": "v1\nPOST\n/api/v1/integrations/orderzhouse/v1/links/11111111-1111-4111-8111-111111111111/confirm\n1798545600\nfixture-nonce-0003-a1b2c3d4\n6133e25c06d3a7fbf6f05099b0e57f15a6a20615d17f98478b97c21921187c9c",
+      "signature": "v1=d967ca53c77d3396186d15361b0bd34b9c8d9bc3dc50032766a51be315488106",
+      "transportOnly": false
+    },
+    {
+      "name": "qualification-read",
+      "direction": "OH_TO_SH",
+      "testOnlySecretUtf8": "1111111111111111111111111111111111111111111111111111111111111111",
+      "method": "GET",
+      "externalPath": "/api/v1/integrations/orderzhouse/v1/qualifications/11111111-1111-4111-8111-111111111111/fixture-content-writing",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0004-a1b2c3d4",
+      "rawBody": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonicalString": "v1\nGET\n/api/v1/integrations/orderzhouse/v1/qualifications/11111111-1111-4111-8111-111111111111/fixture-content-writing\n1798545600\nfixture-nonce-0004-a1b2c3d4\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "v1=15d5133c0c5f9e06b62b995504ecfd3f11542c48baf81b32e2b2e44afece7b0d",
+      "transportOnly": false
+    },
+    {
+      "name": "qualification-event",
+      "direction": "SH_TO_OH",
+      "testOnlySecretUtf8": "2222222222222222222222222222222222222222222222222222222222222222",
+      "method": "POST",
+      "externalPath": "/api/integrations/studyzhouse/v1/qualification-events",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0005-a1b2c3d4",
+      "rawBody": "{\"schemaVersion\":1,\"linkId\":\"11111111-1111-4111-8111-111111111111\",\"orderzSubjectId\":\"22222222-2222-4222-8222-222222222222\",\"courseId\":\"fixture-content-writing\",\"policyVersion\":1,\"studentId\":\"fixture-student-001\",\"enrollmentId\":\"fixture-enrollment-001\",\"enrollmentStatus\":\"COMPLETED\",\"requiredLessons\":30,\"completedRequiredLessons\":30,\"requiredTasks\":7,\"passedRequiredTasks\":7,\"finalAssessmentStatus\":\"PASSED\",\"qualificationStatus\":\"QUALIFIED\",\"evidenceType\":\"REAL_AUTOMATIC\",\"qualifiedAt\":\"2026-12-29T12:03:00Z\",\"eventId\":\"00000000-0000-4000-8000-000000000004\",\"revision\":4,\"updatedAt\":\"2026-12-29T12:03:00Z\"}",
+      "bodySha256": "b55bc8e142181913d294271aa4d99bdc830bd17254b0ef3414366c3590097e36",
+      "canonicalString": "v1\nPOST\n/api/integrations/studyzhouse/v1/qualification-events\n1798545600\nfixture-nonce-0005-a1b2c3d4\nb55bc8e142181913d294271aa4d99bdc830bd17254b0ef3414366c3590097e36",
+      "signature": "v1=108a812ea3c10886eca92c4649192c61b36f9e9afd0134a84f4526bc5296df76",
+      "transportOnly": false
+    },
+    {
+      "name": "revoke",
+      "direction": "OH_TO_SH",
+      "testOnlySecretUtf8": "1111111111111111111111111111111111111111111111111111111111111111",
+      "method": "POST",
+      "externalPath": "/api/v1/integrations/orderzhouse/v1/links/11111111-1111-4111-8111-111111111111/revoke",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0006-a1b2c3d4",
+      "rawBody": "{\"schemaVersion\":1,\"operationId\":\"66666666-6666-4666-8666-666666666666\",\"linkId\":\"11111111-1111-4111-8111-111111111111\",\"orderzSubjectId\":\"22222222-2222-4222-8222-222222222222\",\"reasonCode\":\"WRONG_ACCOUNT\"}",
+      "bodySha256": "2a7329ade306d125343e4f6c8fdd61e29b8cf3c3aeec694854fdffa2e2734c91",
+      "canonicalString": "v1\nPOST\n/api/v1/integrations/orderzhouse/v1/links/11111111-1111-4111-8111-111111111111/revoke\n1798545600\nfixture-nonce-0006-a1b2c3d4\n2a7329ade306d125343e4f6c8fdd61e29b8cf3c3aeec694854fdffa2e2734c91",
+      "signature": "v1=5a634e41c0bd8598c093e4687d9851fe7db4c15dfa92b8830926d6c50c5a8982",
+      "transportOnly": false
+    },
+    {
+      "name": "utf8-transport-only",
+      "direction": "SH_TO_OH",
+      "testOnlySecretUtf8": "2222222222222222222222222222222222222222222222222222222222222222",
+      "method": "POST",
+      "externalPath": "/api/integrations/studyzhouse/v1/qualification-events",
+      "timestamp": "1798545600",
+      "nonce": "fixture-nonce-0007-a1b2c3d4",
+      "rawBody": "{\"fixtureNote\":\"اختبار البايتات فقط\"}",
+      "bodySha256": "073191035a444102ba56e652cc11d94807cb31b288d9ed842ed5a1d290f58b08",
+      "canonicalString": "v1\nPOST\n/api/integrations/studyzhouse/v1/qualification-events\n1798545600\nfixture-nonce-0007-a1b2c3d4\n073191035a444102ba56e652cc11d94807cb31b288d9ed842ed5a1d290f58b08",
+      "signature": "v1=3f7cf9fac73e4fecf5c2cfabbafc719e47a16425d62deb0d1b50d7f43859315e",
+      "transportOnly": true
+    }
+  ]
+}

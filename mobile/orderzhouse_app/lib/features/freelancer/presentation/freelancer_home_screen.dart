@@ -11,6 +11,8 @@ import '../../home/presentation/home_dashboard_chrome.dart';
 import '../../notifications/presentation/unread_notifications_controller.dart';
 import '../../profile/domain/profile_actions.dart';
 import '../../special_offer/presentation/freelancer_special_offer_section.dart';
+import '../training/training_readiness.dart';
+import '../training/training_screen.dart';
 import 'freelancer_eligibility_banner.dart';
 import '../../../core/i18n/i18n.dart';
 
@@ -25,6 +27,7 @@ class FreelancerHomeScreen extends ConsumerWidget {
     final name = user?.displayName.trim();
     final greetingName = (name != null && name.isNotEmpty) ? name : tr('مستقلنا');
     final unreadAsync = ref.watch(unreadNotificationsControllerProvider);
+    final retired = coursesRetired(ref.watch(trainingReadinessProvider));
     final unread = unreadAsync.maybeWhen(data: (v) => v, orElse: () => 0);
     final initials = user != null ? profileInitials(user) : tr('م');
 
@@ -104,6 +107,7 @@ class FreelancerHomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 const FreelancerEligibilityBanner(compact: true),
+                const TrainingHomeCard(),
                 const FreelancerSpecialOfferSection(),
                 const HomePromoAdsSection(),
                 Row(
@@ -156,12 +160,13 @@ class FreelancerHomeScreen extends ConsumerWidget {
                   onTap: () => context.push(AppRoutes.freelancerMyArticles),
                 ),
                 const SizedBox(height: 12),
-                HomeWideActionTile(
-                  title: tr('الدورات التدريبية'),
-                  subtitle: tr('أكمل دوراتك المطلوبة للعمل على المنصة'),
-                  icon: Icons.school_rounded,
-                  onTap: () => context.go(AppRoutes.courses),
-                ),
+                if (!retired)
+                  HomeWideActionTile(
+                    title: tr('الدورات التدريبية'),
+                    subtitle: tr('أكمل دوراتك المطلوبة للعمل على المنصة'),
+                    icon: Icons.school_rounded,
+                    onTap: () => context.go(AppRoutes.courses),
+                  ),
                 const SizedBox(height: 22),
                 Text(
                   tr('اختصارات سريعة'),
@@ -189,7 +194,7 @@ class FreelancerHomeScreen extends ConsumerWidget {
                     ),
                     HomeCircleShortcut(
                       icon: Icons.school_rounded,
-                      label: tr('الدورات'),
+                      label: retired ? tr('التدريب') : tr('الدورات'),
                       accent: const Color(0xFF027A48),
                       onTap: () => context.go(AppRoutes.courses),
                     ),

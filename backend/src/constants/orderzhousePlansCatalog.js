@@ -40,7 +40,7 @@ const ORDERZHOUSE_PLANS_BY_ID = {
     orderValueMinJod: 3,
     orderValueMaxJod: 7,
     activationRequirements:
-      "بعد الانتهاء من التدريبات والاختبارات، يتم إرسال النتائج عبر منصة STUDYZHOUSE، وعند ظهور النتيجة «ناجح» يتم تفعيل الحساب على المنصة.",
+      "تصلنا نتيجة التدريب والاختبارات من STUDYZHOUSE. النجاح خطوة من خطوات التفعيل، ويلزم معه توثيق الهوية وباقة سارية وموافقة الشركة.",
     refundPolicy: null,
     isPopular: false,
     isFeatured: false,
