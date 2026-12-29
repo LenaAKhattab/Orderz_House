@@ -26,12 +26,16 @@ function parseInstant(raw) {
 
 function getStudyzhouseConfig(env = process.env) {
   const sources = text(env.STUDYZHOUSE_ENTITLEMENT_SOURCES).toLowerCase().split(",").map((s) => s.trim());
+  const integrationEnabled = truthy(env.STUDYZHOUSE_INTEGRATION_ENABLED);
+  const coursePolicies = parseCoursePolicies(env.STUDYZHOUSE_COURSE_POLICIES);
   const credential = (name) => ({
     keyId: text(env[`STUDYZHOUSE_${name}_KEY_ID`]),
     secret: text(env[`STUDYZHOUSE_${name}_SECRET`]),
   });
   return {
-    integrationEnabled: truthy(env.STUDYZHOUSE_INTEGRATION_ENABLED),
+    integrationEnabled,
+    /** New learners can start: an approved course is configured. */
+    trainingOpen: integrationEnabled && coursePolicies.length > 0,
     shadowEnabled: truthy(env.STUDYZHOUSE_SHADOW_ENABLED),
     guidedOverviewEnabled: truthy(env.FREELANCER_GUIDED_OVERVIEW_ENABLED),
     enforcementEnabled: truthy(env.STUDYZHOUSE_ENFORCEMENT_ENABLED),
@@ -39,7 +43,7 @@ function getStudyzhouseConfig(env = process.env) {
     /** When the rule starts. It is not an exemption by registration date. Missing or invalid = not started. */
     enforcementStartsAt: parseInstant(env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT),
     entitlementSources: ENTITLEMENT_SOURCES.filter((s) => sources.includes(s)),
-    coursePolicies: parseCoursePolicies(env.STUDYZHOUSE_COURSE_POLICIES),
+    coursePolicies,
     apiOrigin: text(env.STUDYZHOUSE_API_ORIGIN).replace(/\/$/, ""),
     browserOrigin: text(env.STUDYZHOUSE_BROWSER_ORIGIN).replace(/\/$/, ""),
     inbound: credential("INBOUND"),

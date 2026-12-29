@@ -38,6 +38,11 @@ export function countedStages(stages = []) {
   return stages.filter((stage) => stage.key !== "training" || stage.required);
 }
 
+/** Training that is neither open nor required is left out: it would be a step nobody can take. */
+export function visibleStages(stages = []) {
+  return stages.filter((stage) => stage.key !== "training" || stage.required || stage.status !== "not_available");
+}
+
 export function journeyProgress(stages) {
   const counted = countedStages(stages);
   const done = counted.filter((stage) => stage.status === "complete").length;

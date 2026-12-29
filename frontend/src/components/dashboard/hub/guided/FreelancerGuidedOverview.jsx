@@ -13,7 +13,7 @@ import {
   IconWallet,
 } from "../icons/DashboardIcons";
 import { AccountPackageCard, MembershipCard, TrainingCard } from "./GuidedStatusCards";
-import { isLinkingUnfinished, journeyProgress, resolveGuidedAction } from "./guidedOverviewModel";
+import { isLinkingUnfinished, journeyProgress, resolveGuidedAction, visibleStages } from "./guidedOverviewModel";
 import { LinkConfirmPanel, LinkConsentPanel } from "./TrainingLinkPanel";
 import "./guidedOverview.css";
 
@@ -120,7 +120,9 @@ function StatusCards({ readiness }) {
   return (
     <div className="fgo-cards">
       <AccountPackageCard readiness={readiness} />
-      <TrainingCard training={readiness.training} />
+      {visibleStages(readiness.stages).some((stage) => stage.key === "training") ? (
+        <TrainingCard training={readiness.training} />
+      ) : null}
       <MembershipCard membership={readiness.membership} />
     </div>
   );
@@ -242,7 +244,7 @@ export default function FreelancerGuidedOverview({ readiness, welcomeName, onRel
           )}
         </div>
       </section>
-      <StageList stages={stages} currentKey={nextAction.stage} />
+      <StageList stages={visibleStages(stages)} currentKey={nextAction.stage} />
       <BlockerList
         title={t(`${K}.blockersTitle`)}
         items={blockers.filter((b) => b.blocksOrders)}

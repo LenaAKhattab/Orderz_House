@@ -15,7 +15,13 @@ async function resolveTrainingEntitlement(freelancerUserId, { config = getStudyz
   const { rows } = await pool.query(
     `SELECT u.is_active, u.email_verified,
             (SELECT p.id FROM training_package_purchases p WHERE p.user_id = u.id AND p.status = 'paid'
-              ORDER BY p.paid_at NULLS LAST, p.id LIMIT 1) AS purchase_id
+              ORDER BY p.paid_at NULLS LAST, p.id LIMIT 1) AS purchase_id,
+            (SELECT m.id FROM freelancer_marketplace_memberships m
+               JOIN marketplace_membership_plans mp ON mp.id = m.marketplace_plan_id
+              WHERE m.freelancer_user_id = u.id AND m.is_current AND mp.tier_code <> 'starter'
+                AND (m.status = 'purchased_pending_start'
+                     OR (m.status IN ('active', 'cancel_at_period_end') AND m.paid_term_ends_at > NOW()))
+              LIMIT 1) AS paid_membership_id
        FROM users u WHERE u.id = $1 AND u.role = 'freelancer'`,
     [uid],
   );
@@ -27,6 +33,10 @@ async function resolveTrainingEntitlement(freelancerUserId, { config = getStudyz
     return { entitled: true, basis: "training_purchase", reference: String(user.purchase_id), reason: null };
   }
   if (config.entitlementSources.includes("valid_package")) {
+    // Paid for, including a term still waiting for the first real order. Work keeps its own identity and approval gates.
+    if (user.paid_membership_id) {
+      return { entitled: true, basis: "paid_membership", reference: String(user.paid_membership_id), reason: null };
+    }
     const { getCanonicalIdentityState } = require("./freelancerIdentityGate");
     const { getValidPackage } = require("./subscriptionsService");
     if (!(await getCanonicalIdentityState(uid)).verified) return denied("identity_not_verified");

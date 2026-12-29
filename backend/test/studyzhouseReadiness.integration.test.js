@@ -323,6 +323,14 @@ suite("StudyzHouse integration (Postgres)", () => {
     await pool.query(`UPDATE freelancer_subscriptions SET payment_status = 'failed' WHERE freelancer_user_id = $1`, [packaged]);
     assert.equal((await ask(packaged)).reason, "package_required");
     await assert.rejects(start(nobody), { publicCode: "STUDYZHOUSE_NOT_ENTITLED" });
+    const paidWaiting = await addUser();
+    await givePaidPending(paidWaiting);
+    assert.equal((await ask(paidWaiting)).basis, "paid_membership", "a paid term waiting for its first order counts");
+    assert.equal((await view(paidWaiting)).orderEligibility.eligible, false, "training rights do not open work");
+    const course = process.env.STUDYZHOUSE_COURSE_POLICIES;
+    process.env.STUDYZHOUSE_COURSE_POLICIES = "";
+    assert.equal((await view(packaged)).training.status, "unavailable", "no approved course yet");
+    process.env.STUDYZHOUSE_COURSE_POLICIES = course;
     process.env.STUDYZHOUSE_ENTITLEMENT_SOURCES = "";
     assert.equal((await ask(buyer)).reason, "policy_not_decided");
   });
