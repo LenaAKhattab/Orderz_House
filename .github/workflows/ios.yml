@@ -22,6 +22,11 @@ on:
         type: choice
         options: [testflight, simulator]
         default: simulator
+      runner:
+        description: "testflight only. Use the Intel machine when GitHub has no free Apple silicon ones."
+        type: choice
+        options: [macos-26, macos-26-intel]
+        default: macos-26
 
 permissions:
   contents: read
@@ -119,7 +124,7 @@ jobs:
 
   testflight:
     if: github.event_name == 'workflow_dispatch' && inputs.target == 'testflight' && github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 90
     environment: ios-release
     steps:
