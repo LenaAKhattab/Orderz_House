@@ -48,7 +48,7 @@ function progressState(snapshot) {
 }
 
 /** Local view of the last accepted StudyzHouse state. Unknown is never "qualified". */
-function describeTraining({ integrationEnabled, entitlement, link, snapshot, now = new Date() }) {
+function describeTraining({ trainingOpen, entitlement, link, snapshot, now = new Date() }) {
   const base = {
     status: "unavailable",
     qualified: false,
@@ -65,7 +65,7 @@ function describeTraining({ integrationEnabled, entitlement, link, snapshot, now
     verifiedForWork: false,
   };
   if (!link) {
-    if (!integrationEnabled) return base;
+    if (!trainingOpen) return base;
     return { ...base, status: entitlement?.entitled ? "not_linked" : "not_entitled" };
   }
   if (link.status !== "ACTIVE") {

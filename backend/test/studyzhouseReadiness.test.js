@@ -37,7 +37,7 @@ const QUALIFIED = {
 };
 const LINK = { status: "ACTIVE", continueUrl: "https://studyzhouse.example/learn/x", lastVerifiedAt: NOW, workAcceptedAt: null };
 const training = (snap, { link = LINK, ...extra } = {}) =>
-  model.describeTraining({ integrationEnabled: true, entitlement: { entitled: true }, link, snapshot: snap, now: NOW, ...extra });
+  model.describeTraining({ trainingOpen: true, entitlement: { entitled: true }, link, snapshot: snap, now: NOW, ...extra });
 
 const NOT_ENFORCED = { applies: false, satisfied: true, reason: "enforcement_disabled" };
 const facts = (patch = {}) => ({
@@ -47,7 +47,7 @@ const facts = (patch = {}) => ({
   membership: null,
   gate: { eligible: true, reason: null },
   requirement: NOT_ENFORCED,
-  training: training(null, { link: null, integrationEnabled: false }),
+  training: training(null, { link: null, trainingOpen: false }),
   restrictionScopes: [],
   ...patch,
 });
@@ -276,7 +276,7 @@ describe("readiness projection", () => {
     assert.equal(status({ ...tasks, finalAssessmentStatus: "ATTEMPTS_EXHAUSTED" }), "assessment_cooldown");
     // Passed but not yet declared qualified is never shown as qualified.
     assert.equal(status({ ...tasks, finalAssessmentStatus: "PASSED" }), "result_processing");
-    assert.equal(training(null, { link: null, integrationEnabled: false }).status, "unavailable");
+    assert.equal(training(null, { link: null, trainingOpen: false }).status, "unavailable");
     assert.equal(training(null, { link: null, entitlement: { entitled: false } }).status, "not_entitled");
   });
 

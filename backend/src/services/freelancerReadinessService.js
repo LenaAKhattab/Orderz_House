@@ -97,7 +97,7 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
   return {
     ...projection,
     generatedAt: now.toISOString(),
-    features: { training: config.integrationEnabled, legacyCoursesRetired: config.legacyCoursesRetired },
+    features: { training: config.trainingOpen || Boolean(records.link), legacyCoursesRetired: config.legacyCoursesRetired },
   };
 }
 

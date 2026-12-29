@@ -66,7 +66,7 @@ async function loadExternalTrainingRecords(freelancerUserId, client = null) {
 
 function evaluateRecords(records, config, { entitlement = null, now = new Date() } = {}) {
   const training = describeTraining({
-    integrationEnabled: config.integrationEnabled,
+    trainingOpen: config.trainingOpen,
     entitlement,
     link: records.link,
     snapshot: records.snapshot,
