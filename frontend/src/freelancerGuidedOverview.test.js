@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  cardTrainingAction,
   daysUntil,
   isUsableReadiness,
   journeyProgress,
@@ -85,4 +86,19 @@ test("missing numbers never become progress, and unknown payloads fall back", ()
   assert.equal(daysUntil(null), null);
   assert.equal(isUsableReadiness({ version: 2, stages: [{}], nextAction: {} }), false);
   assert.equal(isUsableReadiness(null), false);
+});
+
+test("training can be started from its card whenever it is not the main step", () => {
+  const view = (action, next, extra = {}) =>
+    cardTrainingAction({
+      nextAction: { code: next },
+      training: { action, continueUrl: "https://studyzhouse.com/learn/c", ...extra },
+      trainingEntitlement: { entitled: true },
+    });
+  assert.deepEqual(view("start_training", "browse_orders"), { code: "start_training" });
+  assert.deepEqual(view("continue_lessons", "verify_identity"), { code: "continue_lessons" });
+  assert.equal(view("start_training", "start_training"), null);
+  assert.equal(view("continue_lessons", "browse_orders", { continueUrl: null }), null);
+  assert.equal(view(null, "browse_orders"), null);
+  assert.equal(view(undefined, "browse_orders"), null);
 });

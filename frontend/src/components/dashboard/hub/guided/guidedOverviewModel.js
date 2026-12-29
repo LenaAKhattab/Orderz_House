@@ -28,6 +28,14 @@ export function resolveGuidedAction(action, training, entitlement) {
   return action.target ? { kind: "link", to: action.target } : { kind: "none" };
 }
 
+/** The training step offered in the training card. Null when it is already the main step of the page, or there is none. */
+export function cardTrainingAction(readiness) {
+  const code = readiness.training?.action;
+  if (!code || code === readiness.nextAction?.code) return null;
+  const behavior = resolveGuidedAction({ code }, readiness.training, readiness.trainingEntitlement);
+  return behavior.kind === "none" ? null : { code };
+}
+
 /** The freelancer may have just agreed on StudyzHouse in this or another tab. */
 export function isLinkingUnfinished(training) {
   return ["link_pending", "link_confirm"].includes(training?.status);

@@ -262,7 +262,13 @@ function buildReadinessProjection(facts) {
       paymentStatus: subscription?.paymentStatus || null,
       companyActivation: subscription?.activationStatus || null,
     },
-    training: { ...training, required: requirement.applies, requirementReason: requirement.reason },
+    training: {
+      ...training,
+      required: requirement.applies,
+      requirementReason: requirement.reason,
+      // Offered in the training card even when another step comes first, or when training is optional.
+      action: trainingStage === "blocked" ? null : trainingAction,
+    },
     trainingEntitlement: { entitled: entitlement?.entitled === true, basis: entitlement?.basis || null, reason: entitlement?.reason || null },
     restrictions: { active: restrictionScopes.length > 0, scopes: restrictionScopes },
     membership: describeMembership(membership),
