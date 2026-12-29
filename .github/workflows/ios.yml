@@ -158,11 +158,16 @@ jobs:
           grep -q "https://orderzhouse.com/api" lib/core/config/environment_config.dart || { echo "::error::Unexpected API address"; exit 1; }
           flutter build ios --release --config-only --no-codesign
           (cd ios && pod install)
-          # Ad-hoc signature keeps the entitlements; the export step signs with the company's
-          # cloud-managed distribution certificate, so no certificate or Mac has to be kept anywhere.
+          # Archive without a signature, then add an ad-hoc one that carries the entitlements. The export step reads
+          # them and signs with the company's cloud-managed distribution certificate, so no certificate, profile or
+          # Mac has to be kept anywhere.
           xcodebuild archive -quiet -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- "CODE_SIGN_IDENTITY[sdk=iphoneos*]=-" AD_HOC_CODE_SIGNING_ALLOWED=YES
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Runner.xcarchive" CODE_SIGNING_ALLOWED=NO
+          APP="$RUNNER_TEMP/Runner.xcarchive/Products/Applications/Runner.app"
+          cp ios/Runner/Runner.entitlements "$RUNNER_TEMP/release.entitlements"
+          plutil -replace aps-environment -string production "$RUNNER_TEMP/release.entitlements"
+          find "$APP/Frameworks" -maxdepth 1 -mindepth 1 -exec codesign --force --sign - {} +
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/release.entitlements" "$APP"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             -exportOptionsPlist ios/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \
