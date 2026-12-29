@@ -12,6 +12,7 @@ const {
 } = require("../constants/pantry");
 const notificationService = require("./notificationService");
 const { assertFreelancerAccountActive } = require("../utils/freelancerAccountActive");
+const externalTraining = require("./externalTrainingRequirementService");
 const { getStaffNotificationTarget } = require("../utils/staffNotificationTarget");
 const pantryMembershipBid = require("./pantryMembershipBidService");
 const {
@@ -599,6 +600,7 @@ async function acceptBid(requestId, bidId, actorUserId, { overrideReason } = {})
       throw httpError(409, "لا يمكن قبول هذا العرض الآن.", "INVALID_STATUS");
     }
     await assertFreelancerAccountActive(bid.freelancer_id, client);
+    await externalTraining.assertSelectableForNewWork(bid.freelancer_id, client, { appliedAt: bid.created_at });
     const collectionService = require("./opportunityBidCollectionService");
     await collectionService.assertPantrySelectionAllowed(client, request);
     collectionService.assertPantryBidInCurrentRound(request, bid);
@@ -969,6 +971,7 @@ async function getFreelancerRequest(id, freelancerId) {
 }
 
 async function submitBidLegacy(requestId, freelancerId, payload, amount) {
+  await externalTraining.assertExternalTraining(freelancerId);
   const data = await getRequestById(requestId);
   if (!data) throw httpError(404, "طلب بيت المونة غير موجود.", "NOT_FOUND");
   if (!canFreelancerBid(data.request.status)) {

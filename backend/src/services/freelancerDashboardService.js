@@ -1,3 +1,4 @@
+const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
 const authService = require("./authService");
 const subscriptionsService = require("./subscriptionsService");
 const ordersService = require("./ordersService");
@@ -125,6 +126,7 @@ async function getFreelancerCoursesFocus(freelancerUserId) {
       ? { activationStatus: subscription.activationStatus }
       : null,
     courses: { loadState: "ok", ...coursesAgg },
+    ...(getStudyzhouseConfig().legacyCoursesRetired ? { legacyCoursesRetired: true } : {}),
   };
 }
 
@@ -359,6 +361,8 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
     meta: {
       isFreePlan: isFreePlan(subscriptionSummary?.planId),
       durationMs,
+      ...(getStudyzhouseConfig().guidedOverviewEnabled ? { guidedOverview: true } : {}),
+      ...(getStudyzhouseConfig().legacyCoursesRetired ? { legacyCoursesRetired: true } : {}),
     },
   };
 }

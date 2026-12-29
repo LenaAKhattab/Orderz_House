@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "De betaalde lidmaatschapsperiode is beëindigd.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "Training voor betaald lidmaatschap is nog niet geconfigureerd.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "Voltooi de vereiste trainingsconfiguratie voordat u activering aanvraagt.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "Voltooi de vereiste training voordat u lidmaatschapsactivering aanvraagt.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "Voltooi eerst de vereiste training.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "Betaal de accountverificatievergoeding voordat u het marktplaats-lidmaatschap activeert.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "De status van de verificatievergoeding kon niet worden bevestigd. Lidmaatschapsactivering is geblokkeerd.",
     "MIGRATION_REQUIRED": "Deze functie vereist een database-update. Probeer het later opnieuw.",
@@ -373,6 +373,19 @@
     "ROLE_CONVERSION_ACTIVE_ORDERS": "Het account kan niet worden omgezet zolang er actieve opdrachten zijn. Rond die eerst af.",
     "ROLE_CONVERSION_FINANCIAL_HISTORY": "Het account kan niet worden omgezet omdat er financiële gegevens aan gekoppeld zijn. Neem contact op met support.",
     "UNSUPPORTED_SETTLEMENT_CURRENCY": "Afrekeningen moeten in Jordaanse dinar (JOD) zijn.",
-    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Voor deze opdracht bestaat al een claim. Wijs die af voordat u de afrekening goedkeurt."
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Voor deze opdracht bestaat al een claim. Wijs die af voordat u de afrekening goedkeurt.",
+    "STUDYZHOUSE_CONSENT_REQUIRED": "Ga akkoord met de koppeling om verder te gaan.",
+    "STUDYZHOUSE_NOT_ENTITLED": "Training is nu niet beschikbaar voor uw account.",
+    "STUDYZHOUSE_COURSE_UNAVAILABLE": "Training is nu niet beschikbaar.",
+    "STUDYZHOUSE_ALREADY_LINKED": "Uw account is al gekoppeld.",
+    "STUDYZHOUSE_LINK_ENDING": "De vorige koppeling wordt beëindigd. Probeer het later opnieuw.",
+    "STUDYZHOUSE_CONFIRMATION_EXPIRED": "De code is verlopen. Start de koppeling opnieuw.",
+    "STUDYZHOUSE_CODE_INVALID": "De code klopt niet. Controleer deze op StudyzHouse.",
+    "STUDYZHOUSE_REAUTH_REQUIRED": "Voer uw wachtwoord in om uw account te bevestigen.",
+    "STUDYZHOUSE_LINK_REFUSED": "Deze accounts kunnen niet worden gekoppeld. Neem contact op met support.",
+    "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse reageert nu niet. Probeer het zo opnieuw.",
+    "TRAINING_STATUS_UNAVAILABLE": "De training kon nu niet worden gecontroleerd. Probeer het zo opnieuw.",
+    "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "Deze freelancer is nu niet beschikbaar voor nieuw werk.",
+    "PANTRY_TRAINING_REQUIRED": "Rond de beroepstraining af voordat u op Pantry House-aanvragen reageert."
   }
 }

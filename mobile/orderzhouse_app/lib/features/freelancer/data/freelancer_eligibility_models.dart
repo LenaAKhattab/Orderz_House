@@ -96,6 +96,7 @@ String freelancerIneligibleReasonAr(String? reason) {
       return tr('أكمل توثيق الهوية قبل استلام الطلبات.');
     case 'TRAINING_REQUIRED':
     case 'training_required':
+    case 'MEMBERSHIP_TRAINING_REQUIRED':
       return tr('أكمل التدريب المطلوب قبل استلام الطلبات.');
     case 'assigned_not_started':
       return tr('باقتك جاهزة، وستبدأ عند استلام أول طلب مؤهل.');

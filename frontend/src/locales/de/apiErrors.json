@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "Die bezahlte Mitgliedschaftslaufzeit ist beendet.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "Training für bezahlte Mitgliedschaft ist noch nicht konfiguriert.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "Schließen Sie die erforderliche Trainingskonfiguration ab, bevor Sie die Aktivierung anfordern.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "Schließen Sie das erforderliche Training ab, bevor Sie die Mitgliedschaftsaktivierung anfordern.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "Schließen Sie zuerst das erforderliche Training ab.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "Zahlen Sie die Kontoverifizierungsgebühr, bevor Sie die Marktplatz-Mitgliedschaft aktivieren.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "Der Status der Verifizierungsgebühr konnte nicht bestätigt werden. Mitgliedschaftsaktivierung ist blockiert.",
     "MIGRATION_REQUIRED": "Diese Funktion erfordert ein Datenbank-Update. Versuchen Sie es später erneut.",
@@ -373,6 +373,19 @@
     "ROLE_CONVERSION_ACTIVE_ORDERS": "Das Konto kann nicht umgewandelt werden, solange es aktive Aufträge hat. Schließe sie zuerst ab.",
     "ROLE_CONVERSION_FINANCIAL_HISTORY": "Das Konto kann nicht umgewandelt werden, weil es Finanzdaten enthält. Wende dich an den Support.",
     "UNSUPPORTED_SETTLEMENT_CURRENCY": "Abrechnungen müssen in jordanischen Dinar (JOD) erfolgen.",
-    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Für diesen Auftrag besteht bereits eine Forderung. Lehne sie ab, bevor du die Abrechnung genehmigst."
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "Für diesen Auftrag besteht bereits eine Forderung. Lehne sie ab, bevor du die Abrechnung genehmigst.",
+    "STUDYZHOUSE_CONSENT_REQUIRED": "Stimmen Sie der Verknüpfung zu, um fortzufahren.",
+    "STUDYZHOUSE_NOT_ENTITLED": "Die Schulung ist für Ihr Konto derzeit nicht verfügbar.",
+    "STUDYZHOUSE_COURSE_UNAVAILABLE": "Die Schulung ist derzeit nicht verfügbar.",
+    "STUDYZHOUSE_ALREADY_LINKED": "Ihr Konto ist bereits verknüpft.",
+    "STUDYZHOUSE_LINK_ENDING": "Die vorherige Verknüpfung wird beendet. Versuchen Sie es später erneut.",
+    "STUDYZHOUSE_CONFIRMATION_EXPIRED": "Der Code ist abgelaufen. Starten Sie die Verknüpfung neu.",
+    "STUDYZHOUSE_CODE_INVALID": "Der Code ist nicht korrekt. Prüfen Sie ihn auf StudyzHouse.",
+    "STUDYZHOUSE_REAUTH_REQUIRED": "Geben Sie Ihr Passwort ein, um Ihr Konto zu bestätigen.",
+    "STUDYZHOUSE_LINK_REFUSED": "Diese Konten können nicht verknüpft werden. Kontaktieren Sie den Support.",
+    "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse antwortet gerade nicht. Versuchen Sie es in Kürze erneut.",
+    "TRAINING_STATUS_UNAVAILABLE": "Die Schulung konnte gerade nicht geprüft werden. Versuchen Sie es in Kürze erneut.",
+    "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "Dieser Freelancer steht derzeit nicht für neue Aufträge zur Verfügung.",
+    "PANTRY_TRAINING_REQUIRED": "Schließen Sie die berufliche Schulung ab, bevor Sie sich auf Pantry-House-Anfragen bewerben."
   }
 }

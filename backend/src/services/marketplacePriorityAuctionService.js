@@ -553,6 +553,7 @@ async function submitPriorityBid({
     const order = await loadOrderForAuction(client, auction.order_id);
     assertRealOrderEligibleForAuction(order);
     await assertFreelancerActive(client, freelancerUserId);
+    await require("./externalTrainingRequirementService").assertExternalTraining(freelancerUserId, client);
 
     const tokens = assertPositiveBidTokens(bidTokens, {
       min: auction.minimum_bid_tokens,
@@ -783,6 +784,15 @@ async function isBidderEligibleAtResolution(client, bid) {
   }
   if (bid.status !== "active") {
     return { eligible: false, reason: "BID_NOT_ACTIVE" };
+  }
+  // The training right may have been revoked since the bid. An unknown status still throws: nobody is awarded.
+  try {
+    await require("./externalTrainingRequirementService").assertSelectableForNewWork(bid.freelancer_user_id, client, {
+      appliedAt: bid.submitted_at,
+    });
+  } catch (err) {
+    if (err?.publicCode !== "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK") throw err;
+    return { eligible: false, reason: "TRAINING_REQUIRED" };
   }
   return { eligible: true, reason: null };
 }
@@ -1493,6 +1503,7 @@ module.exports = {
   submitPriorityBid,
   increasePriorityBid,
   withdrawPriorityBid,
+  isBidderEligibleAtResolution,
   resolvePriorityAuction,
   cancelPriorityAuction,
   listDueAuctionsForResolution,

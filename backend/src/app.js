@@ -89,6 +89,9 @@ const translationRoutes = require("./routes/translationRoutes");
 const internalAutomationRoutes = require("./routes/internalAutomationRoutes");
 const fazatIntegrationRoutes = require("./routes/fazatIntegrationRoutes");
 const onboardingRoutes = require("./routes/onboardingRoutes");
+const studyzhouseIntegrationRoutes = require("./routes/studyzhouseIntegrationRoutes");
+const freelancerReadinessRoutes = require("./routes/freelancerReadinessRoutes");
+const superAdminTrainingLinkRoutes = require("./routes/superAdminTrainingLinkRoutes");
 const adminOnboardingRoutes = require("./routes/adminOnboardingRoutes");
 const { adminPantryRouter, freelancerPantryRouter } = require("./routes/pantryRoutes");
 const { notFoundMiddleware, errorMiddleware } = require("./middleware/errorMiddleware");
@@ -144,6 +147,9 @@ app.use(
   }),
   fazatIntegrationRoutes,
 );
+
+// StudyzHouse qualification events (off by default). Own raw-body parser, signature and rate limit.
+app.use("/api/integrations/studyzhouse", studyzhouseIntegrationRoutes);
 
 applySecurityHeaders(app);
 
@@ -226,6 +232,7 @@ app.use("/api/freelancer", freelancerEliteDirectOrdersRoutes);
 app.use("/api/freelancer", externalOrderIntakeRoutes.freelancerRouter);
 app.use("/api/freelancer", orderCommercialRoutes.freelancerRouter);
 app.use("/api/freelancer", freelancerCoursesRoutes);
+app.use("/api/freelancer", freelancerReadinessRoutes);
 app.use("/api/freelancer", freelancerDashboardRoutes);
 app.use("/api/freelancer", freelancerPantryRouter);
 app.use("/api/portal", portalFinancialClaimsRoutes);
@@ -236,6 +243,7 @@ app.use("/api/super-admin", superAdminFazatSettlementsRoutes);
 app.use("/api/super-admin", superAdminAdminsRoutes);
 app.use("/api/super-admin", superAdminUsersControlRoutes);
 app.use("/api/super-admin", superAdminAccountRestrictionsRoutes);
+app.use("/api/super-admin", superAdminTrainingLinkRoutes);
 app.use("/api/super-admin", superAdminLegacyFreelancerInviteRoutes);
 app.use("/api/super-admin", superAdminWebsiteRoutes);
 app.use("/api/super-admin", rateLimitExemptionsRoutes);

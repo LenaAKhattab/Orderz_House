@@ -1300,6 +1300,9 @@ async function selectArticleApplication({
         publicCode: ARTICLE_APPLICATION_ERROR_CODES.ARTICLE_NOT_OPEN_FOR_APPLICATIONS,
       });
     }
+    await require("./externalTrainingRequirementService").assertSelectableForNewWork(row.freelancer_user_id, client, {
+      appliedAt: row.created_at,
+    });
     const collectionService = require("./opportunityBidCollectionService");
     await collectionService.assertArticleSelectionAllowed(client, article);
     const campaignService = require("./freelancerActivationCampaignService");

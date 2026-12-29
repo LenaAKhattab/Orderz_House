@@ -110,7 +110,8 @@ async function requestPaidActivation(req, res, next) {
     const out = await activation.createActivationRequest({
       freelancerUserId: req.auth?.userId || req.user?.id,
       marketplacePlanId: Number(req.body.marketplacePlanId),
-      paymentRecordedAt: req.body.paymentRecordedAt || null,
+      // A freelancer cannot declare their own payment; staff confirm it before approving.
+      paymentRecordedAt: null,
     });
     return res.status(201).json({ success: true, data: out });
   } catch (err) {

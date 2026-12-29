@@ -41,6 +41,7 @@ import '../../features/super_admin/presentation/super_admin_feedback_screens.dar
 import '../../features/super_admin/presentation/super_admin_package_screens.dart';
 import '../../features/super_admin/presentation/super_admin_queue_screens.dart';
 import '../../features/shell/main_shell.dart';
+import '../../features/freelancer/training/training_screen.dart';
 import '../../features/shell/role_aware_courses_or_services_tab.dart';
 import '../../features/shell/role_aware_my_orders_screen.dart';
 import 'auth_redirect_policy.dart';
@@ -255,6 +256,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id'] ?? '';
           return MiniArticleDetailScreen(articleId: id);
         },
+      ),
+      GoRoute(
+        path: AppRoutes.freelancerTraining,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const TrainingScreen(),
       ),
       GoRoute(
         path: AppRoutes.freelancerMyArticles,

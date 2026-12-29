@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/branding/app_branding.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../freelancer/training/training_readiness.dart';
 import '../../auth/domain/auth_user.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../notifications/presentation/unread_notifications_controller.dart';
@@ -40,6 +41,7 @@ class _AuthenticatedProfileBody extends ConsumerWidget {
     final settings = profileSettingsItems();
     final unreadAsync = ref.watch(unreadNotificationsControllerProvider);
     final unread = unreadAsync.maybeWhen(data: (v) => v, orElse: () => 0);
+    final retired = coursesRetired(ref.watch(trainingReadinessProvider));
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Stack(
@@ -59,7 +61,9 @@ class _AuthenticatedProfileBody extends ConsumerWidget {
                   for (var i = 0; i < quickActions.length; i++) ...[
                     _SoftMenuTile(
                       icon: quickActions[i].icon,
-                      label: quickActions[i].label,
+                      label: retired && quickActions[i].id == ProfileActionId.courses
+                          ? tr('التدريب المهني')
+                          : quickActions[i].label,
                       badge: quickActions[i].id == ProfileActionId.notifications && unread > 0
                           ? (unread > 99 ? '99+' : '$unread')
                           : null,

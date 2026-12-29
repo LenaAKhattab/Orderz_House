@@ -419,7 +419,7 @@ async function assertMembershipAndPantryEligibility(client, freelancerUserId, re
       err?.publicCode === "MEMBERSHIP_TRAINING_CONFIG_MISSING" ||
       err?.publicCode === "MEMBERSHIP_TRAINING_INCOMPLETE"
     ) {
-      httpPantryBlock(PANTRY_MEMBERSHIP_BID_ERROR_CODES.PANTRY_VERIFICATION_REQUIRED, 403);
+      httpPantryBlock(PANTRY_MEMBERSHIP_BID_ERROR_CODES.PANTRY_TRAINING_REQUIRED, 403);
     }
     throw err;
   }

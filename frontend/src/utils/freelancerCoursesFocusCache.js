@@ -13,6 +13,9 @@ function notify() {
 
 export function setFreelancerCoursesFocusFromSummary(summary) {
   cachedFocus = deriveFreelancerCoursesFocus(summary);
+  if (summary?.meta?.legacyCoursesRetired) {
+    cachedFocus = { ...cachedFocus, show: false, sidebarBadgeKey: null, legacyCoursesRetired: true };
+  }
   notify();
   return cachedFocus;
 }
@@ -35,6 +38,7 @@ export async function ensureFreelancerCoursesFocus() {
       const summary = {
         subscription: payload?.subscription ?? null,
         courses: payload?.courses ?? null,
+        meta: { legacyCoursesRetired: Boolean(payload?.legacyCoursesRetired) },
       };
       focusPromise = null;
       return setFreelancerCoursesFocusFromSummary(summary);

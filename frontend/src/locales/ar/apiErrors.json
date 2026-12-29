@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "انتهت مدة العضوية المدفوعة.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "تدريب العضوية المدفوعة غير مضبوط بعد.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "أكمل إعداد التدريب المطلوب قبل طلب التفعيل.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "أكمل التدريب المطلوب قبل طلب تفعيل العضوية.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "أكمل التدريب المطلوب أولاً.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "ادفع رسوم توثيق الحساب قبل تفعيل عضوية السوق.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "تعذر التحقق من حالة رسوم التوثيق. تفعيل العضوية متوقف.",
     "MIGRATION_REQUIRED": "هذه الميزة تتطلب تحديثاً لقاعدة البيانات. حاول لاحقاً.",
@@ -373,6 +373,19 @@
     "ROLE_CONVERSION_ACTIVE_ORDERS": "لا يمكن تحويل الحساب مع وجود طلبات نشطة. أكملها أولاً.",
     "ROLE_CONVERSION_FINANCIAL_HISTORY": "لا يمكن تحويل الحساب لوجود سجل مالي مرتبط به. تواصل مع الدعم.",
     "UNSUPPORTED_SETTLEMENT_CURRENCY": "التسوية يجب أن تكون بالدينار الأردني (JOD).",
-    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "توجد مطالبة مالية على هذا الطلب. ارفضها أولاً قبل اعتماد التسوية."
+    "SETTLEMENT_ORDER_ALREADY_CLAIMED": "توجد مطالبة مالية على هذا الطلب. ارفضها أولاً قبل اعتماد التسوية.",
+    "STUDYZHOUSE_CONSENT_REQUIRED": "وافق على ربط الحسابين للمتابعة.",
+    "STUDYZHOUSE_NOT_ENTITLED": "التدريب غير متاح لحسابك حالياً.",
+    "STUDYZHOUSE_COURSE_UNAVAILABLE": "التدريب غير متاح حالياً.",
+    "STUDYZHOUSE_ALREADY_LINKED": "حسابك مرتبط بالفعل.",
+    "STUDYZHOUSE_LINK_ENDING": "يجري إنهاء الربط السابق. حاول لاحقاً.",
+    "STUDYZHOUSE_CONFIRMATION_EXPIRED": "انتهت صلاحية الرمز. ابدأ الربط من جديد.",
+    "STUDYZHOUSE_CODE_INVALID": "الرمز غير صحيح. تحقق منه في StudyzHouse.",
+    "STUDYZHOUSE_REAUTH_REQUIRED": "أدخل كلمة المرور لتأكيد أنك صاحب الحساب.",
+    "STUDYZHOUSE_LINK_REFUSED": "تعذّر ربط هذين الحسابين. تواصل مع الدعم.",
+    "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse لا يستجيب الآن. حاول بعد قليل.",
+    "TRAINING_STATUS_UNAVAILABLE": "تعذّر التحقق من التدريب الآن. حاول بعد قليل.",
+    "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "هذا المستقل غير متاح لاستلام عمل جديد حالياً.",
+    "PANTRY_TRAINING_REQUIRED": "أكمل التدريب المهني قبل التقديم على بيت المونة."
   }
 }

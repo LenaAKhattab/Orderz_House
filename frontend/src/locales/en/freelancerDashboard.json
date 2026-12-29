@@ -1409,5 +1409,226 @@
       "title": "How do I use the OrderzHouse AI assistant?",
       "body": "The assistant explains how the platform works. It does not change the status of orders or earnings and is not a financial commitment."
     }
+  },
+  "guided": {
+    "ariaLabel": "Your professional journey",
+    "eyebrow": "Your professional journey",
+    "title": "{{name}}, here is your next step",
+    "titleNoName": "Here is your next step",
+    "progress": "{{done}} of {{total}} stages complete",
+    "stagesTitle": "Your stages",
+    "blockersTitle": "What stops you from taking orders now",
+    "todosTitle": "Also needs your attention",
+    "optional": "Optional",
+    "stages": {
+      "account": "Account and email",
+      "identity": "Identity verification",
+      "package": "Package and payment",
+      "company_activation": "Company approval",
+      "training": "Professional training",
+      "orders": "Taking orders"
+    },
+    "status": {
+      "complete": "Complete",
+      "action_required": "Your action needed",
+      "in_progress": "In progress",
+      "waiting_training": "Waiting",
+      "waiting": "Under review",
+      "blocked": "On hold",
+      "locked": "Not open yet",
+      "not_available": "Not available now"
+    },
+    "actions": {
+      "complete_profile": {
+        "title": "Complete your basic details",
+        "body": "Add your first name and family name.",
+        "cta": "Complete details"
+      },
+      "verify_email": {
+        "title": "Confirm your email",
+        "body": "We need a confirmed email before activation can continue.",
+        "cta": "Open settings"
+      },
+      "verify_identity": {
+        "title": "Verify your identity",
+        "body": "Upload clear photos of both sides of your ID for our team to review.",
+        "cta": "Verify identity"
+      },
+      "choose_package": {
+        "title": "Choose your package",
+        "body": "You need a valid package to bid and take orders.",
+        "cta": "View packages"
+      },
+      "complete_payment": {
+        "title": "Complete your payment",
+        "body": "Payment for your package is not complete.",
+        "cta": "Continue to payment"
+      },
+      "start_training": {
+        "title": "Start professional training",
+        "body": "Training and assessment take place on StudyzHouse.",
+        "cta": "Start training"
+      },
+      "confirm_training_account": {
+        "title": "Finish linking on StudyzHouse",
+        "body": "Sign in there and agree, then come back here with the confirmation code.",
+        "cta": "Open StudyzHouse"
+      },
+      "continue_training": {
+        "title": "Begin your training track",
+        "body": "Your account is linked. Continue on StudyzHouse.",
+        "cta": "Continue training"
+      },
+      "continue_lessons": {
+        "title": "Continue your lessons",
+        "body": "Finish the required lessons to reach the practical tasks.",
+        "cta": "Continue lessons"
+      },
+      "continue_tasks": {
+        "title": "Complete the practical tasks",
+        "body": "Pass the required tasks to open the final assessment.",
+        "cta": "Continue tasks"
+      },
+      "take_final_assessment": {
+        "title": "You are ready for the final assessment",
+        "body": "You have finished the required lessons and tasks.",
+        "cta": "Start assessment"
+      },
+      "review_assessment_result": {
+        "title": "Review your assessment result",
+        "body": "The final assessment was not passed. See the feedback on StudyzHouse.",
+        "cta": "View result"
+      },
+      "contact_support": {
+        "title": "Contact us",
+        "body": "Your account needs a review by our support team.",
+        "cta": "Contact support"
+      },
+      "wait_for_review": {
+        "title": "Your request is under review",
+        "body": "You have nothing to do now. We will notify you of the result."
+      },
+      "browse_orders": {
+        "title": "Start working",
+        "body": "Your account is ready to take orders.",
+        "cta": "Browse orders"
+      },
+      "enter_confirmation_code": {
+        "title": "Enter your confirmation code",
+        "body": "Copy the code shown on StudyzHouse. It is valid for a few minutes only.",
+        "cta": "Enter code"
+      },
+      "restart_linking": {
+        "title": "Start linking again",
+        "body": "The last linking attempt expired before it was finished.",
+        "cta": "Start again"
+      },
+      "refresh_training": {
+        "title": "Update your training status",
+        "body": "We need the latest result from StudyzHouse before you continue.",
+        "cta": "Update status"
+      },
+      "review_tasks": {
+        "title": "Revise your practical tasks",
+        "body": "Changes were requested on your tasks. The feedback is on StudyzHouse.",
+        "cta": "View feedback"
+      },
+      "wait_for_training": {
+        "title": "Nothing to do now",
+        "body": "See the StudyzHouse card below for your training status."
+      }
+    },
+    "blockers": {
+      "account_inactive": "Your account is not active",
+      "profile_incomplete": "Your basic details are incomplete",
+      "email_not_verified": "Your email is not confirmed",
+      "identity_not_verified": "Your identity is not verified",
+      "identity_rejected": "Your identity request was rejected; please send it again",
+      "identity_recapture_required": "We need a new photo of your ID",
+      "identity_under_review": "Your identity is under review",
+      "company_approval_pending": "Waiting for company approval",
+      "company_approval_rejected": "The account was not approved",
+      "package_missing": "Your account has no package",
+      "package_expired": "Your package has expired",
+      "payment_incomplete": "Payment is not complete",
+      "payment_hold": "The account is on hold after a failed payment",
+      "activation_fee_unpaid": "The activation fee is unpaid",
+      "training_required": "Professional training is not complete",
+      "account_restricted": "Your account has restrictions",
+      "not_eligible": "Your account is not eligible now",
+      "training_verification_stale": "Your training result needs an update",
+      "training_status_unavailable": "Training could not be checked just now"
+    },
+    "accountCard": {
+      "title": "Identity and package",
+      "identity": "Identity",
+      "package": "Package",
+      "company": "Company approval",
+      "noPackage": "No package"
+    },
+    "training": {
+      "title": "Training on StudyzHouse",
+      "lessons": "Required lessons",
+      "tasks": "Practical tasks",
+      "assessment": "Final assessment",
+      "unavailable": "StudyzHouse training is not available now.",
+      "notStarted": "You have not started training yet.",
+      "synced": "Last updated: {{date}}",
+      "syncDelayed": "This is the last result we received. A delayed update does not affect your progress.",
+      "qualified": "Professionally qualified since {{date}}",
+      "assessmentStatus": {
+        "NOT_CONFIGURED": "Not available yet",
+        "LOCKED": "Opens after lessons and tasks",
+        "AVAILABLE": "Ready to start",
+        "IN_PROGRESS": "In progress",
+        "FAILED": "Not passed",
+        "ATTEMPTS_EXHAUSTED": "No attempts left",
+        "PASSED": "Passed"
+      },
+      "state": {
+        "not_entitled": "Training is not available for your account now.",
+        "link_pending": "Linking is not finished. Agree to it on StudyzHouse.",
+        "link_confirm": "You agreed on StudyzHouse. Enter the code here to finish.",
+        "link_expired": "The linking attempt expired. Start again.",
+        "link_ending": "The link with StudyzHouse is being ended.",
+        "linked": "Your account is linked. The track has not started.",
+        "track_unavailable": "This track is not ready on StudyzHouse yet.",
+        "assessment_cooldown": "You have used your assessment attempts. StudyzHouse shows when you can try again.",
+        "result_processing": "We are waiting for the final result from StudyzHouse.",
+        "revoked": "Your training qualification was withdrawn. Contact support."
+      }
+    },
+    "membership": {
+      "title": "Membership term",
+      "none": "Your account has no paid membership.",
+      "waiting_first_order": "Your term has not started. It starts when your first real order is assigned to you, not when you bid.",
+      "waiting_trial_start": "Your trial has not started. It starts only when you choose to start it.",
+      "running": "Your membership is valid until {{date}}.",
+      "not_running": "No term is running now.",
+      "daysLeft": "days left",
+      "notStarted": "Not started"
+    },
+    "consent": {
+      "submit": "Continue to StudyzHouse",
+      "title": "Link your account with StudyzHouse",
+      "body": "We will take you to StudyzHouse to sign in and confirm the link. We share only an identifier made for this link, never your email, documents or payment details.",
+      "agree": "I agree to link the accounts",
+      "cancel": "Cancel",
+      "sending": "Preparing…",
+      "error": "Training could not be started. Please try again."
+    },
+    "linking": {
+      "title": "Enter the StudyzHouse code",
+      "body": "Entering the code confirms that the StudyzHouse account you signed in to is yours.",
+      "code": "Confirmation code",
+      "password": "Your OrderzHouse password",
+      "agree": "This is my account and I agree to link it",
+      "submit": "Confirm link",
+      "sending": "Confirming…",
+      "restart": "Not my account, start again",
+      "check": "I agreed there, check now",
+      "checking": "Checking…",
+      "error": "The request could not be completed. Please try again."
+    }
   }
 }

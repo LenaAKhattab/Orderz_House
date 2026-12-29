@@ -1,6 +1,7 @@
 /**
  * Phase E1 — Marketplace Membership activation requests.
- * Paid period starts ONLY on company approval (approved_at).
+ * Approval grants a paid entitlement that waits for the first qualifying real order; it never starts
+ * the paid period.
  */
 
 const { pool } = require("../config/db");
@@ -113,7 +114,8 @@ async function createActivationRequest({
 }
 
 /**
- * Company approval — ONLY this sets activated_at / expires_at / cycle / Bid grant.
+ * Company approval grants purchased_pending_start. The term, cycle and expiry are set later by
+ * startMarketplaceMembershipOnFirstRealOrder, exactly as for a Stripe purchase.
  */
 async function approveActivationRequest({
   requestId,
@@ -144,17 +146,15 @@ async function approveActivationRequest({
     await eligibility.assertMarketplaceVerificationComplete(client, req.freelancer_user_id);
 
     const approvalInstant = new Date(now);
-    // Period starts at company approval — payment_recorded_at is preserved separately.
-    const activated = await membershipsService.createAndActivateMarketplaceMembership({
+    const { membership } = await membershipsService.createPurchasedPendingStartMembership({
       freelancerUserId: req.freelancer_user_id,
       marketplacePlanId: req.marketplace_plan_id,
       source: "admin",
       actorUserId,
       now: approvalInstant,
-      paidTermStartsAt: approvalInstant,
+      purchasePaymentReference: `activation_request:${req.id}`,
       client,
     });
-    const membershipId = Number(activated.membership?.id || activated.id);
 
     const { rows: updated } = await client.query(
       `UPDATE marketplace_membership_activation_requests
@@ -169,15 +169,15 @@ async function approveActivationRequest({
         req.id,
         approvalInstant.toISOString(),
         actorUserId != null ? Number(actorUserId) : null,
-        membershipId,
+        Number(membership.id),
       ],
     );
 
     if (ownTxn) await client.query("COMMIT");
     return {
       request: mapRequest(updated[0]),
-      membership: activated.membership || activated,
-      currentCycle: activated.currentCycle || null,
+      membership,
+      currentCycle: null,
       periodStart: PAID_MEMBERSHIP_PERIOD_START,
       paymentRecordedAt: req.payment_recorded_at,
     };

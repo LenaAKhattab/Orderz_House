@@ -1,0 +1,239 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "qualification-snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "linkId",
+    "orderzSubjectId",
+    "courseId",
+    "policyVersion",
+    "eventId",
+    "revision",
+    "studentId",
+    "enrollmentId",
+    "enrollmentStatus",
+    "requiredLessons",
+    "completedRequiredLessons",
+    "requiredTasks",
+    "passedRequiredTasks",
+    "finalAssessmentStatus",
+    "qualificationStatus",
+    "evidenceType",
+    "qualifiedAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "linkId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "orderzSubjectId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "courseId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "policyVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "studentId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+    },
+    "enrollmentId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "enrollmentStatus": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "ACTIVE",
+        "COMPLETED",
+        "REVOKED"
+      ]
+    },
+    "requiredLessons": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "completedRequiredLessons": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "requiredTasks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "passedRequiredTasks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
+    },
+    "finalAssessmentStatus": {
+      "type": "string",
+      "enum": [
+        "NOT_CONFIGURED",
+        "LOCKED",
+        "AVAILABLE",
+        "IN_PROGRESS",
+        "FAILED",
+        "ATTEMPTS_EXHAUSTED",
+        "PASSED"
+      ]
+    },
+    "qualificationStatus": {
+      "type": "string",
+      "enum": [
+        "NOT_CONFIGURED",
+        "NOT_STARTED",
+        "IN_PROGRESS",
+        "REVISION_REQUIRED",
+        "QUALIFIED",
+        "REVOKED"
+      ]
+    },
+    "evidenceType": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "REAL_AUTOMATIC"
+      ]
+    },
+    "qualifiedAt": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "enrollmentStatus": {
+            "const": "NONE"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "enrollmentId": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "enrollmentId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qualificationStatus": {
+            "const": "QUALIFIED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "enrollmentStatus": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "COMPLETED"
+            ]
+          },
+          "requiredLessons": {
+            "minimum": 1
+          },
+          "requiredTasks": {
+            "minimum": 1
+          },
+          "finalAssessmentStatus": {
+            "const": "PASSED"
+          },
+          "evidenceType": {
+            "const": "REAL_AUTOMATIC"
+          },
+          "qualifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,3})?Z$"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "qualifiedAt": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "enrollmentStatus": {
+            "const": "REVOKED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "qualificationStatus": {
+            "const": "REVOKED"
+          }
+        }
+      }
+    }
+  ]
+}

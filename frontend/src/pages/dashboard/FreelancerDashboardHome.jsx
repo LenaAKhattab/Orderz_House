@@ -36,7 +36,15 @@ import { enrichFreelancerDashboardItem, resolveFreelancerDashboardItem } from ".
 
 import "../../styles/dashboardHub.css";
 
-import { getFreelancerDashboardSummaryRequest, getOnboardingMyCurrentRequest } from "../../services/api";
+import {
+  getFreelancerDashboardSummaryRequest,
+  getFreelancerReadinessRequest,
+  getOnboardingMyCurrentRequest,
+} from "../../services/api";
+import FreelancerGuidedOverview, {
+  FreelancerOperationalStrip,
+} from "../../components/dashboard/hub/guided/FreelancerGuidedOverview";
+import { isUsableReadiness } from "../../components/dashboard/hub/guided/guidedOverviewModel";
 import { JodMoneyDisplay } from "../../components/money/JodMoneyDisplay";
 import FreelancerOnboardingPanel from "../../components/onboarding/FreelancerOnboardingPanel";
 
@@ -283,6 +291,13 @@ export default function FreelancerDashboardHome({ user }) {
 
   const [summary, setSummary] = useState(null);
   const [onboarding, setOnboarding] = useState(null);
+  const [readiness, setReadiness] = useState(null);
+
+  /** After a training step only this part changes. A failure keeps what is on screen. */
+  const reloadReadiness = useCallback(async () => {
+    const next = (await getFreelancerReadinessRequest().catch(() => null))?.data;
+    if (isUsableReadiness(next)) setReadiness(next);
+  }, []);
 
   const load = useCallback(async () => {
 
@@ -304,6 +319,17 @@ export default function FreelancerDashboardHome({ user }) {
       } catch {
         setOnboarding(null);
       }
+
+      // Any failure keeps the existing dashboard.
+      let guided = null;
+      if (data?.meta?.guidedOverview) {
+        try {
+          guided = (await getFreelancerReadinessRequest())?.data ?? null;
+        } catch {
+          guided = null;
+        }
+      }
+      setReadiness(isUsableReadiness(guided) ? guided : null);
 
     } catch (e) {
 
@@ -578,15 +604,30 @@ export default function FreelancerDashboardHome({ user }) {
 
 
 
+  if (readiness?.phase === "journey") {
+    return (
+      <DashboardHubPage>
+        <FreelancerGuidedOverview onReload={reloadReadiness} readiness={readiness} welcomeName={welcomeName} />
+      </DashboardHubPage>
+    );
+  }
+
   return (
 
     <DashboardHubPage>
 
-      <DashboardWelcomeHero welcomeName={welcomeName} metrics={metrics} tip={tip} showCoursesStartCard />
+      <DashboardWelcomeHero
+        welcomeName={welcomeName}
+        metrics={metrics}
+        tip={tip}
+        showCoursesStartCard={!readiness}
+      />
 
-      {onboarding?.showPanel ? <FreelancerOnboardingPanel payload={onboarding} /> : null}
+      {readiness ? <FreelancerOperationalStrip onReload={reloadReadiness} readiness={readiness} /> : null}
 
-      {showAccountReadinessNotice && !onboarding?.showPanel ? (
+      {onboarding?.showPanel && !readiness ? <FreelancerOnboardingPanel payload={onboarding} /> : null}
+
+      {showAccountReadinessNotice && !readiness && !onboarding?.showPanel ? (
 
         <FreelancerAccountReadinessNotice
 

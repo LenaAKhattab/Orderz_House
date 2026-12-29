@@ -2059,6 +2059,17 @@ async function applyPaidMembershipOverExpiredFreePlan(base, sub, now = new Date(
   }
 }
 
+/** The current package when it is paid for (or free) and not ended, whatever the company approval says. */
+async function getValidPackage(freelancerUserId) {
+  const sub = await getCurrentSubscriptionForFreelancer(freelancerUserId);
+  if (!sub) return null;
+  const paid = [SUBSCRIPTION_PAYMENT_STATUSES.PAID, SUBSCRIPTION_PAYMENT_STATUSES.NOT_REQUIRED];
+  if (!paid.includes(normalizePaymentStatus(sub.paymentStatus))) return null;
+  const asApproved = { ...sub, activationStatus: SUBSCRIPTION_ACTIVATION_STATUSES.COMPANY_APPROVED };
+  const base = await applyPaidMembershipOverExpiredFreePlan(evaluateFreelancerTakeOrdersEligibility(asApproved), sub);
+  return base.eligible ? sub : null;
+}
+
 async function canFreelancerTakeOrders(freelancerUserId) {
   const hold = await getActiveMarketplaceBlockingHold(freelancerUserId);
   if (hold) {
@@ -2649,6 +2660,7 @@ module.exports = {
   selfActivateFreelancerAccount,
   activateAccountAfterKycApproval,
   canFreelancerTakeOrders,
+  getValidPackage,
   applyActivationFeeEligibilityGate,
   evaluateFreelancerTakeOrdersEligibility,
   shouldRetainCurrentSubscription,

@@ -18,6 +18,7 @@ const {
   isApplicationEligibleStatus,
 } = require("../utils/marketplaceMembershipPendingStart");
 const { isBenefitUsableStatus } = require("../constants/marketplaceMemberships");
+const { assertExternalTraining } = require("./externalTrainingRequirementService");
 
 async function assertMarketplaceVerificationComplete(client, freelancerUserId) {
   const runner = client || pool;
@@ -84,6 +85,11 @@ async function assertMarketplaceVerificationComplete(client, freelancerUserId) {
  */
 async function assertPaidTrainingComplete(client, freelancerUserId) {
   const runner = client || pool;
+  // StudyzHouse replaces the internal course for people inside the enforced cohort (off by default).
+  const external = await assertExternalTraining(freelancerUserId, client);
+  if (external.applies) {
+    return { courseId: null, completedAt: external.qualifiedAt, configured: true, source: "studyzhouse" };
+  }
   let courseId = null;
   try {
     const { rows } = await runner.query(
@@ -236,6 +242,8 @@ async function getMarketplaceMembershipRequiredCourseId(client) {
  */
 async function assertMarketplaceApplyGates(client, freelancerUserId, { membership = null } = {}) {
   await assertMarketplaceVerificationComplete(client, freelancerUserId);
+  const external = await assertExternalTraining(freelancerUserId, client);
+  if (external.applies) return { verificationOk: true, trainingRequired: true, trainingOk: true };
   if (!membership) return { verificationOk: true, trainingRequired: false, trainingOk: true };
 
   const status = String(membership.status || "");

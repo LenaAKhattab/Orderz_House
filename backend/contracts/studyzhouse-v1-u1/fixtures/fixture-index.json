@@ -1,0 +1,70 @@
+{
+  "grant.request": {
+    "schema": "grant-request",
+    "wrapped": false
+  },
+  "grant.response.issued": {
+    "schema": "grant-response",
+    "wrapped": true
+  },
+  "grant.response.consumed": {
+    "schema": "grant-response",
+    "wrapped": true
+  },
+  "link.pending": {
+    "schema": "link-state",
+    "wrapped": true
+  },
+  "link.awaiting-confirmation": {
+    "schema": "link-state",
+    "wrapped": true
+  },
+  "link.confirm.request": {
+    "schema": "confirm-request",
+    "wrapped": false
+  },
+  "link.active": {
+    "schema": "link-state",
+    "wrapped": true
+  },
+  "link.ended": {
+    "schema": "link-state",
+    "wrapped": true
+  },
+  "link.revoke.request": {
+    "schema": "revoke-request",
+    "wrapped": false
+  },
+  "event.01-enrolled": {
+    "schema": "qualification-snapshot",
+    "wrapped": false
+  },
+  "event.02-progress": {
+    "schema": "qualification-snapshot",
+    "wrapped": false
+  },
+  "event.03-final-ready": {
+    "schema": "qualification-snapshot",
+    "wrapped": false
+  },
+  "event.04-qualified": {
+    "schema": "qualification-snapshot",
+    "wrapped": false
+  },
+  "event.05-revoked": {
+    "schema": "qualification-snapshot",
+    "wrapped": false
+  },
+  "qualification.get.response": {
+    "schema": "qualification-snapshot",
+    "wrapped": true
+  },
+  "event.ack.response": {
+    "schema": "event-ack",
+    "wrapped": true
+  },
+  "error.response": {
+    "schema": "error",
+    "wrapped": false
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "linkId": "11111111-1111-4111-8111-111111111111",
+  "orderzSubjectId": "22222222-2222-4222-8222-222222222222",
+  "courseId": "fixture-content-writing",
+  "policyVersion": 1,
+  "studentId": "fixture-student-001",
+  "enrollmentId": "fixture-enrollment-001",
+  "enrollmentStatus": "ACTIVE",
+  "requiredLessons": 30,
+  "completedRequiredLessons": 30,
+  "requiredTasks": 7,
+  "passedRequiredTasks": 7,
+  "finalAssessmentStatus": "AVAILABLE",
+  "qualificationStatus": "IN_PROGRESS",
+  "evidenceType": "REAL_AUTOMATIC",
+  "qualifiedAt": null,
+  "eventId": "00000000-0000-4000-8000-000000000003",
+  "revision": 3,
+  "updatedAt": "2026-12-29T12:02:00Z"
+}

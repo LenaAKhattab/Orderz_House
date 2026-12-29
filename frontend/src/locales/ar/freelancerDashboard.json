@@ -1409,5 +1409,226 @@
       "title": "كيف أستخدم مساعد OrderzHouse AI؟",
       "body": "المساعد أداة إرشادية لشرح آلية المنصة. لا يغيّر حالة الطلب أو المستحقات، ولا يُعد التزامًا ماليًا."
     }
+  },
+  "guided": {
+    "ariaLabel": "رحلتك المهنية",
+    "eyebrow": "رحلتك المهنية",
+    "title": "أهلاً {{name}}، هذه خطوتك التالية",
+    "titleNoName": "هذه خطوتك التالية",
+    "progress": "أنجزت {{done}} من {{total}} مراحل",
+    "stagesTitle": "مراحل رحلتك",
+    "blockersTitle": "ما يمنعك من استلام الطلبات الآن",
+    "todosTitle": "أمور أخرى تحتاج انتباهك",
+    "optional": "اختياري",
+    "stages": {
+      "account": "الحساب والبريد",
+      "identity": "توثيق الهوية",
+      "package": "الباقة والدفع",
+      "company_activation": "موافقة الشركة",
+      "training": "التدريب المهني",
+      "orders": "استلام الطلبات"
+    },
+    "status": {
+      "complete": "مكتمل",
+      "action_required": "مطلوب منك",
+      "in_progress": "قيد التقدم",
+      "waiting_training": "بالانتظار",
+      "waiting": "قيد المراجعة",
+      "blocked": "متوقف",
+      "locked": "لم تُفتح بعد",
+      "not_available": "غير متاح حالياً"
+    },
+    "actions": {
+      "complete_profile": {
+        "title": "أكمل بياناتك الأساسية",
+        "body": "أضف اسمك الأول واسم العائلة.",
+        "cta": "إكمال البيانات"
+      },
+      "verify_email": {
+        "title": "أكّد بريدك الإلكتروني",
+        "body": "نحتاج بريداً مؤكداً قبل متابعة التفعيل.",
+        "cta": "فتح الإعدادات"
+      },
+      "verify_identity": {
+        "title": "وثّق هويتك",
+        "body": "ارفع صورة واضحة لوجهي الهوية ليراجعها فريقنا.",
+        "cta": "توثيق الهوية"
+      },
+      "choose_package": {
+        "title": "اختر باقتك",
+        "body": "تحتاج باقة سارية لتقديم العروض واستلام الطلبات.",
+        "cta": "عرض الباقات"
+      },
+      "complete_payment": {
+        "title": "أكمل الدفع",
+        "body": "لم يكتمل دفع باقتك بعد.",
+        "cta": "متابعة الدفع"
+      },
+      "start_training": {
+        "title": "ابدأ التدريب المهني",
+        "body": "يتم التدريب والتقييم على منصة StudyzHouse.",
+        "cta": "بدء التدريب"
+      },
+      "confirm_training_account": {
+        "title": "أكمل الربط في StudyzHouse",
+        "body": "سجّل الدخول هناك ووافق، ثم عد إلى هنا ومعك رمز التأكيد.",
+        "cta": "فتح StudyzHouse"
+      },
+      "continue_training": {
+        "title": "ابدأ مسارك التدريبي",
+        "body": "حسابك مرتبط. تابع في StudyzHouse.",
+        "cta": "متابعة التدريب"
+      },
+      "continue_lessons": {
+        "title": "تابع دروسك",
+        "body": "أكمل الدروس المطلوبة للانتقال إلى المهام العملية.",
+        "cta": "متابعة الدروس"
+      },
+      "continue_tasks": {
+        "title": "أكمل المهام العملية",
+        "body": "اجتز المهام المطلوبة لفتح التقييم النهائي.",
+        "cta": "متابعة المهام"
+      },
+      "take_final_assessment": {
+        "title": "أنت جاهز للتقييم النهائي",
+        "body": "أكملت الدروس والمهام المطلوبة.",
+        "cta": "بدء التقييم"
+      },
+      "review_assessment_result": {
+        "title": "راجع نتيجة التقييم",
+        "body": "لم يُجتز التقييم النهائي. اطّلع على الملاحظات في StudyzHouse.",
+        "cta": "عرض النتيجة"
+      },
+      "contact_support": {
+        "title": "تواصل معنا",
+        "body": "حسابك يحتاج مراجعة من فريق الدعم.",
+        "cta": "تواصل مع الدعم"
+      },
+      "wait_for_review": {
+        "title": "طلبك قيد المراجعة",
+        "body": "لا يلزمك شيء الآن. سنرسل لك إشعاراً عند صدور النتيجة."
+      },
+      "browse_orders": {
+        "title": "ابدأ العمل",
+        "body": "حسابك جاهز لاستلام الطلبات.",
+        "cta": "تصفح الطلبات"
+      },
+      "enter_confirmation_code": {
+        "title": "أدخل رمز التأكيد",
+        "body": "انسخ الرمز الظاهر في StudyzHouse. صلاحيته بضع دقائق فقط.",
+        "cta": "إدخال الرمز"
+      },
+      "restart_linking": {
+        "title": "ابدأ الربط من جديد",
+        "body": "انتهت صلاحية محاولة الربط السابقة قبل اكتمالها.",
+        "cta": "بدء ربط جديد"
+      },
+      "refresh_training": {
+        "title": "حدّث حالة تدريبك",
+        "body": "نحتاج آخر نتيجة من StudyzHouse قبل المتابعة.",
+        "cta": "تحديث الحالة"
+      },
+      "review_tasks": {
+        "title": "عدّل مهامك العملية",
+        "body": "طُلب منك تعديل على المهام. الملاحظات في StudyzHouse.",
+        "cta": "عرض الملاحظات"
+      },
+      "wait_for_training": {
+        "title": "لا يلزمك شيء الآن",
+        "body": "تفاصيل التدريب في بطاقة StudyzHouse أدناه."
+      }
+    },
+    "blockers": {
+      "account_inactive": "حسابك غير مفعّل",
+      "profile_incomplete": "بياناتك الأساسية غير مكتملة",
+      "email_not_verified": "بريدك الإلكتروني غير مؤكد",
+      "identity_not_verified": "هويتك غير موثقة",
+      "identity_rejected": "رُفض طلب توثيق الهوية، أعد الإرسال",
+      "identity_recapture_required": "نحتاج صورة جديدة لهويتك",
+      "identity_under_review": "هويتك قيد المراجعة",
+      "company_approval_pending": "بانتظار موافقة الشركة",
+      "company_approval_rejected": "لم تتم الموافقة على الحساب",
+      "package_missing": "لا توجد باقة على حسابك",
+      "package_expired": "انتهت باقتك",
+      "payment_incomplete": "لم يكتمل الدفع",
+      "payment_hold": "الحساب معلّق بسبب فشل الدفع",
+      "activation_fee_unpaid": "رسوم التفعيل غير مدفوعة",
+      "training_required": "التدريب المهني غير مكتمل",
+      "account_restricted": "توجد قيود على حسابك",
+      "not_eligible": "حسابك غير مؤهل حالياً",
+      "training_verification_stale": "نحتاج تحديث نتيجة تدريبك",
+      "training_status_unavailable": "تعذّر التحقق من التدريب الآن"
+    },
+    "accountCard": {
+      "title": "الهوية والباقة",
+      "identity": "الهوية",
+      "package": "الباقة",
+      "company": "موافقة الشركة",
+      "noPackage": "لا توجد باقة"
+    },
+    "training": {
+      "title": "التدريب في StudyzHouse",
+      "lessons": "الدروس المطلوبة",
+      "tasks": "المهام العملية",
+      "assessment": "التقييم النهائي",
+      "unavailable": "التدريب عبر StudyzHouse غير متاح حالياً.",
+      "notStarted": "لم تبدأ التدريب بعد.",
+      "synced": "آخر تحديث: {{date}}",
+      "syncDelayed": "نعرض آخر نتيجة وصلتنا. تأخر التحديث لا يؤثر على ما أنجزته.",
+      "qualified": "أنت مؤهل مهنياً منذ {{date}}",
+      "assessmentStatus": {
+        "NOT_CONFIGURED": "غير متاح بعد",
+        "LOCKED": "يُفتح بعد الدروس والمهام",
+        "AVAILABLE": "جاهز للبدء",
+        "IN_PROGRESS": "قيد التنفيذ",
+        "FAILED": "لم يُجتز",
+        "ATTEMPTS_EXHAUSTED": "انتهت المحاولات",
+        "PASSED": "تم الاجتياز"
+      },
+      "state": {
+        "not_entitled": "التدريب غير متاح لحسابك حالياً.",
+        "link_pending": "الربط لم يكتمل. وافق عليه في StudyzHouse.",
+        "link_confirm": "وافقت في StudyzHouse. بقي إدخال الرمز هنا.",
+        "link_expired": "انتهت محاولة الربط. ابدأ من جديد.",
+        "link_ending": "يجري إنهاء الربط مع StudyzHouse.",
+        "linked": "حسابك مرتبط، ولم يبدأ المسار بعد.",
+        "track_unavailable": "المسار غير جاهز بعد في StudyzHouse.",
+        "assessment_cooldown": "استنفدت محاولات التقييم. يظهر موعد المحاولة التالية في StudyzHouse.",
+        "result_processing": "ننتظر النتيجة النهائية من StudyzHouse.",
+        "revoked": "أُلغي تأهيلك التدريبي. تواصل مع الدعم."
+      }
+    },
+    "membership": {
+      "title": "مدة العضوية",
+      "none": "لا توجد عضوية مدفوعة على حسابك.",
+      "waiting_first_order": "مدتك لم تبدأ بعد. تبدأ عند إسناد أول طلب حقيقي لك، وليس عند تقديم عرض.",
+      "waiting_trial_start": "تجربتك لم تبدأ بعد. تبدأ فقط عندما تختار بدءها.",
+      "running": "عضويتك سارية حتى {{date}}.",
+      "not_running": "لا توجد مدة سارية حالياً.",
+      "daysLeft": "يوم متبقٍ",
+      "notStarted": "لم تبدأ"
+    },
+    "consent": {
+      "submit": "المتابعة إلى StudyzHouse",
+      "title": "ربط حسابك مع StudyzHouse",
+      "body": "سننقلك إلى StudyzHouse لتسجيل الدخول وتأكيد الربط. نشارك معرّفاً خاصاً بالربط فقط، ولا نشارك بريدك أو وثائقك أو بيانات الدفع.",
+      "agree": "أوافق على ربط الحسابين",
+      "cancel": "إلغاء",
+      "sending": "جارٍ التحضير…",
+      "error": "تعذّر بدء التدريب. حاول مرة أخرى."
+    },
+    "linking": {
+      "title": "أدخل رمز StudyzHouse",
+      "body": "بإدخال الرمز تؤكد أن حساب StudyzHouse الذي سجّلت به هو حسابك أنت.",
+      "code": "رمز التأكيد",
+      "password": "كلمة مرورك في OrderzHouse",
+      "agree": "هذا حسابي وأوافق على الربط",
+      "submit": "تأكيد الربط",
+      "sending": "جارٍ التأكيد…",
+      "restart": "ليس حسابي، ابدأ من جديد",
+      "check": "وافقت هناك، تحقق الآن",
+      "checking": "جارٍ التحقق…",
+      "error": "تعذّر إكمال الطلب. حاول مرة أخرى."
+    }
   }
 }

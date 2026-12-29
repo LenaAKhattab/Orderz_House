@@ -65,7 +65,7 @@ describe("Phase E1 catalog constants", () => {
     assert.strictEqual(MEMBERSHIP_BID_DISTRIBUTION, "FULL_CYCLE_GRANT_WITH_DAILY_SPEND_LIMIT");
     assert.strictEqual(MEMBERSHIP_ACTIVATION_REQUIRES_VERIFICATION, "YES");
     assert.strictEqual(PAID_MEMBERSHIP_ACTIVATION_REQUIRES_TRAINING, "YES");
-    assert.strictEqual(PAID_MEMBERSHIP_PERIOD_START, "COMPANY_APPROVAL_TIME");
+    assert.strictEqual(PAID_MEMBERSHIP_PERIOD_START, "FIRST_REAL_ORDER");
     assert.strictEqual(STARTER_WITHDRAWAL, "BLOCKED");
     assert.strictEqual(STARTER_EARNINGS_MODE, "PENDING");
   });
@@ -179,7 +179,7 @@ describe("Phase E1 wiring", () => {
     assert.match(dist, /full_cycle/);
     assert.match(dist, /membership_full_cycle:/);
     assert.match(dist, /engineOn && membershipUsable/);
-    assert.match(act, /COMPANY_APPROVAL_TIME|PAID_MEMBERSHIP_PERIOD_START/);
+    assert.match(act, /createPurchasedPendingStartMembership/);
     assert.match(act, /assertPaidTrainingComplete/);
     assert.match(act, /approveActivationRequest/);
     assert.match(normal, /assertAndConsumeDailyBidSpend/);

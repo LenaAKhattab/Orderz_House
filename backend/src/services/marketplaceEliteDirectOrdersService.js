@@ -692,6 +692,7 @@ async function acceptEliteDirectOffer({
       });
     }
 
+    await require("./externalTrainingRequirementService").assertExternalTraining(freelancerUserId, client);
     const { rows: expCheck } = await client.query(
       `SELECT NOW() >= expires_at AS expired FROM elite_direct_offers WHERE id = $1`,
       [offer.id],

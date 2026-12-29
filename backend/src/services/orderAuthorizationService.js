@@ -235,7 +235,13 @@ async function assertFreelancerCanBidOrder(freelancerUserId, orderOrId, clientMa
       await membershipEligibility.assertMarketplaceApplyGates(clientMaybe || null, freelancerUserId, {
         membership,
       });
+    } else {
+      await require("./externalTrainingRequirementService").assertExternalTraining(
+        freelancerUserId,
+        clientMaybe || null,
+      );
     }
+    await require("./externalTrainingRequirementService").noteWorkAccepted(freelancerUserId, clientMaybe || null);
   } catch (gateErr) {
     if (gateErr?.statusCode) throw gateErr;
     if (gateErr?.code === "42P01" || gateErr?.code === "42703") {
@@ -265,7 +271,13 @@ async function assertFreelancerCanClaimOrder(freelancerUserId, orderOrId, client
       await membershipEligibility.assertMarketplaceApplyGates(clientMaybe || null, freelancerUserId, {
         membership,
       });
+    } else {
+      await require("./externalTrainingRequirementService").assertExternalTraining(
+        freelancerUserId,
+        clientMaybe || null,
+      );
     }
+    await require("./externalTrainingRequirementService").noteWorkAccepted(freelancerUserId, clientMaybe || null);
   } catch (gateErr) {
     if (gateErr?.statusCode) throw gateErr;
     if (gateErr?.code === "42P01" || gateErr?.code === "42703") {
