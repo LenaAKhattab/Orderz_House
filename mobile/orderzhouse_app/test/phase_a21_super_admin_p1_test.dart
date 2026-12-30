@@ -180,7 +180,7 @@ void main() {
       );
     }
 
-    test('filters by identity, training, and package', () {
+    test('filters by identity and package', () {
       final items = [
         item(id: '1', activation: 'company_approved', assignable: true),
         item(id: '2', activation: 'company_pending', assignable: false, ineligible: 'training'),
@@ -192,12 +192,6 @@ void main() {
         const SuperAdminPackageListFilters(identity: PackageIdentityFilter.verified),
       );
       expect(verified.map((e) => e.id), ['1']);
-
-      final incomplete = applyPackageListFilters(
-        items,
-        const SuperAdminPackageListFilters(training: PackageTrainingFilter.incomplete),
-      );
-      expect(incomplete.map((e) => e.id).toList(), containsAll(['2', '3']));
 
       final byPlan = applyPackageListFilters(
         items,
@@ -237,7 +231,24 @@ void main() {
       expect(detail.accountStatusLabel, 'نشط');
       expect(detail.planLabel, '—');
       expect(detail.identityStatusLabel, superAdminPackageIdentityUnverifiedAr);
-      expect(detail.trainingStatusLabel, superAdminPackageTrainingIncompleteAr);
+      expect(detail.trainingLabel, isNull);
+    });
+
+    test('StudyzHouse training is shown as sent, never guessed from eligibility', () {
+      expect(studyzhouseTrainingLabel(null), isNull);
+      expect(studyzhouseTrainingLabel({'status': 'qualified', 'qualified': true, 'required': true}), 'مؤهل عبر StudyzHouse');
+      expect(
+        studyzhouseTrainingLabel({'status': 'not_linked', 'required': false, 'requirementReason': 'cohort_paid_pending_start'}),
+        'معفى (حق مكتسب)',
+      );
+      expect(
+        studyzhouseTrainingLabel({
+          'status': 'lessons_in_progress',
+          'required': true,
+          'progress': {'completedRequiredLessons': 5, 'requiredLessons': 30},
+        }),
+        'قيد التقدم (5 / 30 دروس)',
+      );
     });
 
     test('findPackageListItem returns matching freelancer', () {

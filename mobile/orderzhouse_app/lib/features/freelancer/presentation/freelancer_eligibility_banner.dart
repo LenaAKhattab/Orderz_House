@@ -9,6 +9,7 @@ import '../account_activation/data/account_activation_kyc_models.dart';
 import '../data/freelancer_eligibility_models.dart';
 import 'freelancer_eligibility_provider.dart';
 import '../../../core/i18n/i18n.dart';
+import '../training/training_required_cta.dart';
 
 /// Shows an ineligible warning only. Eligible accounts see nothing.
 /// Dismissible with the corner X (session-only).
@@ -39,6 +40,7 @@ class _FreelancerEligibilityBannerState extends ConsumerState<FreelancerEligibil
           return const SizedBox.shrink();
         }
         final needsKyc = freelancerEligibilityNeedsAccountActivation(eligibility);
+        final needsTraining = freelancerEligibilityNeedsTraining(eligibility);
         final rejected = freelancerEligibilityLooksRejected(eligibility);
         return Padding(
           padding: const EdgeInsets.only(bottom: 12),
@@ -47,10 +49,14 @@ class _FreelancerEligibilityBannerState extends ConsumerState<FreelancerEligibil
             compact: widget.compact,
             ctaLabel: needsKyc
                 ? (rejected ? accountActivationKycResubmitCtaAr : accountActivationKycCompleteCtaAr)
-                : null,
+                : needsTraining
+                    ? openTrainingLabel
+                    : null,
             onCta: needsKyc
                 ? () => context.push(AppRoutes.freelancerAccountActivation)
-                : null,
+                : needsTraining
+                    ? () => context.push(AppRoutes.freelancerTraining)
+                    : null,
             onDismiss: () => setState(() => _dismissed = true),
           ),
         );

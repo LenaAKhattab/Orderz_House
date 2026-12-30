@@ -6,7 +6,6 @@ export const SA_ROUTES = {
   financialClaims: "/dashboard/super-admin/financial-claims",
   /** Staff internal orders (admin/super-admin created) — not platform marketplace orders. */
   internalOrders: "/dashboard/super-admin/orders",
-  courses: "/dashboard/super-admin/courses",
   notifications: "/dashboard/super-admin/notifications",
   admins: "/dashboard/super-admin/admins",
   ads: "/dashboard/super-admin/ads",
@@ -21,7 +20,6 @@ export const ADMIN_DASHBOARD_ROUTES = {
   internalOrders: "/dashboard/admin/orders",
   createInternalOrder: "/dashboard/admin/orders/create",
   subscriptions: "/dashboard/admin/subscriptions",
-  courses: "/dashboard/admin/courses",
   ads: "/dashboard/admin/ads",
   notifications: "/dashboard/admin/notifications",
 };

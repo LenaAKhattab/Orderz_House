@@ -14,14 +14,6 @@ const MANUAL_IDENTITY_METHODS = Object.freeze([
   "other",
 ]);
 
-const COURSE_COMPLETION_REASON_CODES = Object.freeze([
-  "external_training",
-  "manual_verification",
-  "company_record",
-  "admin_decision",
-  "other",
-]);
-
 async function loadManualIdentityVerification(freelancerUserId, client = null) {
   const runner = client || pool;
   try {
@@ -194,7 +186,6 @@ async function getCanonicalIdentityState(freelancerUserId, { client = null } = {
 
 module.exports = {
   MANUAL_IDENTITY_METHODS,
-  COURSE_COMPLETION_REASON_CODES,
   loadManualIdentityVerification,
   loadLatestPlatformKycRequest,
   isManualIdentityApproved,

@@ -31,13 +31,11 @@
       "referrals": "Doorverwijzingen en inkomsten",
       "plans": "Pakketten",
       "messages": "Berichten",
-      "courses": "Cursussen",
       "gettingStarted": "Aan de slag",
       "articles": "Artikelen",
       "problemsSuggestions": "Problemen en suggesties",
       "panelTitle": "Freelancerdashboard",
       "requestDetails": "Opdrachtdetails",
-      "courseDetails": "Cursus",
       "sidebarAria": "Menu freelancerdashboard"
     },
     "client": {
@@ -63,7 +61,6 @@
       "feedback": "Problemen en suggesties",
       "internalRequests": "Interne opdrachten",
       "createInternalRequest": "Interne opdracht aanmaken",
-      "courses": "Cursussen",
       "ads": "Advertenties",
       "subscriptions": "Abonnementsactivering (ongebruikt)",
       "createRequest": "Opdracht aanmaken",
@@ -77,7 +74,7 @@
       "ordersOps": "Opdrachten en operaties",
       "financeAdmin": "Financiën en administratie",
       "usersSubscriptions": "Gebruikers en abonnementen",
-      "contentTraining": "Content en training",
+      "contentTraining": "Inhoud",
       "websiteSettings": "Website-instellingen",
       "institutions": "Instellingen",
       "administration": "Beheer"
@@ -96,7 +93,6 @@
       "bildazoAuthorLinks": "Bildazo-auteurskoppelingen",
       "bidCredits": "Biedcredits",
       "planPages": "Pakketpagina's",
-      "courses": "Cursussen",
       "ads": "Advertenties",
       "subscriptions": "Abonnementen",
       "subscriptionActivation": "Abonnementsactivering (ongebruikt)",
@@ -168,8 +164,6 @@
     "availableRequests": "Beschikbare opdrachten",
     "myRequests": "Mijn opdrachten",
     "requestDetails": "Opdrachtdetails",
-    "courses": "Cursussen",
-    "courseDetails": "Cursus",
     "plans": "Pakketten",
     "planPages": "Pakketpagina's",
     "internalRequests": "Interne opdrachten",
@@ -219,7 +213,6 @@
     "freelancerActivationRequests": "Activeringsverzoeken van freelancers",
     "bildazoAuthorLinks": "Bildazo-auteurskoppelingen",
     "bidCredits": "Biedcredits",
-    "manageCourses": "Cursusbeheer",
     "manageAds": "Advertentiebeheer",
     "trainingSettings": "Instellingen trainingsopdrachten",
     "trainingStatusRounds": "Status en rondes",
@@ -230,7 +223,6 @@
     "howItWorksFreelancer": "Hoe het werkt voor freelancers",
     "howItWorksClient": "Hoe u als klant een opdracht plaatst",
     "accountSettings": "Accountinstellingen",
-    "trainingCourses": "Trainingscursussen",
     "orders": "Opdrachten",
     "profile": "Profiel"
   },
@@ -1059,16 +1051,7 @@
     "claimsPending": "Declaraties in beoordeling",
     "weeklyActivity": "Wekelijkse activiteit"
   },
-  "freelancer": {
-    "accountReadiness": {
-      "completeCoursesTitle": "Rond eerst de verplichte cursussen af",
-      "completeCoursesMessage": "U moet de verplichte cursussen bekijken en afronden, inclusief het examen als er een is, voordat u opdrachten kunt ontvangen.",
-      "viewCourses": "Cursussen bekijken",
-      "coursesCompletedTitle": "Cursussen afgerond",
-      "coursesCompletedPendingApprovalMessage": "U hebt de verplichte cursussen afgerond. U kunt uw account nu zelf activeren via Account activeren; uw abonnementsperiode begint op het moment dat u activeert.",
-      "reviewAccount": "Account activeren"
-    }
-  },
+  "freelancer": {},
   "whatsappOrders": {
     "navLabel": "WhatsApp-opdrachten",
     "badgeAria": "{{count}} wachten op beoordeling",

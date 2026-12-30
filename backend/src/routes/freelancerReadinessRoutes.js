@@ -3,7 +3,7 @@ const rateLimit = require("express-rate-limit");
 const { requireAuth, requireRole } = require("../middleware/rbacMiddleware");
 const { rateLimitJsonHandler, userOrIpKey } = require("../middleware/rateLimitHelpers");
 const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
-const { getFreelancerReadiness } = require("../services/freelancerReadinessService");
+const { getFreelancerReadiness, getTrainingStatus } = require("../services/freelancerReadinessService");
 const accountLinks = require("../services/studyzhouseAccountLinkService");
 
 const router = express.Router();
@@ -21,7 +21,8 @@ const limiter = (scope, max, windowMs) =>
     handler: rateLimitJsonHandler(scope, "محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.", { windowMsFallback: windowMs }),
   });
 const linkLimiter = limiter("training_link", 10, 60 * 60 * 1000);
-const refreshLimiter = limiter("training_link_refresh", 12, 60 * 1000);
+// The page asks every few seconds while a link is waiting, and possibly from two tabs.
+const refreshLimiter = limiter("training_link_refresh", 40, 60 * 1000);
 // Guards the password as well as the code; StudyzHouse also allows only five wrong codes.
 const confirmLimiter = limiter("training_link_confirm", 10, 15 * 60 * 1000);
 
@@ -65,7 +66,7 @@ router.post(
   refreshLimiter,
   handle(async (req) => {
     const { status, errorCode } = await accountLinks.refreshLink({ freelancerUserId: req.auth.userId });
-    return { status, synced: !errorCode };
+    return { status, synced: !errorCode, trainingStatus: await getTrainingStatus(req.auth.userId) };
   }),
 );
 

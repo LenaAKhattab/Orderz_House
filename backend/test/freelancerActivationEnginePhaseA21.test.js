@@ -23,6 +23,25 @@ const { BID_CREDIT_SOURCE_TYPES, BID_CREDIT_LEDGER_EVENT_TYPES } = require("../s
 const { clearMarketplaceBidCreditsSchemaCache } = require("../src/utils/marketplaceBidCreditsSchema");
 const service = require("../src/services/freelancerActivationEngineService");
 
+// Mandatory StudyzHouse training is on, as in production.
+process.env.STUDYZHOUSE_INTEGRATION_ENABLED = "1";
+process.env.STUDYZHOUSE_ENFORCEMENT_ENABLED = "1";
+process.env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT = "2026-01-01T00:00:00Z";
+const qualifiedTraining = () => ({
+  link_id: "l1",
+  status: "ACTIVE",
+  last_verified_at: new Date(),
+  revision: 1,
+  enrollment_status: "ACTIVE",
+  required_lessons: 1,
+  completed_required_lessons: 1,
+  required_tasks: 1,
+  passed_required_tasks: 1,
+  final_assessment_status: "PASSED",
+  qualification_status: "QUALIFIED",
+  qualified_at: new Date(),
+});
+
 const root = path.join(__dirname, "..");
 function read(rel) {
   return fs.readFileSync(path.join(root, rel), "utf8");
@@ -55,8 +74,7 @@ function eligibleMem(overrides = {}) {
     settings: settingsRow({ freelancer_activation_engine_enabled: true }),
     user: eligibleUser,
     subscription: { activation_status: "company_approved" },
-    requiredCourseId: 9,
-    courseCompleted: true,
+    trainingCompleted: true,
     ...overrides,
   };
 }
@@ -124,14 +142,8 @@ function createFakeClient(mem) {
       if (s.includes("FROM freelancer_subscriptions")) {
         return { rows: mem.subscription ? [mem.subscription] : [] };
       }
-      if (s.includes("marketplace_membership_required_course_id")) {
-        return { rows: [{ course_id: mem.requiredCourseId || null }] };
-      }
-      if (s.includes("FROM course_assignments") && s.includes("course_id = $2")) {
-        return { rows: mem.courseCompleted ? [{ completed_at: new Date().toISOString() }] : [] };
-      }
-      if (s.includes("FROM course_assignments")) {
-        return { rows: [{ total: 0, completed: 0 }] };
+      if (s.includes("LEFT JOIN studyzhouse_account_links")) {
+        return { rows: [mem.trainingCompleted ? qualifiedTraining() : {}] };
       }
       if (s.includes("FROM freelancer_marketplace_memberships")) {
         return { rows: mem.membership ? [mem.membership] : [] };

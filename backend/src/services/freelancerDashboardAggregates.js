@@ -89,78 +89,6 @@ function aggregateFinancialClaims(claims = []) {
   };
 }
 
-function courseProgress(course) {
-  const p = course?.progress;
-  const completed = p?.completedLessons ?? 0;
-  const total = p?.totalLessons ?? 0;
-  const pct =
-    typeof p?.percentage === "number"
-      ? Math.min(100, Math.max(0, p.percentage))
-      : total > 0
-        ? Math.round((completed / total) * 100)
-        : 0;
-  return { completed, total, pct };
-}
-
-function isCourseCompleted(course) {
-  if (course?.courseCompletedAt) return true;
-  const { pct } = courseProgress(course);
-  return !course?.isTestingEnabled && pct >= 100;
-}
-
-function isCourseFinalTestPending(course) {
-  if (!course?.isTestingEnabled || isCourseCompleted(course)) return false;
-  const { completed, total } = courseProgress(course);
-  return total > 0 && completed >= total;
-}
-
-function mapLatestInProgressCourse(course) {
-  if (!course) return null;
-  const p = courseProgress(course);
-  return {
-    id: course.id,
-    title: course.title || null,
-    progress: {
-      completedLessons: p.completed,
-      totalLessons: p.total,
-      percentage: p.pct,
-    },
-  };
-}
-
-function aggregateCourses(courses = []) {
-  let inProgress = 0;
-  let completed = 0;
-  let pendingFinalTest = 0;
-  let continueCourse = null;
-
-  for (const c of courses) {
-    if (isCourseCompleted(c)) {
-      completed += 1;
-      continue;
-    }
-    const { pct } = courseProgress(c);
-    if (pct > 0) {
-      inProgress += 1;
-      if (!continueCourse) continueCourse = c;
-    }
-    if (isCourseFinalTestPending(c)) pendingFinalTest += 1;
-  }
-
-  const latestInProgressCourse = mapLatestInProgressCourse(
-    continueCourse || courses.find((c) => !isCourseCompleted(c)) || null,
-  );
-
-  return {
-    total: courses.length,
-    inProgress,
-    completed,
-    pendingFinalTest,
-    latestInProgressCourse,
-    continueCourse: latestInProgressCourse,
-  };
-}
-
 function getEligibilityMessageAr(eligibility, subscription = null) {
   const reason = String(eligibility?.reason || "");
   const activationStatus = String(subscription?.activationStatus || "");
@@ -201,7 +129,6 @@ function buildPendingActions({
   subscription,
   eligibility,
   counts = {},
-  courses = [],
   claims = [],
   recentOrders = [],
   nowMs = Date.now(),
@@ -321,25 +248,6 @@ function buildPendingActions({
     });
   }
 
-  const courseAgg = aggregateCourses(courses);
-  if (courseAgg.pendingFinalTest > 0) {
-    const testCourse =
-      courses.find((c) => isCourseFinalTestPending(c)) || courses.find((c) => !isCourseCompleted(c));
-    const courseId = testCourse?.id;
-    push({
-      id: "final-test",
-      type: "final_test_pending",
-      priority: 2,
-      icon: "▶",
-      titleAr: `اختبار نهائي بانتظارك (${courseAgg.pendingFinalTest})`,
-      descriptionAr: testCourse
-        ? `أكمل الاختبار النهائي لدورة «${testCourse.title || "الدورة"}».`
-        : "أكمل الاختبار النهائي لإنهاء الدورة.",
-      actionUrl: courseId ? `/dashboard/freelancer/courses/${courseId}` : "/dashboard/freelancer/courses",
-      actionLabel: "إكمال الاختبار",
-    });
-  }
-
   const openClaimStatuses = ["pending", "requires_in_person_review"];
   const openReview = claims.filter((c) => openClaimStatuses.includes(String(c?.status || "")));
   if (openReview.length > 0) {
@@ -386,7 +294,6 @@ function computeRemainingDays(expiryDate, nowMs = Date.now()) {
 
 module.exports = {
   aggregateFinancialClaims,
-  aggregateCourses,
   buildPendingActions,
   computeActiveWorkloadCount,
   computeRemainingDays,

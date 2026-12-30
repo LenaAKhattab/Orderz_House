@@ -1371,12 +1371,6 @@ export const adminDisableOnboardingItemRequest = async (id) => {
   return data;
 };
 
-/** Lightweight courses sidebar badge — avoids full dashboard-summary on every page. */
-export const getFreelancerCoursesFocusRequest = async () => {
-  const { data } = await api.get("/freelancer/courses-focus", { timeout: 15000 });
-  return data;
-};
-
 export const createFreelancerSubscriptionCheckoutRequest = async (planId) => {
   const id = Number(planId);
   if (!Number.isInteger(id) || id < 1) {
@@ -2423,26 +2417,6 @@ export function openPdfPreviewTab(label = apiClientMessage("openingFile")) {
   }
 }
 
-function toPdfBlob(data) {
-  if (data instanceof Blob) {
-    return data.type === "application/pdf" ? data : new Blob([data], { type: "application/pdf" });
-  }
-  return new Blob([data], { type: "application/pdf" });
-}
-
-/** Show PDF in previewWindow; if unavailable, download instead (no popup error). */
-function showPdfBlobInTab(previewWindow, blob, fileName) {
-  const pdfBlob = toPdfBlob(blob);
-  const url = window.URL.createObjectURL(pdfBlob);
-  if (previewWindow && !previewWindow.closed) {
-    previewWindow.location.href = url;
-    scheduleBlobUrlRevoke(url);
-    return;
-  }
-  window.URL.revokeObjectURL(url);
-  triggerBlobDownload(pdfBlob, fileName);
-}
-
 function orderFileDownloadPath(orderId, fileId, scope) {
   const oid = encodeURIComponent(String(orderId));
   const fid = encodeURIComponent(String(fileId));
@@ -3054,11 +3028,6 @@ export const patchSuperAdminUserMembershipRequest = async (userId, payload) => {
   return data;
 };
 
-export const patchSuperAdminUserTrainingRequest = async (userId, payload) => {
-  const { data } = await api.patch(`/super-admin/users/${encodeURIComponent(userId)}/training`, payload);
-  return data;
-};
-
 export const postSuperAdminUsersBulkActionsRequest = async (payload) => {
   const { data } = await api.post("/super-admin/users/bulk-actions", payload);
   return data;
@@ -3352,16 +3321,6 @@ export const getSuperadminDashboardIntelligenceSubscriptionsRequest = async (opt
   const { signal, ...axiosOptions } = options;
   const { data } = await api.get("/superadmin/dashboard/intelligence/subscriptions", {
     timeout: 15000,
-    signal,
-    ...axiosOptions,
-  });
-  return data;
-};
-
-export const getSuperadminDashboardIntelligenceCoursesRequest = async (options = {}) => {
-  const { signal, ...axiosOptions } = options;
-  const { data } = await api.get("/superadmin/dashboard/intelligence/courses", {
-    timeout: 12000,
     signal,
     ...axiosOptions,
   });
@@ -3839,230 +3798,6 @@ export const getSuperadminAnalyticsHealthRequest = async (options = {}) => {
   });
   return data;
 };
-
-// Courses (admin/super_admin)
-export const adminListCoursesRequest = async (params = {}) => {
-  const { data } = await api.get("/admin/courses", { params });
-  return data;
-};
-
-export const adminCreateCourseRequest = async (payload) => {
-  const { data } = await api.post("/admin/courses", payload);
-  return data;
-};
-
-export const adminGetCourseByIdRequest = async (courseId) => {
-  const { data } = await api.get(`/admin/courses/${courseId}`);
-  return data;
-};
-
-export const adminUpdateCourseRequest = async (courseId, payload) => {
-  const { data } = await api.patch(`/admin/courses/${courseId}`, payload);
-  return data;
-};
-
-export const adminUploadCourseTestFileRequest = async (courseId, file) => {
-  const fd = new FormData();
-  fd.append("testFile", file);
-  const { data } = await api.post(`/admin/courses/${courseId}/test-file`, fd, { timeout: 120000 });
-  return data;
-};
-
-export const adminUploadCoursePromptFileRequest = async (courseId, file) => {
-  const fd = new FormData();
-  fd.append("promptFile", file);
-  const { data } = await api.post(`/admin/courses/${courseId}/prompt-file`, fd, { timeout: 120000 });
-  return data;
-};
-
-export const adminUploadCourseModelAnswerFileRequest = async (courseId, file) => {
-  const fd = new FormData();
-  fd.append("modelAnswerFile", file);
-  const { data } = await api.post(`/admin/courses/${courseId}/model-answer-file`, fd, { timeout: 120000 });
-  return data;
-};
-
-export const adminPublishCourseRequest = async (courseId) => {
-  const { data } = await api.post(`/admin/courses/${courseId}/publish`);
-  return data;
-};
-
-export const adminArchiveCourseRequest = async (courseId) => {
-  const { data } = await api.post(`/admin/courses/${courseId}/archive`);
-  return data;
-};
-
-export const adminDeleteCourseRequest = async (courseId) => {
-  const { data } = await api.delete(`/admin/courses/${courseId}`);
-  return data;
-};
-
-export const adminImportCourseLessonsRequest = async (courseId, payload) => {
-  const { data } = await api.post(`/admin/courses/${courseId}/import-lessons`, payload);
-  return data;
-};
-
-export const adminUpdateCourseLessonsRequest = async (courseId, payload) => {
-  const { data } = await api.patch(`/admin/courses/${courseId}/lessons`, payload);
-  return data;
-};
-
-export const adminAssignCourseFreelancersRequest = async (courseId, payload) => {
-  const { data } = await api.post(`/admin/courses/${courseId}/assign`, payload);
-  return data;
-};
-
-/** Add one freelancer to a course without replacing other assignments (send modal). */
-export const adminAddCourseFreelancerRequest = async (courseId, freelancerUserId) => {
-  const { data } = await api.post(`/admin/courses/${courseId}/assign-one`, {
-    freelancerUserId: Number(freelancerUserId),
-  });
-  return data;
-};
-
-/** Remove one freelancer from a course (admin "unsend"). */
-export const adminRemoveCourseFreelancerRequest = async (courseId, freelancerUserId) => {
-  const { data } = await api.post(`/admin/courses/${courseId}/unassign-one`, {
-    freelancerUserId: Number(freelancerUserId),
-  });
-  return data;
-};
-
-export const adminListCourseFreelancersRequest = async (params = {}) => {
-  const { data } = await api.get("/admin/courses/freelancers", { params, timeout: 30000 });
-  return data;
-};
-
-// Courses (freelancer)
-export const freelancerListMyCoursesRequest = async () => {
-  const { data } = await api.get("/freelancer/courses");
-  return data;
-};
-
-export const freelancerGetCourseSideTextAdRequest = async ({ context, courseId } = {}) => {
-  const params = { context };
-  if (courseId != null) params.courseId = courseId;
-  const { data } = await api.get("/freelancer/course-side-text-ad", { params, timeout: 12000 });
-  return data;
-};
-
-export const adminListCourseTextAdsRequest = async () => {
-  const { data } = await api.get("/admin/course-text-ads");
-  return data;
-};
-
-export const adminCreateCourseTextAdRequest = async (payload) => {
-  const { data } = await api.post("/admin/course-text-ads", payload);
-  return data;
-};
-
-export const adminUpdateCourseTextAdRequest = async (id, payload) => {
-  const { data } = await api.patch(`/admin/course-text-ads/${id}`, payload);
-  return data;
-};
-
-export const adminDeleteCourseTextAdRequest = async (id) => {
-  const { data } = await api.delete(`/admin/course-text-ads/${id}`);
-  return data;
-};
-
-export const freelancerGetCourseDetailsRequest = async (courseId) => {
-  const { data } = await api.get(`/freelancer/courses/${courseId}`);
-  return data;
-};
-
-export const freelancerMarkLessonCompleteRequest = async (courseId, lessonId) => {
-  const { data } = await api.post(`/freelancer/courses/${courseId}/lessons/${lessonId}/complete`);
-  return data;
-};
-
-export const freelancerUploadCompletedExamFileRequest = async (courseId, file) => {
-  const fd = new FormData();
-  fd.append("completedExamFile", file);
-  const { data } = await api.post(`/freelancer/courses/${courseId}/completed-exam-file`, fd, { timeout: 120000 });
-  return data;
-};
-
-export const freelancerSubmitCourseCompletionRequest = async (courseId, payload = {}) => {
-  const file = payload?.auditResponseFile;
-  const marks = payload?.questionMarks;
-  const hasMarks = Array.isArray(marks) && marks.length > 0;
-  if (file instanceof File || hasMarks) {
-    const fd = new FormData();
-    if (payload.auditResponseText != null && String(payload.auditResponseText).trim()) {
-      fd.append("auditResponseText", String(payload.auditResponseText).trim());
-    }
-    if (payload.auditNotes) fd.append("auditNotes", String(payload.auditNotes).trim());
-    if (file instanceof File) fd.append("auditResponseFile", file);
-    if (hasMarks) fd.append("questionMarks", JSON.stringify(marks));
-    const { data } = await api.post(`/freelancer/courses/${courseId}/complete`, fd, { timeout: 120000 });
-    return data;
-  }
-  const body = { ...payload };
-  delete body.auditResponseFile;
-  const { data } = await api.post(`/freelancer/courses/${courseId}/complete`, body);
-  return data;
-};
-
-function filenameFromContentDisposition(header) {
-  if (!header) return null;
-  const m = /filename="([^"]+)"/i.exec(String(header));
-  return m?.[1] ? decodeURIComponent(m[1]) : null;
-}
-
-async function fetchCourseFileBlob(scope, courseId, fileKind, download = false) {
-  const cid = encodeURIComponent(String(courseId));
-  const kind = encodeURIComponent(String(fileKind));
-  const base =
-    scope === "admin" ? `/admin/courses/${cid}/files/${kind}` : `/freelancer/courses/${cid}/files/${kind}`;
-  const qs = download ? "?download=1" : "";
-  try {
-    return await api.get(`${base}${qs}`, { responseType: "blob", timeout: 120000 });
-  } catch (e) {
-    await attachBlobErrorMessage(e);
-    throw e;
-  }
-}
-
-export async function viewFreelancerCourseFile(courseId, fileKind, fallbackName, previewWindow = null) {
-  const response = await fetchCourseFileBlob("freelancer", courseId, fileKind, false);
-  const name =
-    filenameFromContentDisposition(response.headers?.["content-disposition"]) || fallbackName || "course-file.pdf";
-  showPdfBlobInTab(previewWindow, response.data, name);
-  return name;
-}
-
-export async function downloadFreelancerCourseFile(courseId, fileKind, fallbackName) {
-  const response = await fetchCourseFileBlob("freelancer", courseId, fileKind, true);
-  const name =
-    filenameFromContentDisposition(response.headers?.["content-disposition"]) || fallbackName || "course-file.pdf";
-  const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: "application/pdf" });
-  triggerBlobDownload(blob, name);
-}
-
-export async function viewFreelancerCompletedExamFile(courseId, fallbackName, previewWindow = null) {
-  return viewFreelancerCourseFile(courseId, "completed-exam", fallbackName, previewWindow);
-}
-
-export async function downloadFreelancerCompletedExamFile(courseId, fallbackName) {
-  return downloadFreelancerCourseFile(courseId, "completed-exam", fallbackName);
-}
-
-export async function viewAdminCourseFile(courseId, fileKind, fallbackName, previewWindow = null) {
-  const response = await fetchCourseFileBlob("admin", courseId, fileKind, false);
-  const name =
-    filenameFromContentDisposition(response.headers?.["content-disposition"]) || fallbackName || "course-file.pdf";
-  showPdfBlobInTab(previewWindow, response.data, name);
-  return name;
-}
-
-export async function downloadAdminCourseFile(courseId, fileKind, fallbackName) {
-  const response = await fetchCourseFileBlob("admin", courseId, fileKind, true);
-  const name =
-    filenameFromContentDisposition(response.headers?.["content-disposition"]) || fallbackName || "course-file.pdf";
-  const blob = response.data instanceof Blob ? response.data : new Blob([response.data], { type: "application/pdf" });
-  triggerBlobDownload(blob, name);
-}
 
 /* ---------- بيت المونة (Pantry House) ---------- */
 export const listAdminPantryRequestsRequest = async (params = {}, options = {}) => {

@@ -32,7 +32,6 @@ import {
   localizeAnalyticsMetricLabel,
   localizeCanonicalPlanTitle,
   localizeCategoryName,
-  localizeCourseTitle,
 } from "./platformContentLocale.js";
 import { localizedSpecialOfferText } from "../../constants/specialOfferPackage.js";
 
@@ -127,14 +126,6 @@ describe("analytics canonical labels", () => {
       localizeCanonicalPlanTitle({ planId: 1, planName: "orderzhouse_free", planTitle: "الاشتراك المجاني" }, "en"),
       "Free package",
     );
-    assert.equal(
-      localizeCourseTitle({ title: "تدريب مجاني على كتابة المحتوى – المستوى الأول" }, "en"),
-      "Free content writing training – Level 1",
-    );
-  });
-
-  it("preserves an admin-authored course title that has no English version", () => {
-    assert.equal(localizeCourseTitle({ title: "دورة خاصة بالمؤسسة" }, "en"), "دورة خاصة بالمؤسسة");
   });
 });
 

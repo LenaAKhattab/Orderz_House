@@ -4,7 +4,19 @@
  */
 export const SUPPORT_PATH = "/dashboard/freelancer/feedback";
 
-const LINK_ACTIONS = { start_training: false, confirm_training_account: false, restart_linking: true };
+/** The linking panel, wherever it is on the page. */
+export const LINK_PANEL_ID = "fgo-link-panel";
+const POLL_MS = 4000;
+/** After this long without an answer the page waits for the freelancer to return or ask. */
+export const POLL_GIVE_UP_MS = 15 * 60 * 1000;
+
+/** Every 4 seconds; slower while StudyzHouse or the connection does not answer. */
+export function nextPollDelay(failures = 0) {
+  return Math.min(POLL_MS * 2 ** Math.min(failures, 4), 60000);
+}
+
+const LINK_ACTIONS = { start_training: false, restart_linking: true };
+const CODE_ACTIONS = new Set(["confirm_training_account", "enter_confirmation_code"]);
 const LEARNER_ACTIONS = new Set([
   "continue_training",
   "continue_lessons",
@@ -20,7 +32,7 @@ export function resolveGuidedAction(action, training, entitlement) {
   if (!code || code.startsWith("wait_for_")) return { kind: "none" };
   if (code === "contact_support") return { kind: "link", to: SUPPORT_PATH };
   if (code in LINK_ACTIONS) return entitlement?.entitled ? { kind: "link_start", restart: LINK_ACTIONS[code] } : { kind: "none" };
-  if (code === "enter_confirmation_code") return training?.candidate ? { kind: "link_confirm" } : { kind: "none" };
+  if (CODE_ACTIONS.has(code)) return isLinkingUnfinished(training) ? { kind: "link_code" } : { kind: "none" };
   if (code === "refresh_training") return { kind: "refresh" };
   if (LEARNER_ACTIONS.has(code)) {
     return training?.continueUrl ? { kind: "external", href: training.continueUrl } : { kind: "none" };
@@ -34,6 +46,11 @@ export function cardTrainingAction(readiness) {
   if (!code || code === readiness.nextAction?.code) return null;
   const behavior = resolveGuidedAction({ code }, readiness.training, readiness.trainingEntitlement);
   return behavior.kind === "none" ? null : { code };
+}
+
+/** Protected by an earlier decision of the company: training is neither required nor counted as done. */
+export function isTrainingExempt(training) {
+  return String(training?.requirementReason || "").startsWith("cohort_");
 }
 
 /** The freelancer may have just agreed on StudyzHouse in this or another tab. */

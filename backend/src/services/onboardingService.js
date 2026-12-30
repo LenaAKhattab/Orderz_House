@@ -1,8 +1,7 @@
 const { pool } = require("../config/db");
 const authService = require("./authService");
 const subscriptionsService = require("./subscriptionsService");
-const coursesService = require("./coursesService");
-const { aggregateCourses } = require("./freelancerDashboardAggregates");
+const { getExternalTrainingRequirement } = require("./externalTrainingRequirementService");
 const { CONDITION_KEYS, EVENT_TYPES, ITEM_TYPES, PLACEMENTS, STATUS_COPY } = require("../constants/onboarding");
 const {
   buildFreelancerFacts,
@@ -52,13 +51,12 @@ function mapItem(row) {
 
 async function loadFreelancerFacts(userId) {
   const uid = Number(userId);
-  const [userRow, subscription, coursesList] = await Promise.all([
+  const [userRow, subscription, training] = await Promise.all([
     authService.findUserById(uid),
     subscriptionsService.getCurrentSubscriptionForFreelancer(uid),
-    coursesService.listAssignedCoursesForFreelancerDashboard({ freelancerUserId: uid }),
+    getExternalTrainingRequirement(uid),
   ]);
-  const coursesAgg = aggregateCourses(coursesList || []);
-  return { userRow, subscription, coursesAgg };
+  return { userRow, subscription, trainingComplete: training.satisfied };
 }
 
 async function listEnabledItems() {
@@ -111,13 +109,13 @@ async function loadProgressMap(userId) {
 }
 
 async function getMyCurrent(userId) {
-  const { userRow, subscription, coursesAgg } = await loadFreelancerFacts(userId);
+  const { userRow, subscription, trainingComplete } = await loadFreelancerFacts(userId);
   const items = await listEnabledItems();
   const progressByItemId = await loadProgressMap(userId);
   const welcomeItem = items.find((row) => row.key === "welcome");
   const welcomeProgress = welcomeItem ? progressByItemId.get(String(welcomeItem.id)) : null;
   const welcomeCompleted = Boolean(welcomeProgress?.completed_at);
-  const facts = buildFreelancerFacts({ userRow, subscription, coursesAgg, welcomeCompleted });
+  const facts = buildFreelancerFacts({ userRow, subscription, trainingComplete, welcomeCompleted });
   const status = statusPayload(facts);
   const banner = pickBannerItem(items, facts, progressByItemId);
   if (!banner || facts.activated) {
@@ -142,8 +140,8 @@ async function getMyCurrent(userId) {
 }
 
 async function getGettingStarted(userId) {
-  const { userRow, subscription, coursesAgg } = await loadFreelancerFacts(userId);
-  const facts = buildFreelancerFacts({ userRow, subscription, coursesAgg, welcomeCompleted: true });
+  const { userRow, subscription, trainingComplete } = await loadFreelancerFacts(userId);
+  const facts = buildFreelancerFacts({ userRow, subscription, trainingComplete, welcomeCompleted: true });
   const items = await listEnabledItems();
   const now = new Date();
   const list = items.filter((row) => {

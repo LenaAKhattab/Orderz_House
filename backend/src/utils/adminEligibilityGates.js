@@ -7,57 +7,6 @@ function isIdentityGateApproved({ platformStatus = null, manualStatus = null } =
   return String(platformStatus || "") === "approved" || String(manualStatus || "") === "approved";
 }
 
-function isCourseRequirementMet(course) {
-  return Boolean(course?.courseCompletedAt);
-}
-
-/**
- * Embedded course test is separate from administrative completion.
- * Learner completion (completed_at without admin_override) already includes the test
- * in the normal course engine. Admin override must not be reported as an exam pass
- * unless a real exam grade exists.
- */
-function evaluateCourseExam(course) {
-  if (!course?.isTestingEnabled) {
-    return { required: false, passed: true, source: "not_required" };
-  }
-  if (course.examFinalGrade != null && Number.isFinite(Number(course.examFinalGrade))) {
-    return { required: true, passed: true, source: "exam_grade" };
-  }
-  if (course.courseCompletedAt && course.completionSource !== "admin_override") {
-    return { required: true, passed: true, source: "learner_completion" };
-  }
-  if (course.completionSource === "admin_override") {
-    return { required: true, passed: false, source: "admin_override_without_exam" };
-  }
-  return { required: true, passed: false, source: "pending" };
-}
-
-function evaluateTrainingRequirements(courses = [], requiredIds = []) {
-  const ids = [...new Set(requiredIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0))];
-  const byId = new Map(courses.map((c) => [Number(c.id), c]));
-  const results = ids.map((id) => {
-    const course = byId.get(id) || null;
-    const exam = evaluateCourseExam(course || { isTestingEnabled: false });
-    return {
-      courseId: String(id),
-      title: course?.title || null,
-      completed: course ? isCourseRequirementMet(course) : false,
-      completionSource: course?.completionSource || null,
-      progressPercentage: Number(course?.progress?.percentage ?? 0),
-      exam,
-    };
-  });
-  const configured = results.length > 0;
-  return {
-    configured,
-    requiredCount: results.length,
-    completedCount: results.filter((r) => r.completed).length,
-    allComplete: configured ? results.every((r) => r.completed) : true,
-    courses: results,
-  };
-}
-
 function composeOrderReadiness({
   accountActive = false,
   identityApproved = false,
@@ -67,9 +16,6 @@ function composeOrderReadiness({
 } = {}) {
   const trainingComplete = training ? training.allComplete === true : false;
   const trainingConfigured = Boolean(training?.configured);
-  const examCourses = (training?.courses || []).filter((c) => c.exam?.required);
-  const examRequired = examCourses.length > 0;
-  const examPassed = examRequired ? examCourses.every((c) => c.exam.passed === true) : true;
 
   const gates = [
     {
@@ -100,14 +46,6 @@ function composeOrderReadiness({
       passed: trainingComplete === true,
       blocksEligibility: trainingConfigured,
       notApplicable: !trainingConfigured,
-    },
-    {
-      code: "final_exam",
-      label: "الاختبار النهائي",
-      passed: examPassed === true,
-      blocksEligibility: false,
-      notApplicable: !examRequired,
-      separateFromOrderGate: true,
     },
   ];
 
@@ -146,7 +84,6 @@ function blockerMessageForGate(gate) {
     return PACKAGE_BLOCKER_MESSAGES[gate.reason] || "الباقة غير صالحة";
   }
   if (gate.code === "training") return "التدريب المطلوب غير مكتمل";
-  if (gate.code === "final_exam") return "الاختبار النهائي غير مكتمل";
   return gate.label || "عائق أهلية";
 }
 
@@ -161,9 +98,6 @@ function blockersFromGates(gates = []) {
 
 module.exports = {
   isIdentityGateApproved,
-  isCourseRequirementMet,
-  evaluateCourseExam,
-  evaluateTrainingRequirements,
   composeOrderReadiness,
   blockersFromGates,
 };

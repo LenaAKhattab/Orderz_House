@@ -21,6 +21,8 @@ import '../../currency/presentation/jod_money_display.dart';
 import 'order_detail_widgets.dart';
 import 'pool_order_detail_provider.dart';
 import '../../../core/i18n/i18n.dart';
+import '../../freelancer/training/training_readiness.dart';
+import '../../freelancer/training/training_required_cta.dart';
 
 class PoolOrderDetailScreen extends ConsumerWidget {
   const PoolOrderDetailScreen({super.key, required this.orderId});
@@ -257,7 +259,7 @@ class _PoolOrderActionsState extends ConsumerState<_PoolOrderActions> {
       _showSnack(tr('تم تسجيل مشاركتك في الطلب.'));
     } catch (e) {
       if (!mounted) return;
-      _showSnack(apiErrorMessage(e, fallback: tr('تعذر استلام الطلب.')), isError: true);
+      _showActionError(e, tr('تعذر استلام الطلب.'));
     }
   }
 
@@ -288,14 +290,31 @@ class _PoolOrderActionsState extends ConsumerState<_PoolOrderActions> {
       _showSnack(tr('تم إرسال عرضك بنجاح.'));
     } catch (e) {
       if (!mounted) return;
-      _showSnack(apiErrorMessage(e, fallback: tr('تعذر إرسال العرض.')), isError: true);
+      _showActionError(e, tr('تعذر إرسال العرض.'));
     }
   }
 
-  void _showSnack(String message, {bool isError = false}) {
+  void _showActionError(Object error, String fallback) {
+    final training = isTrainingRequiredError(error);
+    if (training) ref.invalidate(trainingReadinessProvider);
+    _showSnack(
+      apiErrorMessage(error, fallback: fallback),
+      isError: true,
+      action: training
+          ? SnackBarAction(
+              label: openTrainingLabel,
+              textColor: Colors.white,
+              onPressed: () => context.push(AppRoutes.freelancerTraining),
+            )
+          : null,
+    );
+  }
+
+  void _showSnack(String message, {bool isError = false, SnackBarAction? action}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
+        action: action,
         backgroundColor: isError ? AppColors.error : null,
       ),
     );
@@ -355,6 +374,12 @@ class _PoolOrderActionsState extends ConsumerState<_PoolOrderActions> {
             planUpgrade = null;
           }
         }
+        final needsTraining = eligibility != null &&
+            (freelancerEligibilityNeedsTraining(eligibility) ||
+                (blockMessage == null &&
+                    planUpgrade == null &&
+                    trainingBlocksWork(ref.watch(trainingReadinessProvider).valueOrNull)));
+        if (needsTraining) blockMessage = trainingRequiredMessage;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -375,6 +400,7 @@ class _PoolOrderActionsState extends ConsumerState<_PoolOrderActions> {
               ),
               const SizedBox(height: 10),
             ],
+            if (needsTraining) const TrainingRequiredCta(forced: true),
             if (planUpgrade != null) ...[
               PlanUpgradeRequiredCta(
                 requiredTierCode: planUpgrade.requiredTierCode,

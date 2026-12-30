@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "Die bezahlte Mitgliedschaftslaufzeit ist beendet.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "Training für bezahlte Mitgliedschaft ist noch nicht konfiguriert.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "Schließen Sie die erforderliche Trainingskonfiguration ab, bevor Sie die Aktivierung anfordern.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "Schließen Sie zuerst das erforderliche Training ab.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "Schließen Sie zuerst die berufliche Schulung über Ihr Dashboard ab und bewerben Sie sich dann auf Aufträge.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "Zahlen Sie die Kontoverifizierungsgebühr, bevor Sie die Marktplatz-Mitgliedschaft aktivieren.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "Der Status der Verifizierungsgebühr konnte nicht bestätigt werden. Mitgliedschaftsaktivierung ist blockiert.",
     "MIGRATION_REQUIRED": "Diese Funktion erfordert ein Datenbank-Update. Versuchen Sie es später erneut.",

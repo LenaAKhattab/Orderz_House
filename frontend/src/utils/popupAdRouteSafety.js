@@ -81,7 +81,7 @@ export function isAnotherAppModalOpen() {
   if (document.querySelector(".oh-admin-ads__preview-drawer")) return true;
   if (
     document.querySelector(
-      ".client-order-modal, .oh-admin-courses__modal-backdrop, .oh-sapl-modal, .oh-admins-modal, .oh-training-applicants-modal",
+      ".client-order-modal, .oh-sapl-modal, .oh-admins-modal, .oh-training-applicants-modal",
     )
   ) {
     return true;

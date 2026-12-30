@@ -22,7 +22,7 @@ describe("freelancerDashboardGrowth", () => {
       preferred_withdrawal_method: "bank",
       email_verified: true,
     };
-    const pc = computeProfileCompletion(row, { coursesCompleted: 1, ordersCompleted: 2 });
+    const pc = computeProfileCompletion(row, { trainingsCompleted: 1, ordersCompleted: 2 });
     assert.strictEqual(pc.percentage, 100);
     assert.strictEqual(pc.missing.length, 0);
   });
@@ -33,7 +33,7 @@ describe("freelancerDashboardGrowth", () => {
       profileCompletion: { percentage: 50 },
       eligibility: { eligible: true },
       subscription: { status: "active" },
-      coursesSummary: { completed: 1 },
+      trainingsCompleted: 1,
       earningsSummary: { paidTotalJod: 0 },
       userRow: { email_verified: true },
     });
@@ -45,7 +45,6 @@ describe("freelancerDashboardGrowth", () => {
     const insights = buildSmartInsights({
       profileCompletion: { percentage: 40, missing: [{ suggestionAr: "x" }] },
       performance: { completedOrders: 0 },
-      coursesSummary: {},
       subscription: {},
       eligibility: { eligible: true },
       counts: {},
@@ -58,7 +57,6 @@ describe("freelancerDashboardGrowth", () => {
   it("achievements include first order when completed", () => {
     const ach = buildAchievements({
       performance: { completedOrders: 1 },
-      coursesSummary: {},
       profileCompletion: { percentage: 0 },
       reputation: { trustScore: 10 },
     });

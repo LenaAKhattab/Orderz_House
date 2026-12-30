@@ -87,8 +87,7 @@ void main() {
       const blocked = [
         '/marketplace',
         '/my-orders',
-        '/courses',
-        '/courses/1',
+        '/training',
         '/client/orders/create',
         '/client/orders/9',
         '/freelancer/pantry/1',

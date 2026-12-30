@@ -27,7 +27,6 @@ export const INSIGHT_SOURCES = {
   financial: "analysis.insightSource.financial",
   freelancers: "analysis.insightSource.freelancers",
   categories: "analysis.insightSource.categories",
-  courses: "analysis.insightSource.courses",
   growth: "analysis.insightSource.growth",
   quality: "analysis.insightSource.quality",
   supply: "analysis.insightSource.supply",
@@ -105,8 +104,6 @@ export function summaryIntelligenceScope(key, period) {
     pendingSub: SCOPE_LABELS.current_status,
     revenue: SCOPE_LABELS.platform_total,
     monthRev: SCOPE_LABELS.this_month,
-    courses: SCOPE_LABELS.platform_total,
-    students: SCOPE_LABELS.platform_total,
     claims: SCOPE_LABELS.current_status,
   };
   return map[key] || periodScopeLabel(period);
@@ -142,11 +139,6 @@ export function chartMetaForKey(key, periodLabel) {
       unitKey: "analysis.charts.unitJod",
       scopeKey: "analysis.charts.scopeMonthlyHistorical",
     },
-    courses: {
-      titleKey: "analysis.charts.courseEnrollments",
-      unitKey: "analysis.charts.unitEnrollment",
-      scopeKey: "analysis.charts.scopeMonthlyHistorical",
-    },
     revenue: { titleKey: "analysis.charts.revenue", unitKey: "analysis.charts.unitJod", scope: periodLabel },
     visitors: { titleKey: "analysis.charts.visitors", unitKey: "analysis.charts.unitVisit", scope: periodLabel },
     ordersChart: { titleKey: "analysis.charts.newOrders", unitKey: "analysis.charts.unitOrder", scope: periodLabel },
@@ -157,14 +149,12 @@ export function chartMetaForKey(key, periodLabel) {
 export const LEADERBOARD_CRITERIA = {
   freelancers: "analysis.leaderboard.byCompletedOrders",
   clients: "analysis.leaderboard.bySpend",
-  courses: "analysis.leaderboard.byEnrolled",
   categories: "analysis.leaderboard.byTotalOrders",
 };
 
 export const LEADERBOARD_SCOPES = {
   freelancers: SCOPE_LABELS.lifetime_ranking,
   clients: SCOPE_LABELS.lifetime_ranking,
-  courses: SCOPE_LABELS.lifetime_ranking,
   categories: SCOPE_LABELS.lifetime_ranking,
 };
 

@@ -22,8 +22,6 @@ const listUsersValidators = [
   query("identityStatus").optional().isString().isLength({ max: 40 }),
   query("membershipTier").optional().isString().isLength({ max: 80 }),
   query("membershipStatus").optional().isString().isLength({ max: 40 }),
-  query("courseStatus").optional().isString().isLength({ max: 40 }),
-  query("hasPendingFinalTest").optional().isString().isLength({ max: 10 }),
   query("createdFrom").optional().isString().isLength({ max: 40 }),
   query("createdTo").optional().isString().isLength({ max: 40 }),
   query("page").optional().isInt({ min: 1 }),
@@ -79,26 +77,6 @@ const patchMembershipValidators = [
   body("startsAt").optional({ nullable: true }).isString().isLength({ max: 40 }),
 ];
 
-const patchTrainingValidators = [
-  ...userIdParam,
-  reasonBody,
-  body("action")
-    .isIn([
-      "mark_course_completed",
-      "mark_final_test_passed",
-      "reset_course_progress",
-      "reset_final_test",
-      "admin_course_completed",
-      "admin_course_completion_revoked",
-    ])
-    .withMessage("إجراء التدريب غير صالح."),
-  body("courseId").isInt({ min: 1 }).withMessage("معرّف الدورة مطلوب."),
-  body("completionReasonCode")
-    .optional({ nullable: true })
-    .isIn(["external_training", "manual_verification", "company_record", "admin_decision", "other"]),
-  body("adminNote").optional({ nullable: true }).isString().isLength({ max: 2000 }),
-];
-
 const bulkActionsValidators = [
   reasonBody,
   body("action")
@@ -122,6 +100,5 @@ module.exports = {
   patchAccountValidators,
   patchIdentityValidators,
   patchMembershipValidators,
-  patchTrainingValidators,
   bulkActionsValidators,
 };

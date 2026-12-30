@@ -73,16 +73,6 @@ export function AttentionIconBell(props) {
   );
 }
 
-export function AttentionIconGraduation(props) {
-  return (
-    <IconShell {...props}>
-      <path d="M4 10l8-4 8 4-8 4-8-4z" />
-      <path d="M6 12v4c0 1.5 2.7 3 6 3s6-1.5 6-3v-4" />
-      <path d="M20 10v6" />
-    </IconShell>
-  );
-}
-
 export function AttentionIconClaims(props) {
   return (
     <IconShell {...props}>
@@ -119,9 +109,6 @@ const ICON_BY_KEY = {
   "inactive-freelancers": AttentionIconUser,
   "alert-inactive_subscribed_freelancers": AttentionIconUser,
   "cat-shortage": AttentionIconUsers,
-  "low-courses": AttentionIconGraduation,
-  "courses-stuck": AttentionIconGraduation,
-  "alert-low_performing_courses": AttentionIconGraduation,
   "stale-claims": AttentionIconClaims,
   "pending-claims": AttentionIconClaims,
   "alert-pending_claims_review": AttentionIconClaims,

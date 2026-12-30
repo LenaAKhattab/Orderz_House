@@ -195,7 +195,7 @@ suite("StudyzHouse integration (Postgres)", () => {
     const id = await addEligibleFreelancer();
     await givePaidPending(id);
     assert.equal((await svc.subscriptions.canFreelancerTakeOrders(String(id))).eligible, true);
-    assert.equal((await applyGate(id)).trainingSkippedUnconfigured, true);
+    assert.equal((await applyGate(id)).trainingRequired, false);
     const starter = await addEligibleFreelancer();
     await svc.memberships.ensureStarterPendingEntitlement({ freelancerUserId: starter });
     await assert.rejects(svc.memberships.startStarterTrial({ freelancerUserId: starter }), {

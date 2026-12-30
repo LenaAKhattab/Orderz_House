@@ -73,13 +73,11 @@
       "sub": {
         "freelancers": "completed orders",
         "clients": "spend",
-        "courses": "enrolled",
         "categories": "orders"
       },
       "titles": {
         "freelancers": "Top freelancers",
         "clients": "Top clients",
-        "courses": "Top courses",
         "categories": "Top categories"
       }
     },

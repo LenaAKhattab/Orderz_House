@@ -11,7 +11,6 @@
 const DASHBOARD_PERMISSION_OPTIONS = Object.freeze([
   { key: "dashboard.super_admin.overview", labelKey: "dashboard.nav.superAdmin.overview" },
   { key: "dashboard.super_admin.plans", labelKey: "dashboard.nav.superAdmin.plans" },
-  { key: "dashboard.admin.courses", labelKey: "dashboard.nav.superAdmin.courses" },
   { key: "dashboard.admin.ads", labelKey: "dashboard.nav.superAdmin.ads" },
   { key: "dashboard.super_admin.subscriptions", labelKey: "dashboard.nav.superAdmin.subscriptions" },
   { key: "dashboard.admin.subscription_activation", labelKey: "dashboard.nav.superAdmin.subscriptionActivation" },
@@ -66,7 +65,6 @@ const PERMISSION_GROUPS = Object.freeze([
 const PERMISSION_KEYS = Object.freeze({
   OVERVIEW: "dashboard.super_admin.overview",
   PLANS: "dashboard.super_admin.plans",
-  COURSES: "dashboard.admin.courses",
   ADS: "dashboard.admin.ads",
   SUBSCRIPTIONS: "dashboard.super_admin.subscriptions",
   SUBSCRIPTION_ACTIVATION: "dashboard.admin.subscription_activation",

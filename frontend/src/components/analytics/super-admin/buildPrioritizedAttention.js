@@ -12,7 +12,6 @@ const ALERT_SEVERITY = {
   internal_orders_pending: SEVERITY.urgent,
   pending_or_failed_payments: SEVERITY.medium,
   inactive_subscribed_freelancers: SEVERITY.medium,
-  low_performing_courses: SEVERITY.info,
   unread_notifications: SEVERITY.info,
 };
 

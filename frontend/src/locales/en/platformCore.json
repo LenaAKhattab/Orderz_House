@@ -11,14 +11,6 @@
     "design": "Design",
     "programming": "Programming"
   },
-  "courseTitles": {
-    "freeContentWritingLevel1": "Free content writing training – Level 1",
-    "contentWritingLevel1": "Content writing training – Level 1",
-    "contentWritingLevel2": "Content writing training – Level 2",
-    "freeContentWritingLevel2": "Free content writing training – Level 2",
-    "freeDesign": "Free design training",
-    "freelanceOperationsDiploma": "Digital freelance operations diploma"
-  },
   "faq": {
     "translationUnavailable": "This item is not available in your language yet."
   },

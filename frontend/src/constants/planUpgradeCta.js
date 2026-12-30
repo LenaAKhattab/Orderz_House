@@ -9,7 +9,6 @@ export const PLAN_UPGRADE_DEFAULT_ROUTE = "/dashboard/freelancer/plans";
 const PLAN_LOCK_REASONS = new Set([
   "ARTICLE_ACCESS_LEVEL_INSUFFICIENT",
   "ARTICLE_NO_USABLE_MEMBERSHIP",
-  "COURSE_PLAN_UPGRADE_REQUIRED",
   "plan_locked",
   "PLAN_LOCKED",
   "isLockedByPlan",
@@ -77,13 +76,6 @@ export function formatRequiredTierLabel(tierCode, _options = {}) {
   return code;
 }
 
-/** `locale` (optional) wins over the legacy `isEn` flag. */
-export function formatCourseRequiredTierHelper(tierCode, { isEn = false, locale } = {}) {
-  const code = normalizeRequiredTierCode(tierCode);
-  if (!code) return null;
-  return ctFromEnFlag("planUpgradeCta.courseTierHelper", isEn, undefined, locale);
-}
-
 function normalizeReasonCode(reason) {
   return String(reason || "").trim().toUpperCase();
 }
@@ -119,18 +111,6 @@ export function buildPlanUpgradeCopy({
       action: null,
       button: tr("viewPlans"),
       requiredTierCode: null,
-      mode: "upgrade",
-    };
-  }
-
-  if (code === "COURSE_PLAN_UPGRADE_REQUIRED") {
-    const tierHelper = formatCourseRequiredTierHelper(requiredTierCode, { isEn, locale });
-    return {
-      headline: tr("courseHeadline"),
-      subline: tierHelper,
-      action: null,
-      button: tr("upgradePlan"),
-      requiredTierCode: tier,
       mode: "upgrade",
     };
   }

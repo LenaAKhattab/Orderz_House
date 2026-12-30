@@ -121,15 +121,9 @@ async function getSummaryIntelligence() {
        claims AS (
          SELECT COUNT(*) FILTER (WHERE status = $1)::int AS pending_financial_claims
          FROM financial_claims
-       ),
-       courses AS (
-         SELECT
-           COUNT(*)::int AS total_courses,
-           (SELECT COUNT(DISTINCT freelancer_id)::int FROM course_assignments) AS enrolled_students
-         FROM courses
        )
        SELECT *
-       FROM role_counts, sub, ord, fin, claims, courses`,
+       FROM role_counts, sub, ord, fin, claims`,
       [CLAIM_STATUSES.PENDING],
     );
     const row = rows[0] || {};
@@ -147,8 +141,6 @@ async function getSummaryIntelligence() {
       pendingFinancialClaims: toInt(row.pending_financial_claims),
       activeSubscriptions: toInt(row.active_subscriptions),
       pendingSubscriptions: toInt(row.pending_subscriptions),
-      totalCourses: toInt(row.total_courses),
-      enrolledStudents: toInt(row.enrolled_students),
     };
   });
   return buildResult("summary", result);
@@ -734,154 +726,6 @@ async function getSubscriptionsIntelligence() {
   return buildResult("subscriptions", result);
 }
 
-async function getCoursesIntelligence() {
-  const result = await withTimeout("courses", async () => {
-    const [totals, topCourses, enrollmentTrend] = await Promise.all([
-      pool.query(
-        `WITH c AS (
-           SELECT
-             COUNT(*)::int AS total_courses,
-             COUNT(*) FILTER (WHERE is_active = TRUE)::int AS published_courses,
-             COUNT(*) FILTER (WHERE is_active = FALSE)::int AS draft_courses
-           FROM courses
-         ),
-         lessons AS (
-           SELECT COUNT(*)::int AS total_lessons FROM course_lessons
-         ),
-         students AS (
-           SELECT COUNT(DISTINCT freelancer_id)::int AS students_enrolled FROM course_assignments
-         ),
-         finals AS (
-           SELECT
-             COUNT(*) FILTER (WHERE audit_submitted_at IS NOT NULL)::int AS final_exam_submissions,
-             COUNT(*) FILTER (WHERE completed_at IS NOT NULL)::int AS final_exam_completed
-           FROM course_assignments
-         ),
-         lesson_totals AS (
-           SELECT course_id, COUNT(*)::int AS total_lessons
-           FROM course_lessons
-           WHERE is_active = TRUE
-           GROUP BY course_id
-         ),
-         progress_totals AS (
-           SELECT course_id, freelancer_id, COUNT(*)::int AS completed_lessons
-           FROM course_lesson_progress
-           GROUP BY course_id, freelancer_id
-         ),
-         stuck AS (
-           SELECT COUNT(*)::int AS stuck_above_80
-           FROM course_assignments a
-           INNER JOIN lesson_totals l ON l.course_id = a.course_id
-           LEFT JOIN progress_totals p
-             ON p.course_id = a.course_id AND p.freelancer_id = a.freelancer_id
-           WHERE l.total_lessons > 0
-             AND (100.0 * COALESCE(p.completed_lessons, 0) / l.total_lessons) >= 80
-             AND COALESCE(p.completed_lessons, 0) < l.total_lessons
-         ),
-         learner_span AS (
-           SELECT
-             p.course_id,
-             p.freelancer_id,
-             MIN(p.completed_at) AS first_at,
-             MAX(p.completed_at) AS last_at,
-             COUNT(*)::int AS done
-           FROM course_lesson_progress p
-           GROUP BY p.course_id, p.freelancer_id
-         ),
-         completed_spans AS (
-           SELECT EXTRACT(EPOCH FROM (ls.last_at - ls.first_at))::double precision AS span_sec
-           FROM learner_span ls
-           INNER JOIN lesson_totals lt ON lt.course_id = ls.course_id
-           WHERE lt.total_lessons > 0
-             AND ls.done >= lt.total_lessons
-             AND ls.done > 1
-             AND ls.last_at > ls.first_at
-         ),
-         avg_learning AS (
-           SELECT AVG(span_sec)::double precision AS avg_completion_duration_seconds
-           FROM completed_spans
-           WHERE span_sec > 0
-         )
-         SELECT c.*, lessons.*, students.*, finals.*, stuck.*, avg_learning.avg_completion_duration_seconds
-         FROM c
-         CROSS JOIN lessons
-         CROSS JOIN students
-         CROSS JOIN finals
-         CROSS JOIN stuck
-         CROSS JOIN avg_learning`,
-      ),
-      pool.query(
-        `WITH stats AS (
-           SELECT
-             c.id,
-             c.title,
-             c.title_en,
-             COUNT(DISTINCT a.freelancer_id)::int AS enrolled,
-             COUNT(DISTINCT a.freelancer_id) FILTER (WHERE a.completed_at IS NOT NULL)::int AS completed_students
-           FROM courses c
-           LEFT JOIN course_assignments a ON a.course_id = c.id
-           GROUP BY c.id
-         )
-         SELECT *,
-           COALESCE(100.0 * completed_students / NULLIF(enrolled,0), 0)::numeric AS completion_rate
-         FROM stats
-         ORDER BY enrolled DESC, completion_rate DESC
-         LIMIT 10`,
-      ),
-      pool.query(
-        `SELECT date_trunc('month', assigned_at)::date AS month_start,
-                COUNT(*)::int AS enrollments
-         FROM course_assignments
-         WHERE assigned_at >= date_trunc('month', now()) - interval '11 month'
-         GROUP BY 1
-         ORDER BY 1`,
-      ),
-    ]);
-    const t = totals.rows[0] || {};
-    const list = topCourses.rows || [];
-    const mostJoined = list[0] || null;
-    const mostCompleted = [...list].sort((a, b) => toInt(b.completed_students) - toInt(a.completed_students))[0] || null;
-    const lowestCompletion = [...list].sort((a, b) => toNum(a.completion_rate) - toNum(b.completion_rate))[0] || null;
-    return {
-      totals: {
-        totalCourses: toInt(t.total_courses),
-        publishedCourses: toInt(t.published_courses),
-        draftCourses: toInt(t.draft_courses),
-        archivedCourses: 0,
-        totalLessons: toInt(t.total_lessons),
-        studentsEnrolled: toInt(t.students_enrolled),
-        finalExamSubmissions: toInt(t.final_exam_submissions),
-        finalExamCompletionRate: toInt(t.final_exam_submissions) > 0
-          ? (toInt(t.final_exam_completed) / toInt(t.final_exam_submissions)) * 100
-          : 0,
-        stuckAbove80Percent: toInt(t.stuck_above_80),
-        averageLearningDurationSeconds:
-          t.avg_completion_duration_seconds != null && Number(t.avg_completion_duration_seconds) > 0
-            ? Number(t.avg_completion_duration_seconds)
-            : null,
-      },
-      topCourses: list.map((x) => ({
-        courseId: x.id,
-        title: x.title,
-        titleEn: x.title_en || null,
-        enrolled: toInt(x.enrolled),
-        completedStudents: toInt(x.completed_students),
-        completionRate: toNum(x.completion_rate),
-      })),
-      highlights: {
-        mostJoinedCourse: mostJoined ? { courseId: mostJoined.id, title: mostJoined.title, titleEn: mostJoined.title_en || null } : null,
-        mostCompletedCourse: mostCompleted ? { courseId: mostCompleted.id, title: mostCompleted.title, titleEn: mostCompleted.title_en || null } : null,
-        lowestCompletionCourse: lowestCompletion ? { courseId: lowestCompletion.id, title: lowestCompletion.title, titleEn: lowestCompletion.title_en || null } : null,
-      },
-      enrollmentTrendByMonth: enrollmentTrend.rows.map((x) => ({
-        monthStart: x.month_start,
-        enrollments: toInt(x.enrollments),
-      })),
-    };
-  });
-  return buildResult("courses", result);
-}
-
 async function getCategoriesIntelligence() {
   const result = await withTimeout("categories", async () => {
     const { rows } = await pool.query(
@@ -1000,8 +844,7 @@ async function getFinancialIntelligence() {
 
 async function getAttentionIntelligence() {
   const result = await withTimeout("attention", async () => {
-    const [base, lowCourses] = await Promise.all([
-      pool.query(
+    const base = await pool.query(
         `SELECT
           (SELECT COUNT(*)::int FROM freelancer_subscriptions WHERE is_current = TRUE AND activation_status = $1) AS pending_activations,
           (SELECT COUNT(*)::int FROM freelancer_subscriptions WHERE is_current = TRUE AND payment_status IN ('pending','failed')) AS pending_or_failed_payments,
@@ -1020,26 +863,7 @@ async function getAttentionIntelligence() {
               )
           ) AS inactive_subscribed_freelancers`,
         [SUBSCRIPTION_ACTIVATION_STATUSES.COMPANY_PENDING],
-      ),
-      pool.query(
-        `WITH course_stats AS (
-          SELECT
-            c.id,
-            c.title,
-            c.title_en,
-            COUNT(a.freelancer_id)::int AS enrolled,
-            COUNT(a.freelancer_id) FILTER (WHERE a.completed_at IS NOT NULL)::int AS completed
-          FROM courses c
-          LEFT JOIN course_assignments a ON a.course_id = c.id
-          GROUP BY c.id
-        )
-        SELECT id, title, title_en
-        FROM course_stats
-        WHERE enrolled >= 5 AND COALESCE(100.0 * completed / NULLIF(enrolled,0),0) < 35
-        ORDER BY enrolled DESC
-        LIMIT 5`,
-      ),
-    ]);
+    );
     const b = base.rows[0] || {};
     const alerts = [
       {
@@ -1072,16 +896,9 @@ async function getAttentionIntelligence() {
         count: toInt(b.inactive_subscribed_freelancers),
         path: "/dashboard/super-admin/subscriptions",
       },
-      {
-        key: "low_performing_courses",
-        title: "دورات منخفضة الأداء",
-        count: lowCourses.rowCount || 0,
-        path: "/dashboard/super-admin/courses",
-      },
     ];
     return {
       alerts,
-      lowPerformingCourses: lowCourses.rows.map((x) => ({ courseId: x.id, title: x.title, titleEn: x.title_en || null })),
       totalAttentionItems: alerts.reduce((sum, x) => sum + toInt(x.count), 0),
     };
   });
@@ -1124,7 +941,6 @@ module.exports = {
   getClientsIntelligence,
   getFreelancersIntelligence,
   getSubscriptionsIntelligence,
-  getCoursesIntelligence,
   getCategoriesIntelligence,
   getFinancialIntelligence,
   getAttentionIntelligence,

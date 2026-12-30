@@ -23,14 +23,9 @@
   "noPlan": "None",
   "assignedPlan": "Assigned plan",
   "planOption": "Plan #{{id}}",
-  "courseOption": "Course #{{id}}",
-  "requiredMark": "Required",
-  "progressLine": "Progress: {{percent}}%",
   "byActor": "By: {{name}}",
   "onDate": "Date: {{date}}",
   "rejectionReason": "Rejection reason: {{reason}}",
-  "courseSummary": "Overall status: {{status}} · Completed {{completed}}/{{total}}",
-  "pendingExams": "Pending exams: {{count}}",
   "bulkAria": "Bulk actions",
   "selectedCount": "Selected: {{count}}",
   "bulkApply": "This action will apply to {{count}} users.",
@@ -58,11 +53,9 @@
     "clients": "Clients",
     "pendingActivation": "Activation pending",
     "identityReview": "Identity in review",
-    "finalTest": "Final exam",
     "overview": "Overview",
     "identity": "Identity",
     "plan": "Plan",
-    "courses": "Courses",
     "activity": "Activity",
     "audit": "Admin log"
   },
@@ -72,12 +65,9 @@
     "account": "Account",
     "identity": "Identity",
     "plan": "Plan",
-    "courses": "Courses",
     "lastSeen": "Last activity",
     "created": "Created",
-    "actions": "Actions",
-    "course": "Course",
-    "progress": "Progress"
+    "actions": "Actions"
   },
   "actions": {
     "edit": "Edit",
@@ -168,13 +158,6 @@
     "company_docs": "Company documents",
     "other": "Other"
   },
-  "courseReasons": {
-    "external_training": "Training was completed outside the platform",
-    "manual_verification": "Completion was verified manually",
-    "company_record": "Older company record",
-    "admin_decision": "Admin decision",
-    "other": "Other"
-  },
   "plan": {
     "activateTitle": "Activate plan now",
     "activateDescription": "The plan becomes valid for receiving orders now, with no payment. The countdown starts on the first real order, and no start or expiry date is set before that.",
@@ -186,31 +169,6 @@
     "cancelTitle": "Cancel plan",
     "cancelDescription": "The current membership will be cancelled and kept in the log.",
     "cancel": "Cancel plan"
-  },
-  "courses": {
-    "emptyTitle": "No courses",
-    "emptyDescription": "No courses are linked to this user.",
-    "completed": "Completed",
-    "adminAssigned": "Admin approval",
-    "incomplete": "Not completed",
-    "examNotApproved": "The final exam was not approved",
-    "revokeTitle": "Revoke admin approval",
-    "revokeDescription": "The admin approval for this course will be removed. Learning progress and the real exam record stay in place.",
-    "revokeConfirm": "Revoke approval",
-    "revokeCheck": "I confirm revoking the admin approval for this course.",
-    "revoke": "Revoke admin approval",
-    "completeTitle": "Approve course completion",
-    "completeDescription": "This course requirement will be treated as complete for this user by an admin decision.",
-    "completeConfirm": "Approve completion",
-    "reasonLabel": "Approval reason",
-    "completeCheck": "I confirm approving completion of this course for this user.",
-    "complete": "Approve course completion",
-    "resetProgressTitle": "Reset course progress",
-    "resetProgressDescription": "Deletes actual lesson progress and reopens the course. This is maintenance, not an admin approval.",
-    "resetProgress": "Reset progress",
-    "resetExamTitle": "Reset final exam",
-    "resetExamDescription": "Resets the real exam only. It does not create a placeholder grade.",
-    "resetExam": "Reset exam"
   },
   "activity": {
     "asClient": "Orders as client",
@@ -227,7 +185,6 @@
     "eligible": "Eligible for orders",
     "ineligible": "Not eligible for orders",
     "notEnabled": "Not enabled",
-    "examSeparate": "Separate from the order gate and not passed automatically",
     "blockers": "Blockers"
   },
   "gates": {
@@ -273,13 +230,6 @@
     "pending_review": "Awaiting review",
     "approved": "Approved",
     "rejected": "Rejected"
-  },
-  "courseStatus": {
-    "none": "None",
-    "assigned": "Assigned",
-    "in_progress": "In progress",
-    "pending_final_test": "Final exam",
-    "completed": "Completed"
   },
   "subscriptionStatus": {
     "assigned_not_started": "Plan assigned — membership not started",
@@ -376,7 +326,7 @@
     },
     "overview": {
       "activity": "Activity summary",
-      "training": "Courses completed"
+      "training": "StudyzHouse training"
     },
     "personal": {
       "identityCard": "Identity & account",
@@ -704,6 +654,34 @@
         "completed": "Completed",
         "cancelled": "Cancelled"
       }
+    }
+  },
+  "training": {
+    "none": "No training data for this user.",
+    "required": "Training is mandatory for this freelancer.",
+    "protected": "Exempt through an acquired right; training is not mandatory.",
+    "optional": "Training is optional for this freelancer.",
+    "progress": "Lessons {{lessons}}/{{lessonsTotal}} · Practical tasks {{tasks}}/{{tasksTotal}}",
+    "status": {
+      "unavailable": "Not available",
+      "not_entitled": "Not entitled to training",
+      "not_linked": "Account not linked",
+      "link_pending": "Linking not finished",
+      "link_confirm": "Waiting for the confirmation code",
+      "link_expired": "Linking attempt expired",
+      "link_ending": "Link is being ended",
+      "linked": "Linked, not started",
+      "track_unavailable": "Track not ready",
+      "lessons_in_progress": "Completing lessons",
+      "tasks_in_progress": "Working on practical tasks",
+      "tasks_revision": "Tasks need changes",
+      "assessment_ready": "Ready for the final assessment",
+      "assessment_in_progress": "Final assessment in progress",
+      "assessment_failed": "Final assessment not passed",
+      "assessment_cooldown": "Waiting for the next assessment attempt",
+      "result_processing": "Waiting for the result",
+      "revoked": "Qualification revoked",
+      "qualified": "Qualified"
     }
   }
 }

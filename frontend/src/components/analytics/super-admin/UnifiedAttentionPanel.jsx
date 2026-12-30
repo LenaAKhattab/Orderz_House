@@ -48,9 +48,6 @@ function countSuffix(t, count, item) {
   if (id.includes("claim")) {
     return count === 1 ? t("analysis.attention.suffixClaim") : t("analysis.attention.suffixClaims");
   }
-  if (id.includes("course")) {
-    return count === 1 ? t("analysis.attention.suffixCourse") : t("analysis.attention.suffixCourses");
-  }
   if (id.includes("notification")) {
     return count === 1 ? t("analysis.attention.suffixNotification") : t("analysis.attention.suffixNotifications");
   }

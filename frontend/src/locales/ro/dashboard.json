@@ -31,13 +31,11 @@
       "referrals": "Recomandări și câștiguri",
       "plans": "Pachete",
       "messages": "Mesaje",
-      "courses": "Cursuri",
       "gettingStarted": "Primii pași",
       "articles": "Articole",
       "problemsSuggestions": "Probleme și sugestii",
       "panelTitle": "Panou de control freelancer",
       "requestDetails": "Detaliile comenzii",
-      "courseDetails": "Curs",
       "sidebarAria": "Meniul panoului de control pentru freelanceri"
     },
     "client": {
@@ -63,7 +61,6 @@
       "feedback": "Probleme și sugestii",
       "internalRequests": "Comenzi interne",
       "createInternalRequest": "Creați o comandă internă",
-      "courses": "Cursuri",
       "ads": "Reclame",
       "subscriptions": "Activarea abonamentelor (neutilizat)",
       "createRequest": "Creați o comandă",
@@ -77,7 +74,7 @@
       "ordersOps": "Comenzi și operațiuni",
       "financeAdmin": "Finanțe și administrare",
       "usersSubscriptions": "Utilizatori și abonamente",
-      "contentTraining": "Conținut și formare",
+      "contentTraining": "Conținut",
       "websiteSettings": "Setările site-ului",
       "institutions": "Instituții",
       "administration": "Administrare"
@@ -96,7 +93,6 @@
       "bildazoAuthorLinks": "Asocieri autori Bildazo",
       "bidCredits": "Credite de ofertare",
       "planPages": "Paginile pachetelor",
-      "courses": "Cursuri",
       "ads": "Reclame",
       "subscriptions": "Abonamente",
       "subscriptionActivation": "Activarea abonamentelor (neutilizat)",
@@ -168,8 +164,6 @@
     "availableRequests": "Comenzi disponibile",
     "myRequests": "Comenzile mele",
     "requestDetails": "Detaliile comenzii",
-    "courses": "Cursuri",
-    "courseDetails": "Curs",
     "plans": "Pachete",
     "planPages": "Paginile pachetelor",
     "internalRequests": "Comenzi interne",
@@ -219,7 +213,6 @@
     "freelancerActivationRequests": "Cereri de activare a freelancerilor",
     "bildazoAuthorLinks": "Asocieri autori Bildazo",
     "bidCredits": "Credite de ofertare",
-    "manageCourses": "Gestionarea cursurilor",
     "manageAds": "Gestionarea reclamelor",
     "trainingSettings": "Setările comenzilor de formare",
     "trainingStatusRounds": "Stare și runde",
@@ -230,7 +223,6 @@
     "howItWorksFreelancer": "Cum funcționează pentru freelanceri",
     "howItWorksClient": "Cum plasați o comandă ca client",
     "accountSettings": "Setări cont",
-    "trainingCourses": "Cursuri de formare",
     "orders": "Comenzi",
     "profile": "Profil"
   },
@@ -1059,16 +1051,7 @@
     "claimsPending": "Cereri de plată în curs de verificare",
     "weeklyActivity": "Activitate săptămânală"
   },
-  "freelancer": {
-    "accountReadiness": {
-      "completeCoursesTitle": "Finalizați mai întâi cursurile obligatorii",
-      "completeCoursesMessage": "Trebuie să urmăriți și să finalizați cursurile obligatorii, inclusiv examenul, dacă există, înainte de a putea începe să primiți comenzi.",
-      "viewCourses": "Vedeți cursurile",
-      "coursesCompletedTitle": "Cursuri finalizate",
-      "coursesCompletedPendingApprovalMessage": "Ați finalizat cursurile obligatorii. Acum vă puteți activa singur(ă) contul din Activarea contului; perioada abonamentului începe în momentul activării.",
-      "reviewAccount": "Activați contul"
-    }
-  },
+  "freelancer": {},
   "whatsappOrders": {
     "navLabel": "Comenzi WhatsApp",
     "badgeAria": "{{count}} în așteptarea verificării",

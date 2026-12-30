@@ -160,7 +160,6 @@
     "financial": "Din datele cererilor de plată",
     "freelancers": "Din datele freelancerilor",
     "categories": "Din datele categoriilor",
-    "courses": "Din datele cursurilor",
     "growth": "Din indicatorii de creștere",
     "quality": "Din datele comenzilor",
     "supply": "Din datele despre cerere și ofertă",
@@ -202,13 +201,11 @@
     "ordersCount": "Număr de comenzi",
     "subscriptionsCount": "Număr de abonamente",
     "financialClaims": "Cereri de plată",
-    "courseEnrollments": "Înscrieri la cursuri",
     "revenue": "Venituri",
     "visitors": "Vizite",
     "newOrders": "Comenzi noi",
     "unitOrder": "Comandă",
     "unitSubscription": "Abonament",
-    "unitEnrollment": "Înscriere",
     "unitVisit": "Vizită",
     "unitJod": "JOD",
     "scopeLast30Daily": "Ultimele 30 de zile (zilnic)",
@@ -218,21 +215,19 @@
     "noPointsForPeriod": "Nu există puncte de date pentru această perioadă.",
     "ordersTrendSubtitle": "Comenzi — ultimele 30 de zile (zilnic)",
     "subscriptionsTrendSubtitle": "Abonamente — lunar (istoric)",
-    "financialTrendSubtitle": "JOD — lunar (istoric)",
-    "coursesTrendSubtitle": "Înscrieri — lunar (istoric)"
+    "financialTrendSubtitle": "JOD — lunar (istoric)"
   },
   "leaderboard": {
     "byCompletedOrders": "După comenzile finalizate",
     "bySpend": "După totalul cheltuit",
-    "byEnrolled": "După numărul de înscrieri",
     "byTotalOrders": "După totalul comenzilor"
   },
   "bundle": {
     "insightsEmpty": "Datele curente nu oferă suficiente informații — actualizați panoul de control mai târziu.",
     "noCompareMetrics": "Nu există indicatori de comparație disponibili.",
-    "trendsOperationalDesc": "Comenzi, abonamente, cereri de plată și înscrieri la cursuri — {{period}}.",
+    "trendsOperationalDesc": "Comenzi, abonamente și cereri de plată — {{period}}.",
     "detailAnalytics": "Analize detaliate",
-    "detailAnalyticsDesc": "Comenzi, clienți, abonamente, cursuri și finanțe.",
+    "detailAnalyticsDesc": "Comenzi, clienți, abonamente și finanțe.",
     "loadingData": "Se încarcă datele…",
     "posthogUnavailable": "Datele PostHog nu sunt disponibile."
   },
@@ -256,8 +251,6 @@
     "suffixPayments": "Plăți",
     "suffixClaim": "Cerere de plată",
     "suffixClaims": "Cereri de plată",
-    "suffixCourse": "Curs",
-    "suffixCourses": "Cursuri",
     "suffixNotification": "Notificare",
     "suffixNotifications": "Notificări",
     "suffixTask": "Sarcină",
@@ -296,18 +289,6 @@
     "catShortage": {
       "text": "Categoria „{{name}}” are prea puțini freelanceri",
       "description": "Comenzile pe platformă din această categorie depășesc numărul freelancerilor înregistrați în ea"
-    },
-    "lowCourse": {
-      "text": "Cursul „{{title}}” are o rată de finalizare scăzută",
-      "description": "Cursuri cu rata de finalizare sub 35% în rândul a minimum 5 cursanți înscriși"
-    },
-    "lowCourses": {
-      "text": "Cursuri cu rată de finalizare scăzută: {{count}}",
-      "description": "Cursuri cu rata de finalizare sub 35% în rândul a minimum 5 cursanți înscriși"
-    },
-    "coursesStuck": {
-      "text": "Cursanți blocați peste 80%, fără finalizare: {{count}}",
-      "description": "Progres de peste 80% din curs, fără finalizarea acestuia sau promovarea examenului"
     },
     "pendingClaims": {
       "text": "Cereri de plată care așteaptă verificarea: {{count}}",
@@ -371,13 +352,18 @@
     "trendUp": "{{label}}: creștere de {{pct}} față de luna anterioară.",
     "trendDown": "{{label}}: scădere de {{pct}} față de luna anterioară.",
     "catShortage": "Categoria „{{name}}”: cererea depășește oferta de freelanceri — oportunitate de extindere a ofertei.",
-    "coursesStuck": "Cursanți blocați peste 80%: {{count}} — îmbunătățirea parcursului de finalizare poate crește conversia.",
     "topPlan": "„{{plan}}” este pachetul cu cele mai multe abonamente (abonați: {{count}}).",
     "posthogOff": "Datele de activitate (PostHog) nu sunt disponibile — cifrele de mai jos provin din baza de date."
   },
   "intelligence": {
-    "platformMetrics": { "title": "Indicatorii platformei", "scope": "Totalurile platformei — {{period}}" },
-    "operationalTrends": { "title": "Tendințe operaționale", "desc": "Comenzi, abonamente, cereri de plată și înscrieri la cursuri — {{period}}." },
+    "platformMetrics": {
+      "title": "Indicatorii platformei",
+      "scope": "Totalurile platformei — {{period}}"
+    },
+    "operationalTrends": {
+      "title": "Tendințe operaționale",
+      "desc": "Comenzi, abonamente și cereri de plată — {{period}}."
+    },
     "orders": {
       "title": "Analiza comenzilor",
       "peak": "Vârful comenzilor: {{hour}} (comenzi: {{count}}).",
@@ -444,23 +430,6 @@
       "topCountry": "Țara de top: {{name}} ({{count}}).",
       "pendingCount": "În așteptarea activării: {{count}}."
     },
-    "courses": {
-      "title": "Cursuri și formare",
-      "total": "Total cursuri",
-      "published": "Publicate",
-      "drafts": "Ciorne",
-      "lessons": "Lecții",
-      "students": "Cursanți",
-      "stuck80": "Blocați peste 80%",
-      "examSubmissions": "Examene trimise",
-      "examCompletion": "Finalizarea examenului %",
-      "avgLearning": "Durata medie de învățare",
-      "mostJoined": "Cel mai popular: {{title}}.",
-      "examRate": "Finalizarea examenului final: {{rate}}%.",
-      "stuckLearners": "Cursanți blocați peste 80%: {{count}}.",
-      "avgDuration": "Timpul mediu de finalizare a lecțiilor: {{duration}}.",
-      "enrolled": "Înscriși"
-    },
     "categories": {
       "title": "Categorii și servicii",
       "mostRequested": "Cele mai solicitate",
@@ -500,8 +469,6 @@
       "pendingSubscriptions": "Abonamente în așteptare",
       "orderRevenue": "Venituri totale din comenzi",
       "monthRevenue": "Venituri luna aceasta",
-      "courseCount": "Număr de cursuri",
-      "enrolledStudents": "Cursanți înscriși",
       "pendingClaims": "Cereri de plată în așteptare"
     }
   },
@@ -535,9 +502,6 @@
     "extraAria": "Comparații suplimentare",
     "monthCompare": "Comparație lunară",
     "monthCompareDesc": "Variația de la începutul lunii / față de luna anterioară",
-    "coursesPath": "Parcursul cursurilor",
-    "coursesPathDefault": "Finalizarea examenelor, publicare și înscrieri",
-    "coursesMostJoined": "Cel mai popular: {{title}}",
     "distribution": "Distribuția activității",
     "distributionDesc": "Clienți, freelanceri și proiecte active",
     "distributionClients": "Clienți",
@@ -556,13 +520,8 @@
       "pending_or_failed_payments": "Plăți de abonamente blocate",
       "pending_claims_review": "Cereri de plată care așteaptă verificarea",
       "orders_waiting_too_long": "Comenzi întârziate, fără nicio acțiune",
-      "inactive_subscribed_freelancers": "Freelanceri cu abonament, fără activitate",
-      "low_performing_courses": "Cursuri cu performanță scăzută"
+      "inactive_subscribed_freelancers": "Freelanceri cu abonament, fără activitate"
     },
-    "stuckCourses": "Cursanți blocați peste 80%",
-    "examComplete": "Finalizarea examenului",
-    "publishedCourses": "Cursuri publicate",
-    "enrolled": "Înscriși",
     "listAria": "Distribuție și listă",
     "paidSubs": "Abonamente plătite",
     "searchPlaceholder": "Căutați după nume sau e-mail",
@@ -605,7 +564,15 @@
     "copySubscription": "Starea abonamentului",
     "chartRevenueAria": "Graficul veniturilor zilnice recente",
     "chartWeekAria": "Abonați de-a lungul săptămânii",
-    "weekdays": ["Dum", "Lun", "Mar", "Mie", "Joi", "Vin", "Sâm"]
+    "weekdays": [
+      "Dum",
+      "Lun",
+      "Mar",
+      "Mie",
+      "Joi",
+      "Vin",
+      "Sâm"
+    ]
   },
   "time": {
     "midnight": "12 a.m.",

@@ -107,7 +107,6 @@ import {
   FreelancerWhatsappOrdersPage,
   AdminCreateOrderPage,
   AdminSubscriptionsActivationPage,
-  AdminCoursesPage,
   AdminAdsPage,
   AdminArticlesReviewPage,
   AdminPantryPage,
@@ -130,8 +129,6 @@ import {
   FreelancerMyOrderDetailsPage,
   FreelancerFinancialClaimsPage,
   FreelancerPlansPage,
-  FreelancerCoursesPage,
-  FreelancerCourseDetailsPage,
   FreelancerSettingsPage,
   FreelancerActivateAccountPage,
   FreelancerGettingStartedPage,
@@ -575,14 +572,6 @@ function App() {
                   }
                 />
                 <Route
-                  path="/dashboard/super-admin/courses"
-                  element={
-                    <RequireStaffPage permission={ADMIN_PAGE_PERMISSIONS.courses}>
-                      <AdminCoursesPage />
-                    </RequireStaffPage>
-                  }
-                />
-                <Route
                   path="/dashboard/super-admin/ads"
                   element={
                     <RequireStaffPage permission={ADMIN_PAGE_PERMISSIONS.ads}>
@@ -1019,16 +1008,6 @@ function App() {
                   }
                 />
                 <Route
-                  path="/dashboard/admin/courses"
-                  element={
-                    <RequireRole allowedRoles={[ROLE.ADMIN]}>
-                      <RequirePermission permission={ADMIN_PAGE_PERMISSIONS.courses}>
-                        <AdminCoursesPage />
-                      </RequirePermission>
-                    </RequireRole>
-                  }
-                />
-                <Route
                   path="/dashboard/admin/ads"
                   element={
                     <RequireRole allowedRoles={[ROLE.ADMIN]}>
@@ -1204,22 +1183,10 @@ function App() {
                     </RequireRole>
                   }
                 />
-                <Route
-                  path="/dashboard/freelancer/courses"
-                  element={
-                    <RequireRole allowedRoles={[ROLE.FREELANCER]}>
-                      <FreelancerCoursesPage />
-                    </RequireRole>
-                  }
-                />
-                <Route
-                  path="/dashboard/freelancer/courses/:id"
-                  element={
-                    <RequireRole allowedRoles={[ROLE.FREELANCER]}>
-                      <FreelancerCourseDetailsPage />
-                    </RequireRole>
-                  }
-                />
+                {/* The internal courses are retired: old bookmarks and notifications open the dashboard. */}
+                <Route path="/dashboard/super-admin/courses/*" element={<Navigate to="/dashboard/super-admin" replace />} />
+                <Route path="/dashboard/admin/courses/*" element={<Navigate to="/dashboard/admin" replace />} />
+                <Route path="/dashboard/freelancer/courses/*" element={<Navigate to="/dashboard/freelancer" replace />} />
                 <Route
                   path="/dashboard/freelancer/articles"
                   element={

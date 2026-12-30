@@ -21,13 +21,6 @@ export function buildExecutiveLeaderboards({ intelligence }) {
     sub: L("sub.clients"),
   }));
 
-  const courses = (intelligence?.courses?.data?.topCourses || []).slice(0, 5).map((r) => ({
-    id: r.courseId || r.id || r.title,
-    name: r.title || "—",
-    value: formatInt(r.enrolled, loc),
-    sub: L("sub.courses"),
-  }));
-
   const categories = (intelligence?.categories?.data?.mostRequested || []).slice(0, 5).map((r) => ({
     id: r.categoryId || r.id || r.name,
     name: r.name || "—",
@@ -49,13 +42,6 @@ export function buildExecutiveLeaderboards({ intelligence }) {
       criteria: LEADERBOARD_CRITERIA.clients,
       scopeLabel: LEADERBOARD_SCOPES.clients,
       rows: clients,
-    },
-    {
-      key: "courses",
-      title: L("titles.courses"),
-      criteria: LEADERBOARD_CRITERIA.courses,
-      scopeLabel: LEADERBOARD_SCOPES.courses,
-      rows: courses,
     },
     {
       key: "categories",

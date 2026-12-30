@@ -131,8 +131,6 @@ String mapFinancialClaimCreateErrorMessage(
         return tr('لا يمكن إرسال مبالغ أو أسعار من التطبيق عند إنشاء المطالبة.');
       case 'FINANCIAL_CLAIM_PAYMENT_LEDGER_REQUIRED':
         return tr('لا يمكن تعليم المطالبة كمدفوعة من هنا. يجب تسجيل دفعة مالية.');
-      case 'COURSE_SUBSCRIPTION_REQUIRED':
-        return tr('يجب الاشتراك بإحدى الخطط للوصول إلى هذه الدورة.');
       case 'STARTER_PENDING_EARNINGS_LOCKED':
       case 'TRIAL_PENDING_EARNINGS_LOCKED':
       case 'EARNINGS_LOCKED_PENDING_SILVER':

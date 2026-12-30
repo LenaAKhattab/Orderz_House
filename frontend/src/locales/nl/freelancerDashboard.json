@@ -11,12 +11,6 @@
     "browseOrders": "Beschikbare opdrachten bekijken",
     "myOrders": "Mijn opdrachten bekijken",
     "metricsAria": "Snel overzicht",
-    "coursesStart": {
-      "ariaLabel": "Begin met cursussen",
-      "title": "Begin met cursussen",
-      "body": "Cursussen zijn uw eerste stap om de werkwijze te begrijpen en opdrachten te ontvangen.",
-      "cta": "Cursussen bekijken"
-    },
     "welcomeName": "Hallo, {{name}}",
     "controlCenterTitle": "Controlecentrum",
     "controlCenterSubtitle": "Een volledig overzicht van uw werk, abonnement en opdrachten."
@@ -54,15 +48,6 @@
       "paidClaims": "Betaald (declaraties)",
       "completedLast30": "{{count}} opdracht voltooid in de afgelopen 30 dagen.",
       "completedLast30_plural": "{{count}} opdrachten voltooid in de afgelopen 30 dagen."
-    },
-    "courses": {
-      "assigned": "Toegewezen",
-      "inProgress": "In uitvoering",
-      "completed": "Voltooid",
-      "finalTest": "Eindtoets",
-      "totalCourses": "Totaal cursussen",
-      "inProgressLabel": "Bezig",
-      "avgProgress": "Gemiddelde voortgang"
     },
     "earnings": {
       "paid": "Betaald",
@@ -104,77 +89,7 @@
     "noUrgentSubtitle": "U bent helemaal bij met uw opdrachten en meldingen.",
     "moreCount": "(+{{count}} meer)",
     "moreCount_plural": "(+{{count}} meer)",
-    "continue": "Doorgaan",
-    "viewCourse": "Cursus bekijken"
-  },
-  "training": {
-    "coursesTitle": "Cursussen en training",
-    "allCourses": "Alle cursussen",
-    "eligibilityNote": "Het voltooien van cursussen verandert uw geschiktheid voor de marktplaats niet automatisch — alleen bedoeld voor professionele ontwikkeling.",
-    "pendingFinalTest": "U hebt {{count}} cursus die op de eindtoets wacht.",
-    "pendingFinalTest_plural": "U hebt {{count}} cursussen die op de eindtoets wachten.",
-    "continueCourse": "Doorgaan: {{title}}",
-    "defaultCourseTitle": "Cursus",
-    "noAssignedCourses": "Nog geen cursussen toegewezen.",
-    "pageTitle": "Ontwikkel uw vaardigheden, bouw aan uw toekomst",
-    "pageSubtitle": "Bekijk toegewezen cursussen, volg uw voortgang en voltooi lessen en eindtoetsen in een leeromgeving die aan uw dashboard is gekoppeld.",
-    "searchPlaceholder": "Zoek een cursus of vaardigheid...",
-    "searchAria": "Cursussen zoeken",
-    "coursesSummaryAria": "Overzicht cursussen",
-    "filterAria": "Cursussen filteren",
-    "sortPrefix": "Sorteren:",
-    "sortAria": "Cursussen sorteren",
-    "yourCourses": "Uw cursussen",
-    "courseCount": "{{count}} cursus",
-    "courseCount_plural": "{{count}} cursussen",
-    "tabs": {
-      "all": "Alle",
-      "inProgress": "Bezig",
-      "completed": "Voltooid",
-      "notStarted": "Niet gestart",
-      "favorites": "Favorieten"
-    },
-    "sort": {
-      "newest": "Nieuwste",
-      "oldest": "Oudste",
-      "progressHigh": "Meeste voortgang",
-      "progressLow": "Minste voortgang",
-      "title": "Naam (A–Z)"
-    },
-    "card": {
-      "untitled": "Cursus zonder titel",
-      "defaultDescription": "Volg de videolessen en voldoe stap voor stap aan de cursusvereisten.",
-      "lessonCount": "{{count}} les",
-      "lessonCount_plural": "{{count}} lessen",
-      "noLessons": "Geen lessen",
-      "levelIntermediate": "Gemiddeld",
-      "lastUpdated": "Laatst bijgewerkt {{date}}",
-      "progressAria": "Voortgang {{pct}}%",
-      "lessonsCompleted": "{{completed}}/{{total}} les voltooid",
-      "lessonsCompleted_plural": "{{completed}}/{{total}} lessen voltooid",
-      "lessonsShort": "{{completed}}/{{total}} lessen",
-      "reviewCourse": "Cursus opnieuw bekijken",
-      "startCourse": "Cursus starten",
-      "continueLearning": "Verder leren",
-      "review": "Opnieuw bekijken",
-      "start": "Starten",
-      "continue": "Doorgaan",
-      "addFavorite": "Toevoegen aan favorieten",
-      "removeFavorite": "Verwijderen uit favorieten",
-      "statusCompleted": "Voltooid",
-      "statusInProgress": "Bezig",
-      "statusNotStarted": "Nog niet gestart",
-      "testCompleted": "Eindtoets voltooid",
-      "testPending": "Eindtoets in afwachting",
-      "testIncluded": "Inclusief eindtoets",
-      "lockedByPlan": "Deze cursus is beschikbaar bij hogere pakketten",
-      "upgradePlan": "Pakket upgraden",
-      "tierFromSilver": "Beschikbaar vanaf Silver en hoger",
-      "tierFromPro": "Beschikbaar vanaf Pro en hoger",
-      "tierFromElite": "Beschikbaar met Elite",
-      "activateOrUpgrade": "Activeer of upgrade uw pakket om toegang te krijgen tot deze cursus"
-    },
-    "loadError": "Kan cursussen niet laden."
+    "continue": "Doorgaan"
   },
   "orders": {
     "backToList": "Terug naar lijst",
@@ -533,216 +448,7 @@
       "title": "Meldingsinstellingen",
       "orders": "Meldingen over opdrachten",
       "claims": "Meldingen over declaraties",
-      "courses": "Meldingen over cursussen",
       "save": "Meldingsvoorkeuren opslaan"
-    }
-  },
-  "courseDetails": {
-    "finalTestTitle": "Eindtoets na de cursus",
-    "examMarkMaxError": "De score mag het maximum voor deze vraag niet overschrijden",
-    "examMarkNegativeError": "De score mag niet negatief zijn.",
-    "stepStatus": {
-      "done": "Voltooid",
-      "available": "Nu beschikbaar",
-      "locked": "Vergrendeld",
-      "waitingUpload": "Wacht op upload van bestand",
-      "waitingChatgpt": "Wacht op ChatGPT-resultaat",
-      "waitingMarks": "Wacht op invoer van scores"
-    },
-    "fileLegacy": "Dit bestand moet opnieuw worden geüpload door de beheerder.",
-    "fileOpenFailed": "Kan het bestand niet openen. Vraag de beheerder het opnieuw te uploaden.",
-    "progress": {
-      "fullyCompleted": "Cursus volledig voltooid",
-      "readyForTest": "Klaar voor de eindtoets",
-      "lessonsCompleted": "Alle lessen voltooid",
-      "lessonsProgress": "{{done}} van {{total}} les voltooid",
-      "lessonsProgress_plural": "{{done}} van {{total}} lessen voltooid",
-      "notStarted": "Nog geen voortgang",
-      "ringCaption": "Totale voortgang",
-      "completed": "Voltooid",
-      "ready": "Klaar",
-      "lessons": "Lessen"
-    },
-    "loadError": "Kan cursus niet laden.",
-    "completeLessonsFirst": "Voltooi eerst alle videolessen om de eindtoets te ontgrendelen.",
-    "saveProgressInfo": "Uw voortgang wordt opgeslagen en u gaat naar de volgende les...",
-    "lessonCompleteSuccess": "Bekijken van de les geregistreerd.",
-    "testUnlocked": "Eindtoets ontgrendeld — rond nu uw inzending af.",
-    "saveProgressError": "Kan de voortgang niet opslaan. Probeer het opnieuw.",
-    "mustCompleteLessons": "U moet alle videolessen voltooien voordat u indient.",
-    "chatgptRequired": "Plak het beoordelingsresultaat van ChatGPT of upload het beoordelingsrapport.",
-    "completeAllMarks": "Vul de scores van alle vragen in voordat u indient.",
-    "uploadCompletedFirst": "U moet het uitgewerkte bestand uploaden voordat u indient.",
-    "courseFinishedSuccess": "Cursus succesvol voltooid.",
-    "courseFinishError": "Kan de cursus niet afronden.",
-    "uploadError": "Kan het bestand niet uploaden. Controleer of het een PDF is en probeer het opnieuw.",
-    "uploadSuccess": "Uitgewerkt bestand succesvol geüpload",
-    "uploadCompletedError": "Kan het uitgewerkte bestand niet uploaden.",
-    "duration": {
-      "minute": "{{count}} minuut",
-      "minute_plural": "{{count}} minuten",
-      "hour": "{{count}} uur",
-      "hour_plural": "{{count}} uur",
-      "hoursAndMinutes": "{{hours}} u {{minutes}} min",
-      "hoursOnly": "{{count}} uur",
-      "hoursOnly_plural": "{{count}} uur"
-    },
-    "activity": {
-      "now": "Zojuist",
-      "minutesAgo": "{{count}} min geleden",
-      "minutesAgo_plural": "{{count}} min geleden",
-      "hoursAgo": "{{count}} uur geleden",
-      "hoursAgo_plural": "{{count}} uur geleden",
-      "daysAgo": "{{count}} dag geleden",
-      "daysAgo_plural": "{{count}} dagen geleden"
-    },
-    "fileSize": {
-      "bytes": "{{count}} B",
-      "kb": "{{size}} kB",
-      "mb": "{{size}} MB"
-    },
-    "file": {
-      "viewFile": "Bestand bekijken",
-      "downloadFile": "Bestand downloaden",
-      "copyInstructions": "Instructies kopiëren",
-      "needsReuploadShort": "Opnieuw uploaden nodig",
-      "available": "Beschikbaar",
-      "unavailable": "Niet beschikbaar",
-      "needsReuploadBadge": "Bestand moet opnieuw worden geüpload",
-      "notAttachedByAdmin": "Dit bestand is nog niet door de beheerder bijgevoegd.",
-      "openFailedTryDownload": "Kan het bestand niet openen. Probeer het te downloaden.",
-      "completedWorkFile": "Uitgewerkt bestand",
-      "completedWorkFileDefault": "Uitgewerkt toetsbestand geüpload",
-      "uploadedSuccessfully": "Succesvol geüpload",
-      "replaceFile": "Bestand vervangen",
-      "removeFile": "Bestand verwijderen",
-      "removeFileAria": "Bestand verwijderen",
-      "chooseFile": "Bestand kiezen",
-      "replace": "Vervangen",
-      "remove": "Verwijderen",
-      "defaultCompletedPdf": "uitgewerkt-bestand.pdf"
-    },
-    "flow": {
-      "phaseTag": "Fase {{num}}",
-      "trackAria": "Stappenpad 1 tot en met 5"
-    },
-    "completed": {
-      "congratsTitle": "Goed gedaan! Cursus succesvol voltooid",
-      "congratsSub": "Uw antwoord op de eindtoets is geregistreerd en de cursus is voltooid. U kunt de toets- en inzendingsbestanden altijd bekijken.",
-      "finalGrade": "Eindcijfer: {{grade}}%",
-      "submittedAt": " — Ingediend: {{date}}",
-      "questionGrades": "Scores per vraag",
-      "questionCount": " (aantal vragen: {{count}})",
-      "questionLabel": "Vraag {{num}}",
-      "filesAndSubmission": "Toetsbestanden en inzending",
-      "downloadTestFile": "Toetsbestand downloaden",
-      "downloadInstructionsFile": "Instructiebestand downloaden",
-      "downloadModelAnswer": "Bestand met modelantwoord downloaden",
-      "viewAnswerFile": "Geüpload antwoordbestand bekijken",
-      "downloadAnswerFile": "Geüpload antwoordbestand downloaden",
-      "submissionSummary": "Samenvatting van de inzending",
-      "viewAnswerText": "Antwoordtekst bekijken",
-      "answerText": "Antwoordtekst",
-      "hideText": "Tekst verbergen",
-      "answerFileOnlyNote": "Er is een antwoordbestand ingediend. Gebruik de knoppen hierboven om het te bekijken of te downloaden."
-    },
-    "sidebar": {
-      "finalStepBadge": "Laatste stap",
-      "statusCompleted": "Voltooid",
-      "statusLocked": "Voltooi alle lessen om de eindtoets te ontgrendelen",
-      "statusReady": "Klaar om in te dienen",
-      "contentAria": "Cursusinhoud",
-      "contentTitle": "Cursusinhoud",
-      "completedWithDuration": "{{duration}} • Voltooid",
-      "completed": "Voltooid",
-      "watchingWithDuration": "{{duration}} • Bezig met kijken",
-      "watching": "Bezig met kijken",
-      "noDuration": "Geen duur",
-      "showAllLessons": "Alle lessen tonen ({{count}})"
-    },
-    "header": {
-      "trainingChip": "Trainingscursus",
-      "backToCourses": "Terug naar cursussen",
-      "summaryAria": "Cursusoverzicht",
-      "lessonsCompleted": "Voltooide lessen: {{completed}} van {{total}}",
-      "totalDuration": "Totale duur: {{duration}}",
-      "lastActivity": "Laatste activiteit: {{activity}}",
-      "durationUnknown": "Niet opgegeven",
-      "noActivity": "Geen",
-      "courseFinishedBanner": "Deze cursus is succesvol voltooid.",
-      "completionRecorded": "De voltooiingsdatum is in het systeem vastgelegd."
-    },
-    "lesson": {
-      "noVideo": "Geen video beschikbaar voor deze les.",
-      "untitled": "Les zonder titel",
-      "videoChip": "Video",
-      "lessonOf": "Les {{current}} van {{total}}",
-      "finalTestReadyHint": "U hebt alle video's bekeken — de eindtoets staat klaar in de zijbalk.",
-      "prevLesson": "Vorige les",
-      "nextLesson": "Volgende les",
-      "finalTestNav": "Eindtoets",
-      "markComplete": "Les als voltooid markeren",
-      "savingProgress": "Voortgang opslaan…",
-      "summaryTitle": "Samenvatting van de les / uw notities",
-      "summaryPlaceholder": "Schrijf hier uw samenvatting…",
-      "summaryAria": "Samenvatting van de les"
-    },
-    "finish": {
-      "allLessonsDone": "U hebt alle lessen voltooid. Klik hieronder als de voltooiing niet automatisch is geregistreerd.",
-      "submitting": "Registreren…",
-      "finishCourse": "Cursus afronden"
-    },
-    "empty": {
-      "loadFailed": "Kan de cursus niet weergeven. Ga terug naar de cursuslijst en probeer het opnieuw.",
-      "backToCourses": "Trainingscursussen"
-    },
-    "planLocked": {
-      "title": "Cursus vergrendeld",
-      "message": "Deze cursus is beschikbaar bij hogere pakketten.",
-      "upgrade": "Pakket upgraden",
-      "activateOrUpgrade": "Activeer of upgrade uw pakket om toegang te krijgen tot deze cursus"
-    },
-    "exam": {
-      "lockedTitle": "Eindtoets vergrendeld",
-      "lockedSub": "Voltooi alle videolessen ({{completed}}/{{total}}) om deze laatste stap te ontgrendelen en de cursus af te ronden.",
-      "lessonsDoneBanner": "🎉 Gefeliciteerd! U hebt alle lessen voltooid.",
-      "lessonsDoneBannerSub": "Voltooi de drie stappen in volgorde om de eindtoets af te ronden.",
-      "lessonsCompletedCount": "({{completed}}/{{total}} lessen voltooid)",
-      "introSub": "Download het toetsbestand en maak het werk, upload het uitgewerkte bestand, gebruik ChatGPT met de beoordelingsbestanden en voer de scores per vraag in vóór de definitieve inzending.",
-      "step1Title": "Stap 1: Toetsbestand downloaden en uitgewerkt bestand uploaden",
-      "testFileTitle": "Toetsbestand",
-      "testFileDesc": "Download het toetsbestand en werk uw antwoord buiten het platform uit.",
-      "downloadTestFile": "Toetsbestand downloaden",
-      "uploadCompletedTitle": "Upload uw uitgewerkte bestand nadat u de toets hebt gemaakt",
-      "uploadCompletedHint": "Alleen PDF — maximaal 5 MB",
-      "uploadCompletedBtn": "Uitgewerkt bestand uploaden",
-      "uploading": "Uploaden…",
-      "uploadCompletedSuccess": "Uitgewerkt bestand succesvol geüpload",
-      "step1Required": "U moet het uitgewerkte bestand uploaden voordat u naar de volgende stap gaat.",
-      "step2Title": "Stap 2: Promptbestand en modelantwoord downloaden",
-      "step2Note": "Geef ChatGPT deze bestanden: het uitgewerkte bestand, het promptbestand en het modelantwoord — plak daarna het resultaat van ChatGPT hier of upload het als bestand.",
-      "promptFileTitle": "Beoordelingsinstructies / promptbestand",
-      "promptFileDesc": "Download het promptbestand om met ChatGPT te gebruiken.",
-      "downloadPromptFile": "Promptbestand downloaden",
-      "modelAnswerTitle": "Bestand met modelantwoord",
-      "modelAnswerDesc": "Download het modelantwoord om met ChatGPT te gebruiken.",
-      "downloadModelAnswer": "Modelantwoord downloaden",
-      "chatgptFileSelected": "Resultaatbestand van ChatGPT geselecteerd",
-      "uploadChatgptTitle": "ChatGPT-resultaat als bestand uploaden",
-      "pasteChatgptLabel": "Of plak het ChatGPT-resultaat",
-      "pasteChatgptPlaceholder": "Plak hier het beoordelingsresultaat van ChatGPT…",
-      "step3Title": "Stap 3: Scores per vraag invoeren",
-      "step3Note": "Voer de score van elke vraag in op basis van het ChatGPT-resultaat. Het eindcijfer is de som van de scores ÷ de som van de maximale scores.",
-      "questionWithText": "Vraag {{num}}: {{text}}",
-      "questionNumber": "Vraag {{num}}",
-      "markLabel": "Score",
-      "noGradedQuestions": "Deze cursus heeft geen beoordeelde vragen. Voltooi de vorige twee stappen en dien daarna in.",
-      "submitting": "Indienen…",
-      "submitFinale": "Resultaten indienen en cursus afronden",
-      "hintUploadFirst": "Upload eerst het uitgewerkte bestand.",
-      "hintChatgptRequired": "Voeg de resultaattekst van ChatGPT toe of upload het resultaatbestand.",
-      "hintCompleteMarks": "Vul de scores van alle vragen in.",
-      "hintCompleteAllSteps": "Voltooi alle stappen voordat u indient."
     }
   },
   "apiInsights": {
@@ -756,17 +462,6 @@
       "description": "U hebt {{count}} opdracht die een revisie of een bijgewerkte oplevering nodig heeft.",
       "description_plural": "U hebt {{count}} opdrachten die een revisie of een bijgewerkte oplevering nodig hebben.",
       "actionLabel": "Revisies bekijken"
-    },
-    "courseProgress": {
-      "title": "U hebt de cursus bijna afgerond",
-      "description": "U hebt {{percent}}% van {{course}} voltooid.",
-      "actionLabel": "Cursus voortzetten"
-    },
-    "finalTest": {
-      "title": "Er wacht een eindtoets op u",
-      "description": "{{count}} cursus wacht op de eindtoets.",
-      "description_plural": "{{count}} cursussen wachten op de eindtoets.",
-      "actionLabel": "Toets afronden"
     },
     "deliveryExcellent": {
       "title": "Uw percentage tijdige opleveringen is uitstekend",
@@ -805,9 +500,7 @@
     }
   },
   "recommendations": {
-    "title": "Inzichten en aanbevelingen",
-    "finalTestPending": "Er wacht een eindtoets op u",
-    "completeTest": "Toets afronden"
+    "title": "Inzichten en aanbevelingen"
   },
   "status": {
     "subscription": {
@@ -895,23 +588,6 @@
       "filterSub": "Kies een ander filter of bekijk Alle om de volledige lijst te zien.",
       "showAll": "Alles tonen"
     },
-    "courses": {
-      "noneTitle": "Geen toegewezen cursussen",
-      "noneSub": "Wanneer er een cursus aan uw account wordt toegewezen, verschijnt deze hier met de voortgang en een eventuele eindtoets.",
-      "searchTitle": "Geen zoekresultaten",
-      "searchSub": "Probeer andere zoekwoorden of wis de zoekopdracht om de volledige lijst te zien.",
-      "clearSearch": "Zoekopdracht wissen",
-      "favoritesTitle": "Geen favoriete cursussen",
-      "favoritesSub": "Tik op de ster bij een cursus om deze aan uw favorieten toe te voegen.",
-      "completedTitle": "Nog geen voltooide cursussen",
-      "completedSub": "Voltooi de lessen van een cursus en, indien vereist, de eindtoets om ze hier te zien.",
-      "inProgressTitle": "Geen lopende cursussen",
-      "inProgressSub": "Start een les in een van uw cursussen om deze in dit tabblad te zien.",
-      "notStartedTitle": "Geen niet-gestarte cursussen",
-      "notStartedSub": "Alle toegewezen cursussen zijn gestart of voltooid.",
-      "genericTitle": "Geen resultaten",
-      "genericSub": "Probeer een ander tabblad of filter."
-    },
     "performance": {
       "noHistory": "Nog geen opdrachtgeschiedenis — begin aan uw eerste project om statistieken te zien."
     },
@@ -923,7 +599,7 @@
       "empty": "Voltooi opdrachten en uw profiel om uw vertrouwensniveau te verhogen."
     },
     "achievements": {
-      "empty": "Voltooi opdrachten en cursussen om professionele prestaties te behalen."
+      "empty": "Voltooi opdrachten om professionele prestaties te behalen."
     },
     "profile": {
       "complete": "Uw profiel is compleet — goed gedaan!",
@@ -936,12 +612,6 @@
     "empty": "Geen recente berichten.",
     "defaultTitle": "Melding",
     "loadError": "Kan berichten niet laden."
-  },
-  "sidebar": {
-    "badges": {
-      "required": "Vereist",
-      "startHere": "Begin hier"
-    }
   },
   "controlCenter": {
     "reputation": {
@@ -964,9 +634,6 @@
     },
     "earnings": {
       "loadError": "Kan verdiensten niet laden. We tonen geen cijfers die mogelijk misleidend zijn."
-    },
-    "courses": {
-      "loadError": "Kan cursussen niet laden."
     },
     "performance": {
       "loadError": "Kan prestatiestatistieken niet laden."
@@ -1005,22 +672,6 @@
       "descriptionWithOrder": "Opdracht #{{code}} vereist revisie en een bijgewerkte oplevering.",
       "descriptionGeneric": "U hebt opdrachten die revisie vereisen — bekijk ze in Mijn opdrachten.",
       "cta": "Revisie voortzetten"
-    },
-    "finalTest": {
-      "title": "Eindtoets wacht ({{count}})",
-      "title_plural": "Eindtoetsen wachten ({{count}})",
-      "descriptionWithCourse": "Voltooi de eindtoets voor de cursus ‘{{course}}’.",
-      "descriptionGeneric": "Voltooi de eindtoets om de cursus af te ronden.",
-      "descriptionActivation": "Voltooi de eindtoets voor {{course}} om aan de activeringsvereisten te voldoen.",
-      "descriptionActivationGeneric": "Voltooi de eindtoets voor uw huidige cursus om aan de activeringsvereisten te voldoen.",
-      "cta": "Toets afronden",
-      "viewCourse": "Cursus bekijken"
-    },
-    "coursesPending": {
-      "title": "Verplichte cursus wacht ({{count}})",
-      "title_plural": "Verplichte cursussen wachten ({{count}})",
-      "description": "Voltooi de verplichte cursussen om door te gaan naar de eindtoets.",
-      "cta": "Cursussen voortzetten"
     },
     "claimsReview": {
       "title": "Declaratie in beoordeling ({{count}})",
@@ -1130,7 +781,6 @@
     "emDash": "—",
     "currencyJod": "JOD",
     "currencyJodLabel": "JOD",
-    "defaultCourse": "Cursus",
     "client": "Klant",
     "cancel": "Annuleren",
     "submit": "Indienen",
@@ -1436,7 +1086,8 @@
       "waiting": "In beoordeling",
       "blocked": "Stilgelegd",
       "locked": "Nog niet geopend",
-      "not_available": "Nu niet beschikbaar"
+      "not_available": "Nu niet beschikbaar",
+      "exempt": "Niet vereist, uw recht blijft behouden"
     },
     "actions": {
       "complete_profile": {
@@ -1471,7 +1122,7 @@
       },
       "confirm_training_account": {
         "title": "Rond de koppeling af op StudyzHouse",
-        "body": "Log daar in, ga akkoord en kom hier terug met de bevestigingscode.",
+        "body": "Log daar in, ga akkoord en voer daarna de koppelcode hier in.",
         "cta": "StudyzHouse openen"
       },
       "continue_training": {
@@ -1586,7 +1237,7 @@
         "PASSED": "Behaald"
       },
       "state": {
-        "not_entitled": "Training is nu niet beschikbaar voor uw account.",
+        "not_entitled": "De training wordt geopend zodra de eerdere stappen zijn voltooid.",
         "link_pending": "De koppeling is nog niet klaar. Ga ermee akkoord op StudyzHouse.",
         "link_confirm": "U bent akkoord gegaan op StudyzHouse. Voer hier de code in.",
         "link_expired": "De koppelpoging is verlopen. Begin opnieuw.",
@@ -1596,7 +1247,8 @@
         "assessment_cooldown": "Uw pogingen zijn op. StudyzHouse toont wanneer u het opnieuw kunt proberen.",
         "result_processing": "We wachten op het definitieve resultaat van StudyzHouse.",
         "revoked": "Uw kwalificatie is ingetrokken. Neem contact op met support."
-      }
+      },
+      "protected": "Uw recht om opdrachten aan te nemen blijft behouden. De training is voor u geen voorwaarde."
     },
     "membership": {
       "title": "Looptijd van het lidmaatschap",
@@ -1609,26 +1261,46 @@
       "notStarted": "Niet begonnen"
     },
     "consent": {
-      "submit": "Verder naar StudyzHouse",
+      "submit": "StudyzHouse openen",
       "title": "Koppel uw account met StudyzHouse",
-      "body": "Wij brengen u naar StudyzHouse om in te loggen en de koppeling te bevestigen. Wij delen alleen een kenmerk voor deze koppeling, nooit uw e-mailadres, documenten of betaalgegevens.",
+      "body": "Wij delen met StudyzHouse alleen een kenmerk voor deze koppeling, nooit uw e-mailadres, documenten of betaalgegevens.",
       "agree": "Ik ga akkoord met de koppeling",
       "cancel": "Annuleren",
       "sending": "Bezig met voorbereiden…",
-      "error": "De training kon niet worden gestart. Probeer het opnieuw."
+      "error": "De training kon niet worden gestart. Probeer het opnieuw.",
+      "separate": "StudyzHouse is een apart platform met een eigen account. Uw OrderzHouse-inloggegevens werken daar niet automatisch.",
+      "account": "Hebt u al een StudyzHouse-account, log dan daarmee in. Maak er anders daar een aan.",
+      "code": "Nadat u daar akkoord gaat, krijgt u een koppelcode die u hier invoert. Dit is geen activeringscode voor een cursus."
     },
     "linking": {
-      "title": "Voer de StudyzHouse-code in",
-      "body": "Met de code bevestigt u dat het gebruikte StudyzHouse-account van u is.",
-      "code": "Bevestigingscode",
+      "title": "Rond de koppeling met StudyzHouse af",
+      "code": "Koppelcode van StudyzHouse",
       "password": "Uw OrderzHouse-wachtwoord",
       "agree": "Dit is mijn account en ik ga akkoord met de koppeling",
       "submit": "Koppeling bevestigen",
       "sending": "Bevestigen…",
       "restart": "Niet mijn account, opnieuw beginnen",
-      "check": "Ik ging daar akkoord, nu controleren",
+      "check": "Nu controleren",
       "checking": "Controleren…",
-      "error": "Het verzoek kon niet worden voltooid. Probeer het opnieuw."
-    }
+      "error": "Het verzoek kon niet worden voltooid. Probeer het opnieuw.",
+      "step1": "Log op de StudyzHouse-pagina in met uw account daar of maak er een aan.",
+      "step2": "Ga akkoord met de koppeling. Daarna verschijnt een code.",
+      "step3": "Kom terug naar deze pagina en voer de code in.",
+      "waiting": "We wachten op uw akkoord op StudyzHouse. Deze pagina wordt vanzelf bijgewerkt.",
+      "ready": "Uw akkoord is ontvangen. Voer de code in die op StudyzHouse staat; die is een paar minuten geldig.",
+      "paused": "De automatische controle is gepauzeerd. Ga akkoord op StudyzHouse en klik dan op ‘Nu controleren’.",
+      "blocked": "Uw browser heeft de pagina geblokkeerd. Klik op ‘StudyzHouse openen’.",
+      "openAgain": "StudyzHouse openen",
+      "opening": "StudyzHouse wordt geopend…",
+      "newTab": "Wordt in een nieuw tabblad geopend. Deze pagina blijft zoals ze is.",
+      "codeHint": "De koppelcode is iets anders dan een activeringscode voor een cursus."
+    },
+    "stepsTitle": "Stappen van de professionele training",
+    "steps": {
+      "link": "StudyzHouse-account koppelen",
+      "lessons_tasks": "Lessen en praktijktaken",
+      "assessment": "Eindbeoordeling en kwalificatie"
+    },
+    "activeOrders": "U hebt lopend werk ({{count}}). U kunt het gewoon voortzetten en opleveren."
   }
 }

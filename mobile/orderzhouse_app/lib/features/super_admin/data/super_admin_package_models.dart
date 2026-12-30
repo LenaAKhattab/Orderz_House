@@ -4,48 +4,37 @@ import '../../../core/i18n/i18n.dart';
 String get superAdminPackageLegacySectionAr => tr('باقات قديمة / مؤرشفة');
 String get superAdminPackageChangeConfirmAr => tr('هل أنت متأكد من تغيير الباقة؟');
 String get superAdminPackageAssignSuccessAr => tr('تم تغيير الباقة بنجاح.');
-String get superAdminPackageTrainingUnavailableAr => tr('إكمال التدريب يتم عبر مسار المتدرب — لا يتوفر تعديل يدوي من التطبيق.');
 String get superAdminPackageVerifyUnavailableAr => tr('توثيق الحساب يتم من صفحة طلبات توثيق الهوية عند وجود طلب معلّق.');
 String get superAdminPackageFilterAllAr => tr('الكل');
 String get superAdminPackageFilterPackageAr => tr('الباقة');
 String get superAdminPackageFilterIdentityAr => tr('حالة التوثيق');
-String get superAdminPackageFilterTrainingAr => tr('حالة التدريب');
 String get superAdminPackageIdentityVerifiedAr => tr('موثق');
 String get superAdminPackageIdentityUnverifiedAr => tr('غير موثق');
 String get superAdminPackageIdentityPendingAr => tr('قيد المراجعة');
-String get superAdminPackageTrainingDoneAr => tr('مكتمل');
-String get superAdminPackageTrainingIncompleteAr => tr('غير مكتمل');
 
 enum PackageIdentityFilter { all, verified, unverified, pending }
-
-enum PackageTrainingFilter { all, completed, incomplete }
 
 class SuperAdminPackageListFilters {
   const SuperAdminPackageListFilters({
     this.packageLabel,
     this.identity = PackageIdentityFilter.all,
-    this.training = PackageTrainingFilter.all,
   });
 
   final String? packageLabel;
   final PackageIdentityFilter identity;
-  final PackageTrainingFilter training;
 
   bool get isDefault =>
       (packageLabel == null || packageLabel!.isEmpty) &&
-      identity == PackageIdentityFilter.all &&
-      training == PackageTrainingFilter.all;
+      identity == PackageIdentityFilter.all;
 
   SuperAdminPackageListFilters copyWith({
     String? packageLabel,
     PackageIdentityFilter? identity,
-    PackageTrainingFilter? training,
     bool clearPackage = false,
   }) {
     return SuperAdminPackageListFilters(
       packageLabel: clearPackage ? null : (packageLabel ?? this.packageLabel),
       identity: identity ?? this.identity,
-      training: training ?? this.training,
     );
   }
 }
@@ -63,14 +52,6 @@ bool matchesPackageListFilters(SuperAdminFreelancerListItem item, SuperAdminPack
       if (item.identityStatusLabel != superAdminPackageIdentityUnverifiedAr) return false;
     case PackageIdentityFilter.pending:
       if (item.identityStatusLabel != superAdminPackageIdentityPendingAr) return false;
-  }
-  switch (filters.training) {
-    case PackageTrainingFilter.all:
-      break;
-    case PackageTrainingFilter.completed:
-      if (item.trainingStatusLabel != superAdminPackageTrainingDoneAr) return false;
-    case PackageTrainingFilter.incomplete:
-      if (item.trainingStatusLabel != superAdminPackageTrainingIncompleteAr) return false;
   }
   return true;
 }
@@ -117,11 +98,6 @@ class SuperAdminFreelancerListItem {
   String get identityStatusLabel => identityStatus != null
       ? identityStatusLabelFromKyc(identityStatus)
       : identityStatusLabelFromActivation(activationStatus);
-
-  String get trainingStatusLabel => packageTrainingStatusLabel(
-        eligible: assignable,
-        ineligibleReason: ineligibleReason,
-      );
 
   String get planLabel => packagePlanLabel(
         activationStatus: activationStatus,
@@ -218,9 +194,11 @@ class SuperAdminFreelancerPackageDetail {
     this.canActivate = false,
     this.accountId,
     this.auditEvents = const [],
+    this.trainingLabel,
   });
 
   final String userId;
+  final String? trainingLabel;
   final String? displayName;
   final String? email;
   final String? phone;
@@ -254,11 +232,6 @@ class SuperAdminFreelancerPackageDetail {
 
   String get currentPlanLabel => planTitle ?? planName ?? tr('لا توجد باقة');
 
-  String get trainingStatusLabel => packageTrainingStatusLabel(
-        eligible: eligible,
-        ineligibleReason: eligibilityReason,
-      );
-
   String get planLabel => packagePlanLabel(
         activationStatus: activationStatus,
         subscriptionStatus: subscriptionStatus,
@@ -276,16 +249,24 @@ String packagePlanLabel({String? activationStatus, String? subscriptionStatus}) 
   return subscriptionStatusLabelAr(subscriptionStatus);
 }
 
-String packageTrainingStatusLabel({
-  required bool eligible,
-  String? ineligibleReason,
-}) {
-  final reason = (ineligibleReason ?? '').trim();
-  if (reason.contains('تدريب') || reason.toLowerCase().contains('training')) {
-    return superAdminPackageTrainingIncompleteAr;
-  }
-  if (eligible) return superAdminPackageTrainingDoneAr;
-  return superAdminPackageTrainingIncompleteAr;
+/// `studyzhouseTraining` of the staff user detail. Null when the server does not send it.
+String? studyzhouseTrainingLabel(dynamic raw) {
+  if (raw is! Map) return null;
+  if (raw['qualified'] == true) return tr('مؤهل عبر StudyzHouse');
+  if ('${raw['requirementReason']}'.startsWith('cohort_')) return tr('معفى (حق مكتسب)');
+  final progress = raw['progress'];
+  final state = switch (raw['status']) {
+    'unavailable' || 'not_entitled' || 'track_unavailable' => tr('غير متاح حالياً'),
+    'not_linked' => tr('لم يبدأ'),
+    'link_pending' || 'link_confirm' || 'link_expired' || 'link_ending' => tr('الربط لم يكتمل'),
+    'revoked' => tr('ملغى'),
+    _ when progress is Map && progress['requiredLessons'] is int => trf('قيد التقدم ({0} / {1} دروس)', [
+        progress['completedRequiredLessons'] ?? 0,
+        progress['requiredLessons'],
+      ]),
+    _ => tr('قيد التقدم'),
+  };
+  return raw['required'] == true ? state : '$state · ${tr('اختياري')}';
 }
 
 SuperAdminFreelancerListItem? findPackageListItem(
@@ -428,6 +409,7 @@ SuperAdminFreelancerPackageDetail parseUserOpsDetail({required String userId, re
     identityRejectionReason: s(identity, 'rejectionReason'),
     canActivate: readBool(data, 'canActivate', 'can_activate'),
     auditEvents: audits,
+    trainingLabel: studyzhouseTrainingLabel(data['studyzhouseTraining']),
   );
 }
 

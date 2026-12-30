@@ -45,7 +45,6 @@ const ICON_MAP = {
   plans: Crown,
   subscriptions: RefreshCw,
   "subscription-activation": BadgeCheck,
-  courses: GraduationCap,
   ads: Megaphone,
   "edit-website": PenLine,
   admins: UserCog,

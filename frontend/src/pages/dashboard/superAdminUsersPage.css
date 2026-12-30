@@ -300,12 +300,6 @@
   }
 }
 
-@media (max-width: 980px) {
-  .oh-sa-users-col--courses {
-    display: none;
-  }
-}
-
 @media (max-width: 860px) {
   .oh-sa-users-col--plan {
     display: none;
@@ -856,12 +850,6 @@
   gap: 0.5rem;
   font-size: 0.84rem;
   color: #0f172a;
-}
-
-.oh-sa-users-course-admin {
-  display: grid;
-  gap: 0.25rem;
-  margin-top: 0.35rem;
 }
 
 .oh-sa-users-field select {

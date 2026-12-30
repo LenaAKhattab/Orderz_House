@@ -2,7 +2,6 @@ import {
   isOrderzhouseFreePlan,
   ORDERZHOUSE_PLANS_BY_ID,
 } from "../constants/orderzhousePlansCatalog";
-import { getLocaleField } from "../lib/i18n/getLocalizedField";
 import { getActiveLocale } from "../i18n/activeLocale.js";
 import { pickIntlTag } from "../i18n/intlLocale.js";
 import { numberFormatFor } from "./localeFormat.js";
@@ -180,62 +179,6 @@ export function aggregateFinancialClaims(claims = []) {
   };
 }
 
-function courseProgress(course) {
-  const p = course?.progress;
-  const completed = p?.completedLessons ?? 0;
-  const total = p?.totalLessons ?? 0;
-  const pct =
-    typeof p?.percentage === "number"
-      ? Math.min(100, Math.max(0, p.percentage))
-      : total > 0
-        ? Math.round((completed / total) * 100)
-        : 0;
-  return { completed, total, pct };
-}
-
-export function isCourseCompleted(course) {
-  if (course?.courseCompletedAt) return true;
-  const { pct } = courseProgress(course);
-  return !course?.isTestingEnabled && pct >= 100;
-}
-
-export function isCourseFinalTestPending(course) {
-  if (!course?.isTestingEnabled || isCourseCompleted(course)) return false;
-  const { completed, total } = courseProgress(course);
-  return total > 0 && completed >= total;
-}
-
-export function aggregateCourses(courses = []) {
-  let inProgress = 0;
-  let completed = 0;
-  let notStarted = 0;
-  let pendingFinalTest = 0;
-  let continueCourse = null;
-
-  for (const c of courses) {
-    if (isCourseCompleted(c)) {
-      completed += 1;
-      continue;
-    }
-    const { pct } = courseProgress(c);
-    if (pct === 0) notStarted += 1;
-    else {
-      inProgress += 1;
-      if (!continueCourse) continueCourse = c;
-    }
-    if (isCourseFinalTestPending(c)) pendingFinalTest += 1;
-  }
-
-  return {
-    total: courses.length,
-    inProgress,
-    notStarted,
-    completed,
-    pendingFinalTest,
-    continueCourse: continueCourse || courses.find((c) => !isCourseCompleted(c)) || null,
-  };
-}
-
 const ACTIVE_ORDER_STATUSES = new Set([
   "assigned",
   "in_progress",
@@ -349,12 +292,10 @@ export function buildPendingActions({
   subscription,
   eligibility,
   counts = {},
-  courses = [],
   claims = [],
   recentOrders = [],
   nowMs = Date.now(),
   t,
-  locale = "ar",
 }) {
   const actions = [];
   const payment = String(subscription?.paymentStatus || "");
@@ -435,23 +376,6 @@ export function buildPendingActions({
     });
   }
 
-  const courseAgg = aggregateCourses(courses);
-  if (courseAgg.pendingFinalTest > 0) {
-    const testCourse = courses.find((c) => isCourseFinalTestPending(c)) || courseAgg.continueCourse;
-    const courseName = getLocaleField(testCourse, "title", locale);
-    const hasCourseTitle = Boolean(courseName?.trim());
-    actions.push({
-      id: "final-test",
-      priority: 2,
-      icon: "▶",
-      i18nParams: {
-        count: courseAgg.pendingFinalTest,
-        ...(hasCourseTitle ? { course: courseName.trim() } : {}),
-      },
-      to: testCourse ? `/dashboard/freelancer/courses/${testCourse.id}` : "/dashboard/freelancer/courses",
-    });
-  }
-
   const openClaimStatuses = ["pending", "requires_in_person_review"];
   const openReview = claims.filter((c) => openClaimStatuses.includes(String(c?.status || "")));
   if (openReview.length > 0) {
@@ -481,147 +405,4 @@ export function buildPendingActions({
 
   const priorityRank = { 1: 0, 2: 1, 3: 2 };
   return actions.sort((a, b) => (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9)).slice(0, 5);
-}
-
-/** Lightweight courses-focus hints for sidebar + banner — no layout redesign. */
-export function deriveFreelancerCoursesFocus(summary) {
-  const empty = {
-    show: false,
-    sidebarBadgeKey: null,
-    coursesAgg: null,
-  };
-
-  if (!summary) return empty;
-
-  const subscription = summary.subscription;
-  const courses = summary.courses?.loadState === "ok" ? summary.courses : null;
-  if (!courses) return empty;
-
-  const activation = String(subscription?.activationStatus || "");
-  const isCompanyApproved = activation === "company_approved";
-  const total = Number(courses.total) || 0;
-  const completed = Number(courses.completed) || 0;
-  const pendingFinalTest = Number(courses.pendingFinalTest) || 0;
-
-  if (total === 0) return { ...empty, coursesAgg: courses };
-
-  const coursesPathComplete = completed === total && pendingFinalTest === 0;
-  const needsCoursesFocus = !isCompanyApproved || !coursesPathComplete;
-
-  if (!needsCoursesFocus) {
-    return { ...empty, coursesAgg: courses };
-  }
-
-  return {
-    show: true,
-    sidebarBadgeKey:
-      pendingFinalTest > 0
-        ? "freelancerDashboard.sidebar.badges.required"
-        : "freelancerDashboard.sidebar.badges.startHere",
-    coursesAgg: courses,
-  };
-}
-
-function resolveCourseName(examPendingAction, latestCourse, locale) {
-  if (latestCourse) {
-    const title = getLocaleField(latestCourse, "title", locale);
-    return title ? String(title).trim() : "";
-  }
-  const fromParams = examPendingAction?.i18nParams?.course;
-  if (fromParams && String(fromParams).trim()) return String(fromParams).trim();
-  return "";
-}
-
-/** Build/enhance the top activation banner action (exam or courses pending). */
-export function buildCoursesActivationBannerActions(summary, pendingActions = [], t, locale = "ar") {
-  const focus = deriveFreelancerCoursesFocus(summary);
-  const courses = focus.coursesAgg;
-  const activationActions = [];
-
-  if (focus.show && courses) {
-    const pendingFinalTest = Number(courses.pendingFinalTest) || 0;
-    const total = Number(courses.total) || 0;
-    const completed = Number(courses.completed) || 0;
-    const latestCourse = courses.latestInProgressCourse || courses.continueCourse;
-    const examPendingAction = pendingActions.find((a) => a.id === "final-test");
-
-    if (pendingFinalTest > 0) {
-      const courseName = resolveCourseName(examPendingAction, latestCourse, locale);
-      const hasCourseTitle = Boolean(courseName);
-      const examUrl =
-        examPendingAction?.to ||
-        examPendingAction?.actionUrl ||
-        (latestCourse?.id ? `/dashboard/freelancer/courses/${latestCourse.id}` : "/dashboard/freelancer/courses");
-
-      activationActions.push({
-        id: "final-test",
-        isActivationBanner: true,
-        i18nParams: {
-          count: pendingFinalTest,
-          ...(hasCourseTitle ? { course: courseName } : {}),
-        },
-        descriptionKey: hasCourseTitle
-          ? "freelancerDashboard.pendingActions.finalTest.descriptionActivation"
-          : "freelancerDashboard.pendingActions.finalTest.descriptionActivationGeneric",
-        ctaKey: "freelancerDashboard.pendingActions.finalTest.cta",
-        secondaryCtaKey: "freelancerDashboard.pendingActions.finalTest.viewCourse",
-        to: examUrl,
-        secondaryTo: examUrl,
-      });
-    } else if (completed < total) {
-      const pendingCount = total - completed;
-      const continueUrl = latestCourse?.id
-        ? `/dashboard/freelancer/courses/${latestCourse.id}`
-        : "/dashboard/freelancer/courses";
-
-      activationActions.push({
-        id: "courses-pending",
-        isActivationBanner: true,
-        i18nParams: { count: pendingCount },
-        to: continueUrl,
-        secondaryTo: "/dashboard/freelancer/courses",
-      });
-    }
-  }
-
-  const rest = pendingActions.filter((a) => a.id !== "final-test" && a.id !== "courses-pending");
-
-  return [...activationActions, ...rest];
-}
-
-function insightSortRank(item) {
-  if (item?.type === "courses" || item?.id === "final-test" || item?.id === "course-progress") {
-    return 0;
-  }
-  if (item?.id === "company-pending" || item?.id === "pending-company-pending") {
-    return 1;
-  }
-  return 5;
-}
-
-export function prioritizeCoursesInsights(insights = [], coursesFocusActive = false, _t) {
-  const boosted = insights.map((item) => {
-    if (item.id === "final-test") {
-      return {
-        ...item,
-        actionLabelKey:
-          item.actionLabelKey || "freelancerDashboard.recommendations.completeTest",
-      };
-    }
-    return item;
-  });
-
-  if (!coursesFocusActive) return boosted;
-
-  return [...boosted].sort((a, b) => insightSortRank(a) - insightSortRank(b));
-}
-
-export function insightsForWelcomeTip(insights = [], coursesFocusActive = false) {
-  if (!coursesFocusActive) return insights;
-  return insights.filter(
-    (item) =>
-      item?.type !== "courses" &&
-      item?.id !== "final-test" &&
-      item?.id !== "course-progress",
-  );
 }

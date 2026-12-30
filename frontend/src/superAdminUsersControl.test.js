@@ -40,7 +40,6 @@ describe("Super Admin Users Control Center architecture", () => {
       "patchSuperAdminUserAccountRequest",
       "patchSuperAdminUserIdentityRequest",
       "patchSuperAdminUserMembershipRequest",
-      "patchSuperAdminUserTrainingRequest",
       "postSuperAdminUsersBulkActionsRequest",
       "listAdminPlansRequest",
     ]) {

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/i18n.dart';
 import '../../../core/network/dio_provider.dart';
 import '../../auth/presentation/auth_controller.dart';
 
@@ -8,11 +9,11 @@ import '../../auth/presentation/auth_controller.dart';
 class TrainingReadiness {
   const TrainingReadiness({
     required this.enabled,
-    required this.legacyCoursesRetired,
     required this.status,
     required this.required,
     required this.entitled,
     this.candidateId,
+    this.candidateExpiresAt,
     this.continueUrl,
     this.lessons,
     this.tasks,
@@ -22,11 +23,11 @@ class TrainingReadiness {
   });
 
   final bool enabled;
-  final bool legacyCoursesRetired;
   final String status;
   final bool required;
   final bool entitled;
   final String? candidateId;
+  final DateTime? candidateExpiresAt;
   final Uri? continueUrl;
 
   /// (done, total). Null until StudyzHouse sent a real state.
@@ -55,11 +56,11 @@ class TrainingReadiness {
     final candidate = training['candidate'];
     return TrainingReadiness(
       enabled: features['training'] == true,
-      legacyCoursesRetired: features['legacyCoursesRetired'] == true,
       status: '${training['status'] ?? 'unavailable'}',
       required: training['required'] == true,
       entitled: entitlement is Map && entitlement['entitled'] == true,
       candidateId: candidate is Map ? candidate['id'] as String? : null,
+      candidateExpiresAt: candidate is Map ? DateTime.tryParse('${candidate['expiresAt'] ?? ''}') : null,
       continueUrl: httpsUri(training['continueUrl']),
       lessons: count('completedRequiredLessons', 'requiredLessons'),
       tasks: count('passedRequiredTasks', 'requiredTasks'),
@@ -75,13 +76,14 @@ class TrainingReadiness {
   }
 }
 
-enum TrainingAction { none, link, restart, confirm, open, refresh, support }
+enum TrainingAction { none, link, restart, awaitCode, confirm, open, refresh, support }
 
 /// What the main button does. An unknown status gets no button.
 TrainingAction trainingActionFor(TrainingReadiness r) {
   switch (r.status) {
-    case 'not_linked':
     case 'link_pending':
+      return TrainingAction.awaitCode;
+    case 'not_linked':
       return r.entitled ? TrainingAction.link : TrainingAction.none;
     case 'link_expired':
       return r.entitled ? TrainingAction.restart : TrainingAction.none;
@@ -103,6 +105,8 @@ TrainingAction trainingActionFor(TrainingReadiness r) {
       return TrainingAction.none;
   }
 }
+
+typedef TrainingRefresh = ({bool synced, String? trainingStatus});
 
 class TrainingApi {
   TrainingApi(this._dio);
@@ -131,7 +135,14 @@ class TrainingApi {
     return data is Map ? TrainingReadiness.httpsUri(data['activationUrl']) : null;
   }
 
-  Future<void> refresh() => _dio.post<dynamic>('/freelancer/training/link/refresh', options: _slow);
+  /// Asks StudyzHouse again. The training status is null on servers that do not send it.
+  Future<TrainingRefresh> refresh() async {
+    final response = await _dio.post<dynamic>('/freelancer/training/link/refresh', options: _slow);
+    final data = response.data is Map ? (response.data as Map)['data'] : null;
+    return data is Map
+        ? (synced: data['synced'] != false, trainingStatus: data['trainingStatus'] as String?)
+        : (synced: true, trainingStatus: null);
+  }
 
   Future<void> confirm({required String candidateId, required String code, String? password}) => _dio.post<dynamic>(
         '/freelancer/training/link/confirm',
@@ -153,5 +164,15 @@ final trainingReadinessProvider = FutureProvider.autoDispose<TrainingReadiness?>
   return ref.read(trainingApiProvider).fetch();
 });
 
-/// The old courses are replaced by training only when the server says so.
-bool coursesRetired(AsyncValue<TrainingReadiness?> value) => value.valueOrNull?.legacyCoursesRetired == true;
+String get trainingRequiredMessage => tr('أكمل التدريب المهني أولاً لتتمكن من استلام الطلبات.');
+
+bool isTrainingRequiredCode(String? code) =>
+    const {'TRAINING_REQUIRED', 'MEMBERSHIP_TRAINING_REQUIRED'}.contains(code?.trim().toUpperCase());
+
+bool isTrainingRequiredError(Object error) {
+  final data = error is DioException ? error.response?.data : null;
+  return data is Map && isTrainingRequiredCode('${data['code'] ?? data['publicCode'] ?? ''}');
+}
+
+/// Mandatory training that is not finished. Unknown is not a block here: the server decides.
+bool trainingBlocksWork(TrainingReadiness? r) => r != null && r.required && !r.qualified;

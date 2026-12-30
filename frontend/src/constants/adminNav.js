@@ -117,14 +117,6 @@ export const ADMIN_NAV_ITEM_DEFS = {
     icon: "create-order",
     permission: ADMIN_PAGE_PERMISSIONS.createOrder,
   },
-  courses: {
-    key: "courses",
-    to: "/dashboard/admin/courses",
-    labelKey: "dashboard.nav.admin.courses",
-    icon: "courses",
-    matchPrefix: "/dashboard/admin/courses",
-    permission: ADMIN_PAGE_PERMISSIONS.courses,
-  },
   ads: {
     key: "ads",
     to: "/dashboard/admin/ads",
@@ -182,7 +174,7 @@ export const ADMIN_NAV_SECTION_DEFS = [
   {
     id: "contentTraining",
     labelKey: "dashboard.nav.sections.contentTraining",
-    itemKeys: ["courses", "ads"],
+    itemKeys: ["ads"],
   },
   {
     id: "websiteSettings",
@@ -208,7 +200,6 @@ export const ADMIN_NAV_MAIN = resolveAdminNavItems([
   "articles",
   "feedback",
   "internalRequests",
-  "courses",
   "ads",
 ]);
 
@@ -284,7 +275,6 @@ export function adminPageTitle(pathname, t) {
   if (pathname.includes("/articles")) return t("dashboard.nav.admin.articles");
   if (pathname.includes("/feedback")) return t("dashboard.nav.admin.feedback");
   if (pathname.includes("/settings")) return t("dashboard.nav.common.settings");
-  if (pathname.includes("/courses")) return t("dashboard.breadcrumbs.courses");
   if (pathname.includes("/ads")) return t("dashboard.breadcrumbs.ads");
   if (pathname.includes("/subscriptions")) return t("dashboard.breadcrumbs.subscriptionActivation");
   if (pathname.includes("/notifications")) return t("dashboard.breadcrumbs.notifications");
@@ -308,7 +298,6 @@ export function adminBreadcrumbKeys(pathname) {
   if (pathname.includes("/pantry")) return [...base, "dashboard.breadcrumbs.pantry"];
   if (pathname.includes("/articles")) return [...base, "dashboard.breadcrumbs.articles"];
   if (pathname.includes("/feedback")) return [...base, "dashboard.breadcrumbs.problemsSuggestions"];
-  if (pathname.includes("/courses")) return [...base, "dashboard.breadcrumbs.courses"];
   if (pathname.includes("/ads")) return [...base, "dashboard.breadcrumbs.ads"];
   if (pathname.includes("/subscriptions")) return [...base, "dashboard.breadcrumbs.subscriptionActivation"];
   if (pathname.includes("/notifications")) return [...base, "dashboard.breadcrumbs.notifications"];

@@ -5,7 +5,6 @@ const { describe, it } = require("node:test");
 const assert = require("node:assert");
 const {
   aggregateFinancialClaims,
-  aggregateCourses,
   buildPendingActions,
   computeActiveWorkloadCount,
 } = require("../src/services/freelancerDashboardAggregates");
@@ -37,22 +36,9 @@ describe("freelancerDashboardAggregates", () => {
       subscription: { paymentStatus: "pending", activationStatus: "company_pending", status: "assigned_not_started" },
       eligibility: { eligible: false, reason: "payment_not_completed" },
       counts: {},
-      courses: [],
       claims: [],
       recentOrders: [],
     });
     assert.ok(actions.some((a) => a.type === "payment_pending"));
-  });
-
-  it("aggregateCourses counts final test pending", () => {
-    const agg = aggregateCourses([
-      {
-        id: "1",
-        title: "دورة",
-        isTestingEnabled: true,
-        progress: { completedLessons: 5, totalLessons: 5, percentage: 100 },
-      },
-    ]);
-    assert.strictEqual(agg.pendingFinalTest, 1);
   });
 });

@@ -245,7 +245,6 @@ const Navbar = () => {
       return [
         ...base,
         { labelKey: "nav.dashboard", to: dashboardPath || "/dashboard" },
-        { labelKey: "nav.courses", to: "/dashboard/super-admin/courses" },
         { labelKey: "nav.subscriptions", to: "/dashboard/super-admin/subscriptions" },
         { labelKey: "nav.financialClaims", to: "/dashboard/super-admin/financial-claims" },
         { labelKey: "nav.orders", to: "/dashboard/super-admin/orders" },
@@ -257,7 +256,6 @@ const Navbar = () => {
         ...base,
         { labelKey: "nav.dashboard", to: dashboardPath || "/dashboard" },
         { labelKey: "nav.manageAds", to: "/dashboard/admin/ads" },
-        { labelKey: "nav.courses", to: "/dashboard/admin/courses" },
         { labelKey: "nav.activateSubscriptions", to: "/dashboard/admin/subscriptions" },
         { labelKey: "nav.orders", to: "/dashboard/admin/orders" },
       ];

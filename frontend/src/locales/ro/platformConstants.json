@@ -23,11 +23,9 @@
     }
   },
   "planUpgradeCta": {
-    "courseTierHelper": "Disponibil după upgrade-ul pachetului",
     "internalConfigurationHeadline": "Nu am putut verifica eligibilitatea pachetului acum. Contactați asistența.",
     "noActivePlanHeadline": "Activați pachetul pentru a primi comenzi",
     "viewPlans": "Vizualizați pachetele",
-    "courseHeadline": "Acest curs este disponibil la pachete superioare",
     "upgradePlan": "Upgrade pachet",
     "orderValueExceedsHeadline": "Valoarea acestei comenzi depășește limita pachetului curent"
   },

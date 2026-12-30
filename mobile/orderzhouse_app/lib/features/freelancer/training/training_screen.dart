@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,6 +97,19 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
   bool _busy = false;
   String? _error;
 
+  static const _pollEvery = Duration(seconds: 5);
+  static const _pollLimit = Duration(minutes: 15);
+  Timer? _poll;
+  Timer? _candidateExpiry;
+  String? _expiryFor;
+  DateTime? _pollingSince;
+  Duration _pollDelay = _pollEvery;
+  int _pollFailures = 0;
+  bool _pollBusy = false;
+  bool _pollPaused = false;
+  bool _resumed = true;
+  bool _onTop = true;
+
   @override
   void initState() {
     super.initState();
@@ -104,6 +119,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _poll?.cancel();
+    _candidateExpiry?.cancel();
     _code.dispose();
     _password.dispose();
     super.dispose();
@@ -112,11 +129,93 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
   /// Coming back from the browser, where the freelancer may have just agreed.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || _busy) return;
-    if (ref.read(trainingReadinessProvider).valueOrNull?.linkingUnfinished == true) _run(_refresh);
+    _resumed = state == AppLifecycleState.resumed;
+    if (!_resumed) {
+      _stopPolling();
+      return;
+    }
+    _restartPolling();
+    if (!_busy && ref.read(trainingReadinessProvider).valueOrNull?.linkingUnfinished == true) _pollNow();
   }
 
-  Future<void> _refresh() => ref.read(trainingApiProvider).refresh();
+  /// Pressed by the freelancer: shows its result, and automatic checking starts over.
+  Future<void> _refresh() async {
+    _restartPolling();
+    final result = await ref.read(trainingApiProvider).refresh();
+    if (!result.synced) _error = tr('StudyzHouse لا يستجيب الآن. حاول بعد قليل.');
+  }
+
+  void _stopPolling() {
+    _poll?.cancel();
+    _poll = null;
+  }
+
+  void _restartPolling() {
+    _stopPolling();
+    _pollingSince = null;
+    _pollPaused = false;
+    _pollFailures = 0;
+    _pollDelay = _pollEvery;
+  }
+
+  /// Called after every build: checks run only while a link waits for StudyzHouse and this screen is in view.
+  void _arrangeChecks() {
+    if (!mounted) return;
+    final readiness = ref.read(trainingReadinessProvider).valueOrNull;
+    final waiting = readiness?.status == 'link_pending' && !_restarting && _resumed && _onTop && !_busy && !_pollPaused;
+    if (!waiting) {
+      _stopPolling();
+    } else if (_poll == null && !_pollBusy) {
+      _pollingSince ??= DateTime.now();
+      if (DateTime.now().difference(_pollingSince!) > _pollLimit) {
+        setState(() => _pollPaused = true);
+      } else {
+        _poll = Timer(_pollDelay, _pollNow);
+      }
+    }
+    _watchCandidateExpiry(readiness);
+  }
+
+  void _watchCandidateExpiry(TrainingReadiness? readiness) {
+    final candidate = readiness?.status == 'link_confirm' ? readiness?.candidateId : null;
+    if (candidate == _expiryFor) return;
+    _candidateExpiry?.cancel();
+    _expiryFor = candidate;
+    final expiresAt = readiness?.candidateExpiresAt;
+    if (candidate == null || expiresAt == null) return;
+    final left = expiresAt.difference(DateTime.now()) + const Duration(seconds: 1);
+    _candidateExpiry = Timer(left.isNegative ? Duration.zero : left, _pollNow);
+  }
+
+  /// Silent check: the page changes only when the training status did.
+  Future<void> _pollNow() async {
+    _stopPolling();
+    if (!mounted || _pollBusy || _busy) return;
+    _pollBusy = true;
+    var failed = false;
+    try {
+      final result = await ref.read(trainingApiProvider).refresh();
+      if (!mounted) return;
+      failed = !result.synced;
+      final current = ref.read(trainingReadinessProvider).valueOrNull?.status;
+      if (result.trainingStatus == null || result.trainingStatus != current) {
+        ref.invalidate(trainingReadinessProvider);
+        await ref.read(trainingReadinessProvider.future);
+      }
+      _pollDelay = _pollEvery;
+    } catch (e) {
+      failed = true;
+      final tooMany = e is DioException && e.response?.statusCode == 429;
+      _pollDelay = tooMany ? const Duration(seconds: 30) : _pollEvery * (_pollFailures + 1).clamp(1, 6);
+    } finally {
+      _pollBusy = false;
+    }
+    if (!mounted) return;
+    final hadNotice = _pollFailures >= 3;
+    _pollFailures = failed ? _pollFailures + 1 : 0;
+    if (hadNotice != (_pollFailures >= 3)) setState(() {});
+    _arrangeChecks();
+  }
 
   Future<void> _run(Future<void> Function() work) async {
     setState(() {
@@ -147,6 +246,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
 
   Future<void> _link({required bool restart}) => _run(() async {
         final url = await ref.read(trainingApiProvider).startLink(restart: restart);
+        _restartPolling();
+        if (restart) _code.clear();
         if (mounted) {
           setState(() {
             _agreed = false;
@@ -166,11 +267,16 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(trainingReadinessProvider);
+    // The shell keeps hidden tabs alive with their tickers off; a page above this one also covers it.
+    _onTop = TickerMode.valuesOf(context).enabled && (ModalRoute.of(context)?.isCurrent ?? true);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _arrangeChecks());
     return Scaffold(
       backgroundColor: AppColors.homeMobileBg,
       appBar: AppBar(title: Text(tr('التدريب المهني'))),
       body: async.when(
         skipLoadingOnRefresh: true,
+        // A failed refresh keeps what is on screen, including a code being typed.
+        skipError: true,
         loading: () => const OhLoadingBody(),
         error: (e, _) => OhErrorBody(
           message: apiErrorMessage(e),
@@ -277,51 +383,22 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
       case TrainingAction.link:
       case TrainingAction.restart:
         return [
+          _separateAccountNotice(),
+          gap,
           Text(
-            tr('سننقلك إلى StudyzHouse لتسجيل الدخول وتأكيد الربط. نشارك معرّفاً خاصاً بالربط فقط، ولا نشارك بريدك أو وثائقك أو بيانات الدفع.'),
-            style: const TextStyle(height: 1.6),
+            tr('نشارك مع StudyzHouse معرّفاً خاصاً بالربط فقط، ولا نشارك بريدك أو وثائقك أو بيانات الدفع.'),
+            style: const TextStyle(height: 1.6, color: AppColors.textMuted),
           ),
           _agree(tr('أوافق على ربط الحسابين')),
           OhButton(
-            label: tr('المتابعة إلى StudyzHouse'),
+            label: tr('فتح StudyzHouse وبدء الربط'),
             isLoading: _busy,
             onPressed: _agreed ? () => _link(restart: action == TrainingAction.restart) : null,
           ),
-          if (r.status == 'link_pending') ...[
-            gap,
-            OhButton(label: tr('وافقت هناك، تحقق الآن'), outlined: true, onPressed: _busy ? null : () => _run(_refresh)),
-          ],
         ];
+      case TrainingAction.awaitCode:
       case TrainingAction.confirm:
-        return [
-          Text(
-            tr('بإدخال الرمز تؤكد أن حساب StudyzHouse الذي سجّلت به هو حسابك أنت.'),
-            style: const TextStyle(height: 1.6),
-          ),
-          gap,
-          OhTextField(controller: _code, label: tr('رمز التأكيد'), onChanged: (_) => setState(() {})),
-          if (_needsPassword) ...[
-            gap,
-            OhTextField(controller: _password, label: tr('كلمة مرورك في OrderzHouse'), obscureText: true),
-          ],
-          _agree(tr('هذا حسابي وأوافق على الربط')),
-          OhButton(
-            label: tr('تأكيد الربط'),
-            isLoading: _busy,
-            onPressed: _agreed && _code.text.trim().isNotEmpty ? () => _confirm(r.candidateId!) : null,
-          ),
-          gap,
-          OhButton(
-            label: tr('ليس حسابي، ابدأ من جديد'),
-            outlined: true,
-            onPressed: _busy
-                ? null
-                : () => setState(() {
-                      _restarting = true;
-                      _agreed = false;
-                    }),
-          ),
-        ];
+        return _codeSection(r);
       case TrainingAction.open:
         return [
           OhButton(label: tr('متابعة التدريب'), isLoading: _busy, onPressed: () => _run(() => _open(r.continueUrl!))),
@@ -337,5 +414,114 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> with WidgetsBin
           ),
         ];
     }
+  }
+
+  Widget _separateAccountNotice() => OhCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(tr('StudyzHouse منصة مستقلة'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 8),
+            Text(
+              tr('إذا كان لديك حساب في StudyzHouse فسجّل الدخول به. وإن لم يكن لديك حساب فأنشئ حساباً جديداً هناك أولاً.'),
+              style: const TextStyle(height: 1.6),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tr('بريدك وكلمة مرورك في OrderzHouse لا يعملان هناك تلقائياً.'),
+              style: const TextStyle(height: 1.6, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      );
+
+  /// Shown from the moment linking starts. The code can be typed early; confirming needs the approval over there.
+  List<Widget> _codeSection(TrainingReadiness r) {
+    const gap = SizedBox(height: 10);
+    final ready = r.candidateId != null;
+    final steps = [
+      tr('في StudyzHouse سجّل الدخول بحسابك هناك، أو أنشئ حساباً جديداً أولاً.'),
+      tr('وافق على ربط حسابك مع OrderzHouse، فيظهر لك رمز الربط.'),
+      tr('عد إلى هنا وأدخل الرمز ثم أكّد الربط.'),
+    ];
+    return [
+      OhCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(tr('أدخل رمز الربط'), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+            for (final (i, step) in steps.indexed)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('${i + 1}. $step', style: const TextStyle(height: 1.5)),
+              ),
+            gap,
+            Text(
+              tr('رمز الربط يظهر في StudyzHouse بعد موافقتك، وهو يختلف عن رمز تفعيل الدورات.'),
+              style: const TextStyle(height: 1.5, color: AppColors.textMuted),
+            ),
+          ],
+        ),
+      ),
+      gap,
+      _waitingLine(ready),
+      gap,
+      OhTextField(controller: _code, label: tr('رمز الربط'), onChanged: (_) => setState(() {})),
+      if (_needsPassword) ...[
+        gap,
+        OhTextField(controller: _password, label: tr('كلمة مرورك في OrderzHouse'), obscureText: true),
+      ],
+      _agree(tr('هذا حسابي في StudyzHouse وأوافق على الربط')),
+      OhButton(
+        label: tr('تأكيد الربط'),
+        isLoading: _busy,
+        onPressed: ready && _agreed && _code.text.trim().isNotEmpty ? () => _confirm(r.candidateId!) : null,
+      ),
+      if (!ready) ...[
+        gap,
+        if (r.entitled) ...[
+          OhButton(
+            label: tr('فتح StudyzHouse مرة أخرى'),
+            outlined: true,
+            onPressed: _busy ? null : () => _link(restart: false),
+          ),
+          gap,
+        ],
+        OhButton(label: tr('وافقت هناك، تحقق الآن'), outlined: true, onPressed: _busy ? null : () => _run(_refresh)),
+      ],
+      if (r.entitled)
+        TextButton(
+          onPressed: _busy
+              ? null
+              : () => setState(() {
+                    _restarting = true;
+                    _agreed = false;
+                    _error = null;
+                  }),
+          child: Text(ready ? tr('ليس حسابي، ابدأ من جديد') : tr('البدء من جديد')),
+        ),
+    ];
+  }
+
+  Widget _waitingLine(bool ready) {
+    final text = ready
+        ? tr('وصلت موافقتك من StudyzHouse. أدخل الرمز الآن.')
+        : _pollPaused
+            ? tr('توقف التحقق التلقائي. اضغط «وافقت هناك، تحقق الآن» بعد موافقتك.')
+            : _pollFailures >= 3
+                ? tr('تعذّر التحقق الآن. سنحاول من جديد تلقائياً.')
+                : tr('بانتظار موافقتك في StudyzHouse. نتحقق تلقائياً.');
+    return Row(
+      children: [
+        if (ready)
+          const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 20)
+        else if (_pollPaused)
+          const Icon(Icons.pause_circle_outline_rounded, color: AppColors.textMuted, size: 20)
+        else
+          const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: const TextStyle(height: 1.5, fontWeight: FontWeight.w600))),
+      ],
+    );
   }
 }

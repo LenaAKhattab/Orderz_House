@@ -8,8 +8,6 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {
   isIdentityGateApproved,
-  evaluateCourseExam,
-  evaluateTrainingRequirements,
   composeOrderReadiness,
 } = require("../src/utils/adminEligibilityGates");
 
@@ -43,63 +41,9 @@ describe("identity gate", () => {
   });
 });
 
-describe("course gate", () => {
-  it("keeps real progress and treats admin completion as the requirement only", () => {
-    const course = {
-      id: "7",
-      courseCompletedAt: "2026-09-27T00:00:00.000Z",
-      completionSource: "admin_override",
-      isTestingEnabled: true,
-      examFinalGrade: null,
-      progress: { percentage: 0, completedLessons: 0, totalLessons: 4 },
-    };
-    const training = evaluateTrainingRequirements([course], [7]);
-    assert.equal(training.courses[0].completed, true);
-    assert.equal(training.courses[0].progressPercentage, 0);
-    assert.equal(training.allComplete, true);
-  });
-
-  it("evaluates required courses independently", () => {
-    const courses = [
-      { id: "1", courseCompletedAt: "2026-01-01", completionSource: "learner", progress: { percentage: 100 } },
-      { id: "2", courseCompletedAt: "2026-01-02", completionSource: "admin_override", progress: { percentage: 0 } },
-      { id: "3", courseCompletedAt: null, completionSource: null, progress: { percentage: 40 } },
-    ];
-    const training = evaluateTrainingRequirements(courses, [1, 2, 3]);
-    assert.equal(training.completedCount, 2);
-    assert.equal(training.allComplete, false);
-    assert.equal(training.courses.find((c) => c.courseId === "2").completionSource, "admin_override");
-  });
-
-  it("does not mark the final exam passed from admin course completion", () => {
-    const exam = evaluateCourseExam({
-      isTestingEnabled: true,
-      courseCompletedAt: "2026-09-27",
-      completionSource: "admin_override",
-      examFinalGrade: null,
-    });
-    assert.equal(exam.passed, false);
-    assert.equal(exam.source, "admin_override_without_exam");
-  });
-
-  it("still treats a normal learner completion as satisfying the embedded test", () => {
-    const exam = evaluateCourseExam({
-      isTestingEnabled: true,
-      courseCompletedAt: "2026-09-27",
-      completionSource: null,
-      examFinalGrade: null,
-    });
-    assert.equal(exam.passed, true);
-    assert.equal(exam.source, "learner_completion");
-  });
-});
-
 describe("order readiness", () => {
   it("stays ineligible when the package gate fails", () => {
-    const training = evaluateTrainingRequirements(
-      [{ id: "4", courseCompletedAt: "2026-09-27", completionSource: "admin_override", progress: { percentage: 0 } }],
-      [4],
-    );
+    const training = { configured: true, allComplete: true };
     const readiness = composeOrderReadiness({
       accountActive: true,
       identityApproved: true,
@@ -115,18 +59,7 @@ describe("order readiness", () => {
   });
 
   it("is eligible when account, identity, package, and required training pass", () => {
-    const training = evaluateTrainingRequirements(
-      [
-        {
-          id: "4",
-          courseCompletedAt: "2026-09-27",
-          completionSource: "learner",
-          isTestingEnabled: false,
-          progress: { percentage: 100 },
-        },
-      ],
-      [4],
-    );
+    const training = { configured: true, allComplete: true };
     const readiness = composeOrderReadiness({
       accountActive: true,
       identityApproved: true,
@@ -135,17 +68,10 @@ describe("order readiness", () => {
     });
     assert.equal(readiness.eligible, true);
     assert.equal(readiness.badge, "مؤهل لاستقبال الطلبات");
-    assert.equal(readiness.gates.find((g) => g.code === "final_exam").blocksEligibility, false);
   });
 
-  it("does not let one admin completion satisfy every required course", () => {
-    const training = evaluateTrainingRequirements(
-      [
-        { id: "1", courseCompletedAt: "2026-09-27", completionSource: "admin_override", progress: { percentage: 0 } },
-        { id: "2", courseCompletedAt: null, progress: { percentage: 0 } },
-      ],
-      [1, 2],
-    );
+  it("stays ineligible while the required training is not complete", () => {
+    const training = { configured: true, allComplete: false };
     const readiness = composeOrderReadiness({
       accountActive: true,
       identityApproved: true,
@@ -176,29 +102,15 @@ describe("manual override source contracts", () => {
     assert.match(serviceSrc, /manual_identity_revoked/);
   });
 
-  it("admin course completion does not fabricate lessons or exam scores", () => {
-    const block = sliceBetween(serviceSrc, "async function applyAdminCourseCompletion", "function escapeCsv");
-    assert.match(block, /completion_source = 'admin_override'/);
-    assert.match(block, /completed_by_admin_id/);
-    assert.doesNotMatch(block, /course_lesson_progress/);
-    assert.doesNotMatch(block, /exam_final_grade/);
-    assert.match(block, /AND completed_at IS NULL/);
-    assert.match(block, /completion_source = 'admin_override'/);
-    assert.match(serviceSrc, /admin_course_completed/);
-    assert.match(serviceSrc, /admin_course_completion_revoked/);
-  });
-
-  it("keeps the normal uploaded-identity approval and the old course tools", () => {
+  it("keeps the normal uploaded-identity approval", () => {
     assert.match(serviceSrc, /approveActivationRequest/);
-    assert.match(serviceSrc, /INSERT INTO course_lesson_progress/);
     assert.match(validatorsSrc, /manual_identity_approved/);
-    assert.match(validatorsSrc, /admin_course_completed/);
   });
 
   it("keeps these actions behind super admin routes", () => {
     assert.match(routesSrc, /requireSuperAdmin/);
     assert.match(routesSrc, /\/users\/:userId\/identity/);
-    assert.match(routesSrc, /\/users\/:userId\/training/);
+    assert.doesNotMatch(routesSrc, /\/users\/:userId\/training/, "staff cannot mark training as done");
     assert.doesNotMatch(routesSrc, /requireAnyRole\(\["admin"/);
   });
 

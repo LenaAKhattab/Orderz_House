@@ -31,7 +31,7 @@ An application sent before the rule started can still be selected.
 |---|---|---|
 | Freelancer Overview | Guided Overview from the readiness projection | Built, off |
 | Overview course start card, onboarding panel and readiness notice | Removed while the guided Overview is shown | Built, off |
-| Web courses menu entry and badge; app courses tab and profile entry | `LEGACY_COURSES_RETIRED` | Built, off |
+| Web courses menu entry and badge; app courses tab and profile entry | Removed | Done 2026-12-30. Tables and records stay; old apps get 410 `INTERNAL_COURSES_RETIRED` |
 | Web course pages | Archive in a later phase | Unchanged |
 | Dashboard course totals, trust points, profile completion, achievements | Decide whether earned values remain | Later phase |
 | Onboarding facts and banners | Read the projection | Later phase |
@@ -49,7 +49,7 @@ An application sent before the rule started can still be selected.
 - All old course endpoints stay available with the same responses.
 - Installed apps show the server's Arabic message for `MEMBERSHIP_TRAINING_REQUIRED`; they have no training screen.
 - The next app version has a training screen, a home card and Arabic and English text for every state. It hides course navigation only when the server says the courses are retired. **It has not been released.**
-- **Do not enforce before that release is public on Android and iOS.** Older apps point to courses that no longer help.
+- Enforcement approved by the owner on 2026-12-30. Older apps show the server message, which points to orderzhouse.com.
 
 ## 4. Activation path correction
 

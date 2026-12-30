@@ -20,6 +20,25 @@ const {
 } = require("../src/constants/freelancerActivationEngine");
 const service = require("../src/services/freelancerActivationEngineService");
 
+// Mandatory StudyzHouse training is on, as in production.
+process.env.STUDYZHOUSE_INTEGRATION_ENABLED = "1";
+process.env.STUDYZHOUSE_ENFORCEMENT_ENABLED = "1";
+process.env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT = "2026-01-01T00:00:00Z";
+const qualifiedTraining = () => ({
+  link_id: "l1",
+  status: "ACTIVE",
+  last_verified_at: new Date(),
+  revision: 1,
+  enrollment_status: "ACTIVE",
+  required_lessons: 1,
+  completed_required_lessons: 1,
+  required_tasks: 1,
+  passed_required_tasks: 1,
+  final_assessment_status: "PASSED",
+  qualification_status: "QUALIFIED",
+  qualified_at: new Date(),
+});
+
 const root = path.join(__dirname, "..");
 function read(rel) {
   return fs.readFileSync(path.join(root, rel), "utf8");
@@ -105,22 +124,8 @@ function createFakeClient(mem) {
       if (s.includes("FROM freelancer_subscriptions")) {
         return { rows: mem.subscription ? [mem.subscription] : [] };
       }
-      if (s.includes("marketplace_membership_required_course_id")) {
-        return { rows: [{ course_id: mem.requiredCourseId || null }] };
-      }
-      if (s.includes("FROM course_assignments") && s.includes("course_id = $2")) {
-        const done = mem.courseCompleted ? [{ completed_at: new Date().toISOString() }] : [];
-        return { rows: done };
-      }
-      if (s.includes("FROM course_assignments")) {
-        return {
-          rows: [
-            {
-              total: mem.courseTotal || 0,
-              completed: mem.courseCompletedCount || 0,
-            },
-          ],
-        };
+      if (s.includes("LEFT JOIN studyzhouse_account_links")) {
+        return { rows: [mem.trainingCompleted ? qualifiedTraining() : {}] };
       }
       if (s.includes("FROM freelancer_marketplace_memberships")) {
         return { rows: mem.membership ? [mem.membership] : [] };
@@ -291,8 +296,7 @@ describe("Phase A1 eligibility / activation", () => {
       settings: settingsRow({ freelancer_activation_engine_enabled: true }),
       user: eligibleUser,
       subscription: { activation_status: "company_approved" },
-      requiredCourseId: 9,
-      courseCompleted: true,
+      trainingCompleted: true,
     };
     const client = createFakeClient(mem);
     const now = new Date("2026-08-19T10:00:00.000Z");
@@ -317,8 +321,7 @@ describe("Phase A1 eligibility / activation", () => {
       settings: settingsRow({ freelancer_activation_engine_enabled: true }),
       user: { ...eligibleUser, email_verified: false },
       subscription: { activation_status: "company_pending" },
-      requiredCourseId: 9,
-      courseCompleted: false,
+      trainingCompleted: false,
     };
     const client = createFakeClient(mem);
     await assert.rejects(
@@ -345,12 +348,12 @@ describe("Phase A1 eligibility / activation", () => {
   });
 
   it("one-time trial: active trial returns existing; archived cannot start again", async () => {
+    const now = new Date("2026-08-20T10:00:00.000Z");
     const mem = {
       settings: settingsRow({ freelancer_activation_engine_enabled: true }),
       user: eligibleUser,
       subscription: { activation_status: "company_approved" },
-      requiredCourseId: 9,
-      courseCompleted: true,
+      trainingCompleted: true,
       trial: {
         id: 7,
         freelancer_user_id: 41,
@@ -366,18 +369,18 @@ describe("Phase A1 eligibility / activation", () => {
       },
     };
     const client = createFakeClient(mem);
-    const again = await service.activateFreelancerTrialIfEligible(41, {}, { client });
+    const again = await service.activateFreelancerTrialIfEligible(41, {}, { client, now });
     assert.equal(again.created, false);
     assert.equal(again.idempotent, true);
     assert.equal(again.trial.id, 7);
     assert.equal(mem.grants.length, 1);
-    const twice = await service.activateFreelancerTrialIfEligible(41, {}, { client });
+    const twice = await service.activateFreelancerTrialIfEligible(41, {}, { client, now });
     assert.equal(twice.idempotent, true);
     assert.equal(mem.grants.length, 1);
 
     mem.trial.status = "archived";
     await assert.rejects(
-      () => service.activateFreelancerTrialIfEligible(41, {}, { client }),
+      () => service.activateFreelancerTrialIfEligible(41, {}, { client, now }),
       (err) => err.publicCode === FREELANCER_ACTIVATION_ERROR_CODES.ALREADY_USED,
     );
   });
@@ -387,8 +390,7 @@ describe("Phase A1 eligibility / activation", () => {
       settings: settingsRow({ freelancer_activation_engine_enabled: true }),
       user: eligibleUser,
       subscription: { activation_status: "company_approved" },
-      requiredCourseId: 9,
-      courseCompleted: true,
+      trainingCompleted: true,
       trial: {
         id: 8,
         freelancer_user_id: 41,

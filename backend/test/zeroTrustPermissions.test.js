@@ -39,13 +39,13 @@ describe("requirePermission — admin dashboard pages", () => {
   let mw;
 
   beforeEach(() => {
-    mw = requirePermission("dashboard.admin.courses");
+    mw = requirePermission("dashboard.admin.ads");
   });
 
   it("allows super_admin without explicit page permission", () => {
     const { nextCalled, statusCode } = runMw(mw, {
       method: "GET",
-      originalUrl: "/api/admin/courses",
+      originalUrl: "/api/admin/popup-ads",
       user: { sub: "1", role: "super_admin" },
       auth: { isSuperAdmin: true, permissions: [], userId: "1", email: "sa@test.com", primaryRole: "super_admin" },
     });
@@ -56,11 +56,11 @@ describe("requirePermission — admin dashboard pages", () => {
   it("allows admin with matching permission", () => {
     const { nextCalled } = runMw(mw, {
       method: "GET",
-      originalUrl: "/api/admin/courses",
+      originalUrl: "/api/admin/popup-ads",
       user: { sub: "2", role: "admin" },
       auth: {
         isSuperAdmin: false,
-        permissions: ["dashboard.admin.courses"],
+        permissions: ["dashboard.admin.ads"],
         userId: "2",
         email: "admin@test.com",
         primaryRole: "admin",
@@ -74,12 +74,12 @@ describe("requirePermission — admin dashboard pages", () => {
   it("denies admin without permission and logs audit event", () => {
     const { statusCode, jsonBody, nextCalled, logs } = runMw(mw, {
       method: "GET",
-      originalUrl: "/api/admin/courses",
+      originalUrl: "/api/admin/popup-ads",
       ip: "127.0.0.1",
       user: { sub: "3", role: "admin" },
       auth: {
         isSuperAdmin: false,
-        permissions: ["dashboard.admin.ads"],
+        permissions: ["dashboard.admin.orders"],
         userId: "3",
         email: "limited@test.com",
         primaryRole: "admin",
@@ -90,17 +90,17 @@ describe("requirePermission — admin dashboard pages", () => {
     assert.strictEqual(nextCalled, false);
     assert.strictEqual(statusCode, 403);
     assert.strictEqual(jsonBody?.code, "FORBIDDEN");
-    assert.ok(logs.some((l) => l.includes("access_denied") && l.includes("dashboard.admin.courses")));
+    assert.ok(logs.some((l) => l.includes("access_denied") && l.includes("dashboard.admin.ads")));
   });
 
   it("denies freelancer even if permission key were present", () => {
     const { statusCode, nextCalled } = runMw(mw, {
       method: "GET",
-      originalUrl: "/api/admin/courses",
+      originalUrl: "/api/admin/popup-ads",
       user: { sub: "4", role: "freelancer" },
       auth: {
         isSuperAdmin: false,
-        permissions: ["dashboard.admin.courses"],
+        permissions: ["dashboard.admin.ads"],
         userId: "4",
         email: "fl@test.com",
         primaryRole: "freelancer",
@@ -142,13 +142,6 @@ describe("route wiring — high-risk admin APIs", () => {
     assert.ok(!src.includes("router.use(requireAuth, requireRole(\"super_admin\"))"));
     assert.ok(src.includes("PERMISSION_KEYS.PLANS") || src.includes("dashboard.super_admin.plans"));
     assert.ok(src.includes('router.get("/plans"'));
-  });
-
-  it("admin courses router scopes dashboard.admin.courses guard to /courses routes", () => {
-    const src = fs.readFileSync(path.join(__dirname, "..", "src", "routes", "adminCoursesRoutes.js"), "utf8");
-    assert.ok(!src.includes('router.use(requireAuth, requireAnyRole(["admin", "super_admin"]), requirePermission("dashboard.admin.courses"))'));
-    assert.ok(src.includes("dashboard.admin.courses"));
-    assert.ok(src.includes('router.get("/courses/freelancers"'));
   });
 });
 

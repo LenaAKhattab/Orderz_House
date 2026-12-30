@@ -79,7 +79,6 @@ All are off by default and independent.
 | `STUDYZHOUSE_SHADOW_ENABLED` | Comparison report, totals only; no effect on users |
 | `FREELANCER_GUIDED_OVERVIEW_ENABLED` | Readiness endpoint and guided Overview |
 | `STUDYZHOUSE_ENFORCEMENT_ENABLED` | Requires qualification for new work. Also needs the start time below |
-| `LEGACY_COURSES_RETIRED` | Hides course navigation on web and in the app. Pages, records and endpoints remain |
 
 | Setting | Use |
 |---|---|

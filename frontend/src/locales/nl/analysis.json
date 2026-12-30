@@ -160,7 +160,6 @@
     "financial": "Uit declaratiegegevens",
     "freelancers": "Uit freelancergegevens",
     "categories": "Uit categoriegegevens",
-    "courses": "Uit cursusgegevens",
     "growth": "Uit groeicijfers",
     "quality": "Uit opdrachtgegevens",
     "supply": "Uit gegevens over vraag en aanbod",
@@ -202,13 +201,11 @@
     "ordersCount": "Aantal opdrachten",
     "subscriptionsCount": "Aantal abonnementen",
     "financialClaims": "Declaraties",
-    "courseEnrollments": "Cursusinschrijvingen",
     "revenue": "Omzet",
     "visitors": "Bezoeken",
     "newOrders": "Nieuwe opdrachten",
     "unitOrder": "Opdracht",
     "unitSubscription": "Abonnement",
-    "unitEnrollment": "Inschrijving",
     "unitVisit": "Bezoek",
     "unitJod": "JOD",
     "scopeLast30Daily": "Afgelopen 30 dagen (per dag)",
@@ -218,21 +215,19 @@
     "noPointsForPeriod": "Geen datapunten voor deze periode.",
     "ordersTrendSubtitle": "Opdrachten — afgelopen 30 dagen (per dag)",
     "subscriptionsTrendSubtitle": "Abonnementen — per maand (historisch)",
-    "financialTrendSubtitle": "JOD — per maand (historisch)",
-    "coursesTrendSubtitle": "Inschrijvingen — per maand (historisch)"
+    "financialTrendSubtitle": "JOD — per maand (historisch)"
   },
   "leaderboard": {
     "byCompletedOrders": "Op voltooide opdrachten",
     "bySpend": "Op totale uitgaven",
-    "byEnrolled": "Op inschrijvingen",
     "byTotalOrders": "Op totaal aantal opdrachten"
   },
   "bundle": {
     "insightsEmpty": "Onvoldoende inzichten uit de huidige gegevens — vernieuw het dashboard later.",
     "noCompareMetrics": "Geen vergelijkingscijfers beschikbaar.",
-    "trendsOperationalDesc": "Opdrachten, abonnementen, declaraties en cursusinschrijvingen — {{period}}.",
+    "trendsOperationalDesc": "Opdrachten, abonnementen en declaraties — {{period}}.",
     "detailAnalytics": "Gedetailleerde analyses",
-    "detailAnalyticsDesc": "Opdrachten, klanten, abonnementen, cursussen en financiën.",
+    "detailAnalyticsDesc": "Opdrachten, klanten, abonnementen en financiën.",
     "loadingData": "Gegevens laden…",
     "posthogUnavailable": "PostHog-gegevens zijn niet beschikbaar."
   },
@@ -256,8 +251,6 @@
     "suffixPayments": "Betalingen",
     "suffixClaim": "Declaratie",
     "suffixClaims": "Declaraties",
-    "suffixCourse": "Cursus",
-    "suffixCourses": "Cursussen",
     "suffixNotification": "Melding",
     "suffixNotifications": "Meldingen",
     "suffixTask": "Taak",
@@ -296,18 +289,6 @@
     "catShortage": {
       "text": "Categorie “{{name}}” heeft te weinig freelancers",
       "description": "Het aantal platformopdrachten in deze categorie is groter dan het aantal freelancers dat erin is geregistreerd"
-    },
-    "lowCourse": {
-      "text": "Cursus “{{title}}” heeft een laag voltooiingspercentage",
-      "description": "Cursussen met een voltooiing onder 35% bij 5 of meer ingeschrevenen"
-    },
-    "lowCourses": {
-      "text": "Cursussen met een laag voltooiingspercentage: {{count}}",
-      "description": "Cursussen met een voltooiing onder 35% bij 5 of meer ingeschrevenen"
-    },
-    "coursesStuck": {
-      "text": "Cursisten die boven 80% vastzitten zonder af te ronden: {{count}}",
-      "description": "Voortgang boven 80% van de cursus zonder deze af te ronden of het examen te halen"
     },
     "pendingClaims": {
       "text": "Declaraties in afwachting van beoordeling: {{count}}",
@@ -371,13 +352,18 @@
     "trendUp": "{{label}}: {{pct}} gestegen ten opzichte van de vorige maand.",
     "trendDown": "{{label}}: {{pct}} gedaald ten opzichte van de vorige maand.",
     "catShortage": "Categorie “{{name}}”: de vraag is groter dan het aanbod aan freelancers — kans om het aanbod uit te breiden.",
-    "coursesStuck": "Cursisten die boven 80% vastzitten: {{count}} — betere afrondingstrajecten kunnen de conversie verhogen.",
     "topPlan": "“{{plan}}” is het pakket met de meeste abonnees ({{count}}).",
     "posthogOff": "Activiteitsgegevens (PostHog) zijn niet beschikbaar — de cijfers hieronder komen uit de database."
   },
   "intelligence": {
-    "platformMetrics": { "title": "Platformcijfers", "scope": "Platformtotalen — {{period}}" },
-    "operationalTrends": { "title": "Operationele trends", "desc": "Opdrachten, abonnementen, declaraties en cursusinschrijvingen — {{period}}." },
+    "platformMetrics": {
+      "title": "Platformcijfers",
+      "scope": "Platformtotalen — {{period}}"
+    },
+    "operationalTrends": {
+      "title": "Operationele trends",
+      "desc": "Opdrachten, abonnementen en declaraties — {{period}}."
+    },
     "orders": {
       "title": "Opdrachtinzichten",
       "peak": "Piek in opdrachten: {{hour}} (aantal: {{count}}).",
@@ -444,23 +430,6 @@
       "topCountry": "Topland: {{name}} ({{count}}).",
       "pendingCount": "Wachten op activering: {{count}}."
     },
-    "courses": {
-      "title": "Cursussen en training",
-      "total": "Totaal aantal cursussen",
-      "published": "Gepubliceerd",
-      "drafts": "Concepten",
-      "lessons": "Lessen",
-      "students": "Cursisten",
-      "stuck80": "Vastgelopen boven 80%",
-      "examSubmissions": "Ingeleverde examens",
-      "examCompletion": "Examenvoltooiing %",
-      "avgLearning": "Gemiddelde leerduur",
-      "mostJoined": "Meeste deelnemers: {{title}}.",
-      "examRate": "Voltooiing eindexamen: {{rate}}%.",
-      "stuckLearners": "Cursisten vastgelopen boven 80%: {{count}}.",
-      "avgDuration": "Gemiddelde tijd om een les te voltooien: {{duration}}.",
-      "enrolled": "Ingeschreven"
-    },
     "categories": {
       "title": "Categorieën en diensten",
       "mostRequested": "Meest gevraagd",
@@ -500,8 +469,6 @@
       "pendingSubscriptions": "Abonnementen in afwachting",
       "orderRevenue": "Totale omzet uit opdrachten",
       "monthRevenue": "Omzet deze maand",
-      "courseCount": "Aantal cursussen",
-      "enrolledStudents": "Ingeschreven cursisten",
       "pendingClaims": "Openstaande declaraties"
     }
   },
@@ -535,9 +502,6 @@
     "extraAria": "Aanvullende vergelijkingen",
     "monthCompare": "Maandvergelijking",
     "monthCompareDesc": "Verandering sinds begin van de maand / t.o.v. vorige maand",
-    "coursesPath": "Cursustraject",
-    "coursesPathDefault": "Examenvoltooiing, publicatie en inschrijving",
-    "coursesMostJoined": "Meeste deelnemers: {{title}}",
     "distribution": "Activiteitsverdeling",
     "distributionDesc": "Klanten, freelancers en actieve projecten",
     "distributionClients": "Klanten",
@@ -556,13 +520,8 @@
       "pending_or_failed_payments": "Vastgelopen abonnementsbetalingen",
       "pending_claims_review": "Declaraties wachten op beoordeling",
       "orders_waiting_too_long": "Opdrachten over tijd zonder actie",
-      "inactive_subscribed_freelancers": "Freelancers met abonnement zonder activiteit",
-      "low_performing_courses": "Slecht presterende cursussen"
+      "inactive_subscribed_freelancers": "Freelancers met abonnement zonder activiteit"
     },
-    "stuckCourses": "Cursisten vastgelopen boven 80%",
-    "examComplete": "Examenvoltooiing",
-    "publishedCourses": "Gepubliceerde cursussen",
-    "enrolled": "Ingeschreven",
     "listAria": "Verdeling en lijst",
     "paidSubs": "Betaalde abonnementen",
     "searchPlaceholder": "Zoeken op naam of e-mail",
@@ -605,7 +564,15 @@
     "copySubscription": "Abonnementsstatus",
     "chartRevenueAria": "Grafiek van de recente dagomzet",
     "chartWeekAria": "Abonnees in de loop van de week",
-    "weekdays": ["zo", "ma", "di", "wo", "do", "vr", "za"]
+    "weekdays": [
+      "zo",
+      "ma",
+      "di",
+      "wo",
+      "do",
+      "vr",
+      "za"
+    ]
   },
   "time": {
     "midnight": "Middernacht",

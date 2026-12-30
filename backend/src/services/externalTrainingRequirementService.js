@@ -11,6 +11,8 @@ const { createAppError } = require("../utils/AppError");
 const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
 const { describeTraining, decideTrainingRequirement, FRESH_HOURS } = require("../utils/freelancerReadinessModel");
 
+/** Installed apps without a training screen show this text, so it says where to go. */
+const TRAINING_REQUIRED_MESSAGE = "أكمل التدريب المهني أولاً من حسابك على orderzhouse.com ثم قدّم على الطلبات.";
 const MISSING_SCHEMA = new Set(["42P01", "42703"]);
 const DISABLED = Object.freeze({ applies: false, satisfied: true, reason: "enforcement_disabled" });
 const enforcementActive = (config, now = new Date()) =>
@@ -103,7 +105,8 @@ async function getExternalTrainingRequirement(freelancerUserId, client = null, c
 async function assertExternalTraining(freelancerUserId, client = null) {
   const requirement = await getExternalTrainingRequirement(freelancerUserId, client);
   if (requirement.applies && !requirement.satisfied) {
-    throw createAppError("أكمل التدريب المهني أولاً.", 403, {
+    // Not 403: installed apps replace the text of a 403 on articles with "no permission".
+    throw createAppError(TRAINING_REQUIRED_MESSAGE, 409, {
       exposeToClient: true,
       publicCode: "MEMBERSHIP_TRAINING_REQUIRED",
       meta: { provider: "studyzhouse", state: requirement.reason },
@@ -145,6 +148,7 @@ async function noteWorkAccepted(freelancerUserId, client = null) {
 }
 
 module.exports = {
+  TRAINING_REQUIRED_MESSAGE,
   loadExternalTrainingRecords,
   evaluateRecords,
   getExternalTrainingRequirement,

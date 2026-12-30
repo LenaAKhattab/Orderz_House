@@ -4,26 +4,16 @@ function isBlank(value) {
   return !String(value || "").trim();
 }
 
-function areRequiredCoursesComplete(coursesAgg) {
-  if (!coursesAgg) return false;
-  const total = Number(coursesAgg.total) || 0;
-  if (total === 0) return true;
-  const completed = Number(coursesAgg.completed) || 0;
-  const pendingFinalTest = Number(coursesAgg.pendingFinalTest) || 0;
-  return completed === total && pendingFinalTest === 0;
-}
-
 /**
  * Display-only facts from existing freelancer rows. Never used for payments.
  */
-function buildFreelancerFacts({ userRow, subscription, coursesAgg, welcomeCompleted = false } = {}) {
+function buildFreelancerFacts({ userRow, subscription, trainingComplete = true, welcomeCompleted = false } = {}) {
   const activation = String(subscription?.activationStatus || "").trim().toLowerCase();
   const activated = activation === "company_approved";
   const activationPending = activation === "company_pending";
   const activationRejected = activation === "company_rejected";
   const profileIncomplete = isBlank(userRow?.first_name) || isBlank(userRow?.family_name);
   const verificationIncomplete = userRow?.email_verified === false;
-  const trainingComplete = areRequiredCoursesComplete(coursesAgg);
   const trainingIncomplete = !trainingComplete;
   const activationNotRequested =
     !activated && !activationPending && !activationRejected && trainingComplete && !profileIncomplete && !verificationIncomplete;
@@ -166,7 +156,6 @@ function statusPayload(facts) {
 }
 
 module.exports = {
-  areRequiredCoursesComplete,
   buildFreelancerFacts,
   conditionMatches,
   resolveAccountStatusKey,

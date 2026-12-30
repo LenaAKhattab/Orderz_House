@@ -43,7 +43,6 @@ const {
   applyMarketplaceMembershipCheckoutSessionCompleted,
 } = require("../src/services/marketplaceMembershipCheckoutService");
 const { tierFromSubscriptionPlan } = require("../src/services/canonicalCurrentMembershipDisplay");
-const { normalizeMembershipTierForCourses } = require("../src/services/coursePlanEligibilityService");
 
 const root = path.join(__dirname, "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
@@ -205,7 +204,6 @@ describe("Annual SILVER parity — migration 207 + entitlement tier", () => {
       assert.equal(resolveEntitlementTierCode(t), t, "other tiers unchanged");
     }
     assert.equal(defaultArticleAccessLevelForTier("annual_basic"), defaultArticleAccessLevelForTier("silver"));
-    assert.equal(normalizeMembershipTierForCourses("annual_basic"), normalizeMembershipTierForCourses("silver"));
     for (const [file, pattern] of [
       ["src/services/freelancerActivationEngineService.js", /const tier = resolveEntitlementTierCode\(rows\[0\]\?\.tier_code\)/],
       ["src/services/freelancerActivationFairDistributionService.js", /const tier = resolveEntitlementTierCode\(row\.tier_code\)/],
@@ -555,7 +553,7 @@ describe("Priced bid INSERT — single parameter type for moderation_status", ()
   });
 });
 
-describe("Annual Basic — canonical resolver / display / courses", () => {
+describe("Annual Basic — canonical resolver / display", () => {
   it("bridge plan name resolves to ANNUAL_BASIC; special offers do not", () => {
     assert.equal(tierFromSubscriptionPlan({ name: "marketplace_membership_annual_basic" }), "ANNUAL_BASIC");
     assert.equal(tierFromSubscriptionPlan({ name: "marketplace_membership_silver" }), "SILVER");
@@ -566,9 +564,5 @@ describe("Annual Basic — canonical resolver / display / courses", () => {
     const src = read("src/services/marketplacePlanRestrictionsService.js");
     assert.doesNotMatch(src, /\(starter\|silver\|pro\|elite\)/);
     assert.doesNotMatch(src, /IN \('STARTER','SILVER','PRO','ELITE'\)/);
-  });
-
-  it("course gating treats Annual SILVER as SILVER (no auto-enrolment)", () => {
-    assert.equal(normalizeMembershipTierForCourses("annual_basic"), "silver");
   });
 });

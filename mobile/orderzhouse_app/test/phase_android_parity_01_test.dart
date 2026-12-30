@@ -1,10 +1,5 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:orderzhouse_app/features/courses/data/course_access.dart';
-import 'package:orderzhouse_app/features/courses/data/course_models.dart';
-import 'package:orderzhouse_app/features/courses/presentation/course_details_screen.dart';
-import 'package:orderzhouse_app/features/courses/presentation/courses_screen.dart';
 import 'package:orderzhouse_app/features/freelancer/data/plan_upgrade_cta.dart';
 import 'package:orderzhouse_app/features/freelancer/data/pool_order_participation_helpers.dart';
 import 'package:orderzhouse_app/features/freelancer/presentation/plan_upgrade_required_cta.dart';
@@ -14,92 +9,6 @@ import 'package:orderzhouse_app/features/special_offer/presentation/special_offe
 import 'package:orderzhouse_app/features/special_offer/presentation/special_offer_refund_modal.dart';
 
 void main() {
-  group('Course gating parity', () {
-    test('parses isLockedByPlan and requiredTierCode', () {
-      final course = FreelancerCourseSummary.fromJson({
-        'id': '4',
-        'title': 'دورة مقفلة',
-        'isLockedByPlan': true,
-        'canAccess': false,
-        'requiredTierCode': 'silver',
-        'upgradeRequired': true,
-        'upgradePath': '/dashboard/freelancer/plans',
-      });
-
-      expect(course.isLockedByPlan, isTrue);
-      expect(course.requiredTierCode, 'silver');
-      expect(course.upgradeRequired, isTrue);
-      expect(course.isAccessible, isFalse);
-    });
-
-    test('accessible course with canAccess=true remains open', () {
-      final course = FreelancerCourseSummary.fromJson({
-        'id': '8',
-        'title': 'كيفية إنشاء مقال',
-        'isLockedByPlan': false,
-        'canAccess': true,
-      });
-      expect(course.isAccessible, isTrue);
-    });
-
-    testWidgets('locked course shows plan-lock copy and upgrade CTA', (tester) async {
-      var opened = false;
-      final course = FreelancerCourseSummary.fromJson({
-        'id': '4',
-        'title': 'دورة كتابة',
-        'isLockedByPlan': true,
-        'canAccess': false,
-      });
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: FreelancerCourseCard(
-              course: course,
-              onOpen: () => opened = true,
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text(coursePlanLockMessageAr), findsOneWidget);
-      expect(find.text(coursePlanLockCtaAr), findsOneWidget);
-      await tester.tap(find.text('دورة كتابة'));
-      await tester.pump();
-      expect(opened, isFalse);
-    });
-
-    test('COURSE_PLAN_UPGRADE_REQUIRED maps to locked message', () {
-      final err = DioException(
-        requestOptions: RequestOptions(path: '/freelancer/courses/3'),
-        response: Response(
-          requestOptions: RequestOptions(path: '/freelancer/courses/3'),
-          statusCode: 403,
-          data: {'code': coursePlanUpgradeRequiredCode},
-        ),
-      );
-      expect(mapCourseAccessErrorMessage(err), coursePlanLockMessageAr);
-      expect(courseLockCtaForError(err), coursePlanLockCtaAr);
-    });
-
-    testWidgets('403 locked body uses plan upgrade copy', (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CourseLockedAccessBody(
-              title: 'دورة',
-              message: coursePlanLockMessageAr,
-              ctaLabel: coursePlanLockCtaAr,
-              onUpgrade: () {},
-            ),
-          ),
-        ),
-      );
-      expect(find.text(coursePlanLockMessageAr), findsOneWidget);
-      expect(find.text(coursePlanLockCtaAr), findsOneWidget);
-    });
-  });
-
   group('Pool order CTA parity', () {
     test('PLAN_TOO_LOW copy and upgrade button', () {
       final order = PoolOrder(

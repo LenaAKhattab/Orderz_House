@@ -10,7 +10,6 @@ const {
   patchAccountValidators,
   patchIdentityValidators,
   patchMembershipValidators,
-  patchTrainingValidators,
   bulkActionsValidators,
 } = require("../validators/superAdminUsersControlValidators");
 
@@ -50,13 +49,6 @@ router.patch(
   patchMembershipValidators,
   validateRequest,
   controller.patchMembership,
-);
-router.patch(
-  "/users/:userId/training",
-  ...writeGuard,
-  patchTrainingValidators,
-  validateRequest,
-  controller.patchTraining,
 );
 router.post(
   "/users/bulk-actions",

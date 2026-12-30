@@ -1,5 +1,5 @@
 import '../../../core/i18n/i18n.dart';
-// Phase A10 / M1 / Android-Parity-01 — Plan upgrade CTA helpers for pool/order/course locks.
+// Phase A10 / M1 / Android-Parity-01 — Plan upgrade CTA helpers for pool/order locks.
 
 String get planUpgradeDefaultHeadlineAr => tr('هذا الطلب متاح لباقات أعلى. قم بترقية خطتك لاستلامه.');
 String get planUpgradeDefaultActionAr => tr('ترقية الخطة');
@@ -11,13 +11,9 @@ String get planTooLowHeadlineAr => tr('قيمة هذا الطلب أعلى من 
 String get noActivePlanHeadlineAr => tr('فعّل باقتك لاستلام الطلبات');
 String get internalPlanConfigHeadlineAr => tr('تعذر التحقق من أهلية خطتك حالياً. يرجى التواصل مع الدعم.');
 
-String get coursePlanUpgradeHeadlineAr => tr('هذه الدورة متاحة لباقات أعلى');
-String get coursePlanUpgradeButtonAr => tr('ترقية الباقة');
-
 const _planLockReasons = {
   'ARTICLE_ACCESS_LEVEL_INSUFFICIENT',
   'ARTICLE_NO_USABLE_MEMBERSHIP',
-  'COURSE_PLAN_UPGRADE_REQUIRED',
   'plan_locked',
   'PLAN_LOCKED',
   'isLockedByPlan',
@@ -36,6 +32,7 @@ const _nonPlanBlockReasons = {
   'EMAIL_NOT_VERIFIED',
   'COMPANY_APPROVAL_REQUIRED',
   'TRAINING_REQUIRED',
+  'MEMBERSHIP_TRAINING_REQUIRED',
   'CAMPAIGN_PAUSED',
   'ACTIVATION_CAMPAIGN_PAUSED',
   'ACTIVATION_ENGINE_GATED',
@@ -118,15 +115,6 @@ PlanUpgradeCtaCopy buildPlanUpgradeCopy({
     return PlanUpgradeCtaCopy(
       headline: noActivePlanHeadlineAr,
       button: planUpgradeViewPlansButtonAr,
-    );
-  }
-
-  if (code == 'COURSE_PLAN_UPGRADE_REQUIRED') {
-    return PlanUpgradeCtaCopy(
-      headline: coursePlanUpgradeHeadlineAr,
-      button: coursePlanUpgradeButtonAr,
-      requiredTierCode: tier,
-      tierHint: tierLabel != null ? tr('متاحة بعد ترقية الباقة') : null,
     );
   }
 

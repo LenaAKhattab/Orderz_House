@@ -36,11 +36,6 @@ import FreelancerNavIcon from "../components/layout/FreelancerNavIcon";
 import NotificationsBell from "../components/notifications/NotificationsBell";
 
 import useUnreadNotificationsCount from "../hooks/useUnreadNotificationsCount";
-import {
-  ensureFreelancerCoursesFocus,
-  getFreelancerCoursesFocusCached,
-  subscribeFreelancerCoursesFocus,
-} from "../utils/freelancerCoursesFocusCache";
 
 import { useTranslation } from "../i18n/LanguageProvider";
 import LanguageSwitcher from "../components/layout/LanguageSwitcher";
@@ -50,8 +45,6 @@ import { getInstitutionMembershipRequest } from "../services/api";
 import "../styles/dashboardTokens.css";
 import "../styles/freelancerDashboardShell.css";
 import "../styles/dashboardHub.css";
-
-const FREELANCER_COURSES_PATH = "/dashboard/freelancer/courses";
 
 /** Settings route remains available; hidden from profile menu for now. */
 const SHOW_PROFILE_MENU_SETTINGS = false;
@@ -148,11 +141,6 @@ export default function FreelancerDashboardLayout() {
     };
   }, [isClient, user]);
 
-  // Hides the menu entry only; the pages and their records stay reachable.
-  const [legacyCoursesRetired, setLegacyCoursesRetired] = useState(
-    () => Boolean(getFreelancerCoursesFocusCached()?.legacyCoursesRetired),
-  );
-
   const shellConfig = useMemo(() => {
 
     if (isClient) {
@@ -178,9 +166,7 @@ export default function FreelancerDashboardLayout() {
     return {
 
       navMain: FREELANCER_NAV_MAIN.filter(
-        (item) =>
-          (!item.requiresInstitutionMembership || isInstitutionMember) &&
-          !(legacyCoursesRetired && item.to === FREELANCER_COURSES_PATH),
+        (item) => !item.requiresInstitutionMembership || isInstitutionMember,
       ),
 
       navFooter: FREELANCER_NAV_FOOTER,
@@ -195,7 +181,7 @@ export default function FreelancerDashboardLayout() {
 
     };
 
-  }, [isClient, isInstitutionMember, legacyCoursesRetired]);
+  }, [isClient, isInstitutionMember]);
 
 
 
@@ -210,45 +196,6 @@ export default function FreelancerDashboardLayout() {
   const userMenuRef = useRef(null);
 
   const { count: unreadCount } = useUnreadNotificationsCount(Boolean(user));
-  const [coursesNavBadgeKey, setCoursesNavBadgeKey] = useState(
-    () => getFreelancerCoursesFocusCached()?.sidebarBadgeKey || null,
-  );
-
-  useEffect(() => {
-    if (isClient) return undefined;
-    const sync = (focus) => {
-      setCoursesNavBadgeKey(focus?.sidebarBadgeKey || null);
-      setLegacyCoursesRetired(Boolean(focus?.legacyCoursesRetired));
-    };
-    const unsub = subscribeFreelancerCoursesFocus(sync);
-    sync(getFreelancerCoursesFocusCached());
-
-    let cancelled = false;
-    const loadFocus = () => {
-      if (cancelled) return;
-      void ensureFreelancerCoursesFocus().then(sync);
-    };
-
-    let idleId = null;
-    let timerId = null;
-    if (typeof window !== "undefined" && typeof window.requestIdleCallback === "function") {
-      idleId = window.requestIdleCallback(loadFocus, { timeout: 4000 });
-    } else if (typeof window !== "undefined") {
-      timerId = window.setTimeout(loadFocus, 1500);
-    }
-
-    return () => {
-      cancelled = true;
-      unsub();
-      if (idleId != null && typeof window.cancelIdleCallback === "function") {
-        window.cancelIdleCallback(idleId);
-      }
-      if (timerId != null) window.clearTimeout(timerId);
-    };
-  }, [isClient]);
-
-  const coursesNavBadge = coursesNavBadgeKey ? t(coursesNavBadgeKey) : null;
-
   useEffect(() => {
     queueMicrotask(() => {
       setSidebarCollapsed(readSidebarCollapsedPreference(shellConfig.sidebarCollapsedKey));
@@ -496,9 +443,7 @@ export default function FreelancerDashboardLayout() {
 
                       <span className="fdl-navlink__label">{label}</span>
 
-                      {!isClient && item.to === FREELANCER_COURSES_PATH && coursesNavBadge ? (
-                        <span className="fdl-nav-badge fdl-nav-badge--courses">{coursesNavBadge}</span>
-                      ) : badge ? (
+                      {badge ? (
                         <span className="fdl-nav-badge">{badge}</span>
                       ) : null}
 

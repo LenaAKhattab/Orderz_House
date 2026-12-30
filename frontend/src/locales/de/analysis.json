@@ -160,7 +160,6 @@
     "financial": "Aus Daten zu Abrechnungsanträgen",
     "freelancers": "Aus Freelancer-Daten",
     "categories": "Aus Kategoriedaten",
-    "courses": "Aus Kursdaten",
     "growth": "Aus Wachstumskennzahlen",
     "quality": "Aus Auftragsdaten",
     "supply": "Aus Angebots- und Nachfragedaten",
@@ -202,13 +201,11 @@
     "ordersCount": "Anzahl Aufträge",
     "subscriptionsCount": "Anzahl Abonnements",
     "financialClaims": "Abrechnungsanträge",
-    "courseEnrollments": "Kursanmeldungen",
     "revenue": "Umsatz",
     "visitors": "Besuche",
     "newOrders": "Neue Aufträge",
     "unitOrder": "Auftrag",
     "unitSubscription": "Abonnement",
-    "unitEnrollment": "Anmeldung",
     "unitVisit": "Besuch",
     "unitJod": "JOD",
     "scopeLast30Daily": "Letzte 30 Tage (täglich)",
@@ -218,21 +215,19 @@
     "noPointsForPeriod": "Keine Datenpunkte für diesen Zeitraum.",
     "ordersTrendSubtitle": "Aufträge — letzte 30 Tage (täglich)",
     "subscriptionsTrendSubtitle": "Abonnements — monatlich (historisch)",
-    "financialTrendSubtitle": "JOD — monatlich (historisch)",
-    "coursesTrendSubtitle": "Anmeldungen — monatlich (historisch)"
+    "financialTrendSubtitle": "JOD — monatlich (historisch)"
   },
   "leaderboard": {
     "byCompletedOrders": "Nach abgeschlossenen Aufträgen",
     "bySpend": "Nach Gesamtausgaben",
-    "byEnrolled": "Nach Anmeldungen",
     "byTotalOrders": "Nach Aufträgen gesamt"
   },
   "bundle": {
     "insightsEmpty": "Die aktuellen Daten liefern nicht genügend Erkenntnisse — aktualisieren Sie das Dashboard später.",
     "noCompareMetrics": "Keine Vergleichskennzahlen verfügbar.",
-    "trendsOperationalDesc": "Aufträge, Abonnements, Abrechnungsanträge und Kursanmeldungen — {{period}}.",
+    "trendsOperationalDesc": "Aufträge, Abonnements und Abrechnungsanträge — {{period}}.",
     "detailAnalytics": "Detaillierte Analysen",
-    "detailAnalyticsDesc": "Aufträge, Kunden, Abonnements, Kurse und Finanzen.",
+    "detailAnalyticsDesc": "Aufträge, Kunden, Abonnements und Finanzen.",
     "loadingData": "Daten werden geladen…",
     "posthogUnavailable": "PostHog-Daten sind nicht verfügbar."
   },
@@ -256,8 +251,6 @@
     "suffixPayments": "Zahlungen",
     "suffixClaim": "Abrechnungsantrag",
     "suffixClaims": "Abrechnungsanträge",
-    "suffixCourse": "Kurs",
-    "suffixCourses": "Kurse",
     "suffixNotification": "Benachrichtigung",
     "suffixNotifications": "Benachrichtigungen",
     "suffixTask": "Aufgabe",
@@ -296,18 +289,6 @@
     "catShortage": {
       "text": "In der Kategorie „{{name}}“ fehlen Freelancer",
       "description": "Die Plattform-Aufträge in dieser Kategorie übersteigen die Zahl der dort registrierten Freelancer"
-    },
-    "lowCourse": {
-      "text": "Kurs „{{title}}“ hat eine niedrige Abschlussquote",
-      "description": "Kurse mit einer Abschlussquote unter 35 % bei mindestens 5 Teilnehmern"
-    },
-    "lowCourses": {
-      "text": "Kurse mit niedriger Abschlussquote: {{count}}",
-      "description": "Kurse mit einer Abschlussquote unter 35 % bei mindestens 5 Teilnehmern"
-    },
-    "coursesStuck": {
-      "text": "Lernende über 80 % ohne Abschluss: {{count}}",
-      "description": "Fortschritt über 80 % des Kurses ohne Abschluss oder bestandene Prüfung"
     },
     "pendingClaims": {
       "text": "Abrechnungsanträge zur Prüfung: {{count}}",
@@ -371,13 +352,18 @@
     "trendUp": "{{label}} ist im Vergleich zum Vormonat um {{pct}} gestiegen.",
     "trendDown": "{{label}} ist im Vergleich zum Vormonat um {{pct}} gesunken.",
     "catShortage": "Kategorie „{{name}}“: Die Nachfrage übersteigt das Freelancer-Angebot — Chance, das Angebot auszubauen.",
-    "coursesStuck": "Lernende über 80 % ohne Abschluss: {{count}} — bessere Abschlusswege können die Conversion steigern.",
     "topPlan": "„{{plan}}“ ist das meistabonnierte Paket (Abonnenten: {{count}}).",
     "posthogOff": "Aktivitätsdaten (PostHog) sind nicht verfügbar — die folgenden Zahlen stammen aus der Datenbank."
   },
   "intelligence": {
-    "platformMetrics": { "title": "Plattformkennzahlen", "scope": "Plattformsummen — {{period}}" },
-    "operationalTrends": { "title": "Betriebliche Trends", "desc": "Aufträge, Abonnements, Abrechnungsanträge und Kursanmeldungen — {{period}}." },
+    "platformMetrics": {
+      "title": "Plattformkennzahlen",
+      "scope": "Plattformsummen — {{period}}"
+    },
+    "operationalTrends": {
+      "title": "Betriebliche Trends",
+      "desc": "Aufträge, Abonnements und Abrechnungsanträge — {{period}}."
+    },
     "orders": {
       "title": "Auftragsanalyse",
       "peak": "Auftragsspitze: {{hour}} (Aufträge: {{count}}).",
@@ -444,23 +430,6 @@
       "topCountry": "Top-Land: {{name}} ({{count}}).",
       "pendingCount": "Aktivierung ausstehend: {{count}}."
     },
-    "courses": {
-      "title": "Kurse und Training",
-      "total": "Kurse gesamt",
-      "published": "Veröffentlicht",
-      "drafts": "Entwürfe",
-      "lessons": "Lektionen",
-      "students": "Teilnehmer",
-      "stuck80": "Über 80 % ohne Abschluss",
-      "examSubmissions": "Prüfungsabgaben",
-      "examCompletion": "Prüfungsabschluss %",
-      "avgLearning": "Durchschnittliche Lerndauer",
-      "mostJoined": "Meiste Teilnehmer: {{title}}.",
-      "examRate": "Abschlussprüfung absolviert: {{rate}} %.",
-      "stuckLearners": "Lernende über 80 % ohne Abschluss: {{count}}.",
-      "avgDuration": "Durchschnittliche Dauer bis zum Lektionsabschluss: {{duration}}.",
-      "enrolled": "Angemeldet"
-    },
     "categories": {
       "title": "Kategorien und Leistungen",
       "mostRequested": "Meistgefragt",
@@ -500,8 +469,6 @@
       "pendingSubscriptions": "Ausstehende Abonnements",
       "orderRevenue": "Gesamtumsatz aus Aufträgen",
       "monthRevenue": "Umsatz diesen Monat",
-      "courseCount": "Anzahl Kurse",
-      "enrolledStudents": "Angemeldete Teilnehmer",
       "pendingClaims": "Ausstehende Abrechnungsanträge"
     }
   },
@@ -535,9 +502,6 @@
     "extraAria": "Weitere Vergleiche",
     "monthCompare": "Monatsvergleich",
     "monthCompareDesc": "Veränderung seit Monatsanfang / im Vergleich zum Vormonat",
-    "coursesPath": "Kursverlauf",
-    "coursesPathDefault": "Prüfungsabschluss, Veröffentlichung und Anmeldungen",
-    "coursesMostJoined": "Meiste Teilnehmer: {{title}}",
     "distribution": "Aktivitätsverteilung",
     "distributionDesc": "Kunden, Freelancer und aktive Projekte",
     "distributionClients": "Kunden",
@@ -556,13 +520,8 @@
       "pending_or_failed_payments": "Hängende Abonnementzahlungen",
       "pending_claims_review": "Abrechnungsanträge warten auf Prüfung",
       "orders_waiting_too_long": "Überfällige Aufträge ohne Bearbeitung",
-      "inactive_subscribed_freelancers": "Abonnierte Freelancer ohne Aktivität",
-      "low_performing_courses": "Leistungsschwache Kurse"
+      "inactive_subscribed_freelancers": "Abonnierte Freelancer ohne Aktivität"
     },
-    "stuckCourses": "Lernende über 80 % ohne Abschluss",
-    "examComplete": "Prüfungsabschluss",
-    "publishedCourses": "Veröffentlichte Kurse",
-    "enrolled": "Angemeldet",
     "listAria": "Verteilung und Liste",
     "paidSubs": "Bezahlte Abonnements",
     "searchPlaceholder": "Nach Name oder E-Mail suchen",
@@ -605,7 +564,15 @@
     "copySubscription": "Abonnementstatus",
     "chartRevenueAria": "Diagramm der Tagesumsätze der letzten Tage",
     "chartWeekAria": "Abonnenten im Wochenverlauf",
-    "weekdays": ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
+    "weekdays": [
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa"
+    ]
   },
   "time": {
     "midnight": "0 Uhr",

@@ -73,13 +73,11 @@
       "sub": {
         "freelancers": "طلب مكتمل",
         "clients": "إنفاق",
-        "courses": "مسجل",
         "categories": "طلب"
       },
       "titles": {
         "freelancers": "أفضل المستقلين",
         "clients": "أفضل العملاء",
-        "courses": "أفضل الدورات",
         "categories": "أفضل الفئات"
       }
     },

@@ -304,7 +304,6 @@
 .aos-extra-grid {
   display: grid;
   gap: 0.65rem;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .aos-chart__empty {
@@ -1048,8 +1047,7 @@
 @media (max-width: 1100px) {
   .aos-mid-grid,
   .aos-bot-grid,
-  .aos-insight-grid,
-  .aos-extra-grid {
+  .aos-insight-grid {
     grid-template-columns: 1fr;
   }
 }

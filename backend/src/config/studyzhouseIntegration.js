@@ -39,7 +39,6 @@ function getStudyzhouseConfig(env = process.env) {
     shadowEnabled: truthy(env.STUDYZHOUSE_SHADOW_ENABLED),
     guidedOverviewEnabled: truthy(env.FREELANCER_GUIDED_OVERVIEW_ENABLED),
     enforcementEnabled: truthy(env.STUDYZHOUSE_ENFORCEMENT_ENABLED),
-    legacyCoursesRetired: truthy(env.LEGACY_COURSES_RETIRED),
     /** When the rule starts. It is not an exemption by registration date. Missing or invalid = not started. */
     enforcementStartsAt: parseInstant(env.STUDYZHOUSE_ENFORCEMENT_STARTS_AT),
     entitlementSources: ENTITLEMENT_SOURCES.filter((s) => sources.includes(s)),

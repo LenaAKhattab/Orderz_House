@@ -31,13 +31,11 @@
       "referrals": "الإحالات والأرباح",
       "plans": "الباقات",
       "messages": "رسائلي",
-      "courses": "الدورات",
       "gettingStarted": "مركز البداية",
       "articles": "المقالات",
       "problemsSuggestions": "المشاكل والاقتراحات",
       "panelTitle": "لوحة المستقل",
       "requestDetails": "تفاصيل الطلب",
-      "courseDetails": "الدورة",
       "sidebarAria": "قائمة لوحة المستقل"
     },
     "client": {
@@ -63,7 +61,6 @@
       "feedback": "المشاكل والاقتراحات",
       "internalRequests": "الطلبات الداخلية",
       "createInternalRequest": "إنشاء طلب داخلي",
-      "courses": "الدورات",
       "ads": "الإعلانات",
       "subscriptions": "تفعيل الاشتراكات (غير مستخدم)",
       "createRequest": "إنشاء طلب",
@@ -77,7 +74,7 @@
       "ordersOps": "الطلبات والعمليات",
       "financeAdmin": "المالية والإدارة",
       "usersSubscriptions": "المستخدمون والاشتراكات",
-      "contentTraining": "المحتوى والتدريب",
+      "contentTraining": "المحتوى",
       "websiteSettings": "إعدادات الموقع",
       "institutions": "المؤسسات",
       "administration": "الإدارة والتحكم"
@@ -95,7 +92,6 @@
       "bildazoAuthorLinks": "ربط حسابات Bildazo",
       "bidCredits": "العروض المتاحة",
       "planPages": "صفحات الباقات",
-      "courses": "الدورات",
       "ads": "الإعلانات",
       "subscriptions": "الاشتراكات",
       "subscriptionActivation": "تفعيل الاشتراكات (غير مستخدم)",
@@ -168,8 +164,6 @@
     "availableRequests": "الطلبات المتاحة",
     "myRequests": "طلباتي",
     "requestDetails": "تفاصيل الطلب",
-    "courses": "الدورات",
-    "courseDetails": "الدورة",
     "plans": "الباقات",
     "planPages": "صفحات الباقات",
     "internalRequests": "الطلبات الداخلية",
@@ -219,7 +213,6 @@
     "freelancerActivationRequests": "طلبات تفعيل المستقلين",
     "bildazoAuthorLinks": "ربط حسابات Bildazo",
     "bidCredits": "العروض المتاحة",
-    "manageCourses": "إدارة الدورات",
     "manageAds": "إدارة الإعلانات",
     "trainingSettings": "إعدادات الطلبات التجريبية",
     "trainingStatusRounds": "الحالة والجولات",
@@ -230,7 +223,6 @@
     "howItWorksFreelancer": "طريقة العمل كمستقل",
     "howItWorksClient": "طريقة الطلب للعميل",
     "accountSettings": "إعدادات الحساب",
-    "trainingCourses": "الدورات التدريبية",
     "orders": "الطلبات",
     "profile": "الملف الشخصي"
   },
@@ -1059,16 +1051,7 @@
     "claimsPending": "مطالبات قيد المراجعة",
     "weeklyActivity": "نشاط أسبوعي"
   },
-  "freelancer": {
-    "accountReadiness": {
-      "completeCoursesTitle": "أكمل الدورات المطلوبة أولاً",
-      "completeCoursesMessage": "يجب عليك مشاهدة الدورات المطلوبة وإكمالها، بما في ذلك الاختبار إن وجد، قبل أن تتمكن من بدء استلام الطلبات.",
-      "viewCourses": "عرض الدورات",
-      "coursesCompletedTitle": "تم إكمال الدورات",
-      "coursesCompletedPendingApprovalMessage": "تم إكمال الدورات المطلوبة. يمكنك الآن تفعيل حسابك بنفسك من صفحة تفعيل الحساب؛ يبدأ احتساب مدة الاشتراك من لحظة التفعيل.",
-      "reviewAccount": "تفعيل الحساب"
-    }
-  },
+  "freelancer": {},
   "whatsappOrders": {
     "navLabel": "طلبات واتساب",
     "badgeAria": "{{count}} بانتظار المراجعة",

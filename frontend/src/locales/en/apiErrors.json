@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "The paid membership term has ended.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "Paid membership training is not configured yet.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "Complete the required training configuration before requesting activation.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "Complete the required training first.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "Complete professional training from your dashboard first, then apply for orders.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "Pay the account verification fee before activating marketplace membership.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "Verification fee status could not be confirmed. Membership activation is blocked.",
     "MIGRATION_REQUIRED": "This feature requires a database update. Try again later.",

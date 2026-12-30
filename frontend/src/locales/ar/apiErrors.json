@@ -241,7 +241,7 @@
     "MEMBERSHIP_TERM_ENDED": "انتهت مدة العضوية المدفوعة.",
     "MEMBERSHIP_TRAINING_CONFIG_MISSING": "تدريب العضوية المدفوعة غير مضبوط بعد.",
     "MEMBERSHIP_TRAINING_NOT_CONFIGURED": "أكمل إعداد التدريب المطلوب قبل طلب التفعيل.",
-    "MEMBERSHIP_TRAINING_REQUIRED": "أكمل التدريب المطلوب أولاً.",
+    "MEMBERSHIP_TRAINING_REQUIRED": "أكمل التدريب المهني أولاً من لوحة التحكم، ثم قدّم على الطلبات.",
     "MEMBERSHIP_VERIFICATION_FEE_REQUIRED": "ادفع رسوم توثيق الحساب قبل تفعيل عضوية السوق.",
     "MEMBERSHIP_VERIFICATION_FEE_UNAVAILABLE": "تعذر التحقق من حالة رسوم التوثيق. تفعيل العضوية متوقف.",
     "MIGRATION_REQUIRED": "هذه الميزة تتطلب تحديثاً لقاعدة البيانات. حاول لاحقاً.",

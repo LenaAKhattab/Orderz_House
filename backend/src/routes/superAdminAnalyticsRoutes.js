@@ -47,7 +47,6 @@ router.get(
   ...plansIntelGuard,
   superAdminAnalyticsController.getDashboardIntelligenceSubscriptions,
 );
-router.get("/dashboard/intelligence/courses", ...overviewGuard, superAdminAnalyticsController.getDashboardIntelligenceCourses);
 router.get("/dashboard/intelligence/categories", ...overviewGuard, superAdminAnalyticsController.getDashboardIntelligenceCategories);
 router.get("/dashboard/intelligence/financial", ...overviewGuard, superAdminAnalyticsController.getDashboardIntelligenceFinancial);
 router.get("/dashboard/intelligence/attention", ...overviewGuard, superAdminAnalyticsController.getDashboardIntelligenceAttention);

@@ -42,18 +42,17 @@ describe("super admin users control — routes & permissions", () => {
     assert.match(routesSrc, /\/users\/:userId\/account/);
     assert.match(routesSrc, /\/users\/:userId\/identity/);
     assert.match(routesSrc, /\/users\/:userId\/membership/);
-    assert.match(routesSrc, /\/users\/:userId\/training/);
+    assert.doesNotMatch(routesSrc, /\/users\/:userId\/training/);
     assert.match(routesSrc, /\/users\/bulk-actions/);
   });
 });
 
 describe("super admin users control — validators require reason", () => {
-  it("requires reason for account/identity/membership/training/bulk", () => {
+  it("requires reason for account/identity/membership/bulk", () => {
     assert.match(validatorsSrc, /reasonBody/);
     assert.match(validatorsSrc, /patchAccountValidators/);
     assert.match(validatorsSrc, /patchIdentityValidators/);
     assert.match(validatorsSrc, /patchMembershipValidators/);
-    assert.match(validatorsSrc, /patchTrainingValidators/);
     assert.match(validatorsSrc, /bulkActionsValidators/);
     assert.match(validatorsSrc, /isLength\(\{\s*min:\s*3/);
   });
@@ -87,9 +86,9 @@ describe("super admin users control — safety architecture", () => {
     assert.doesNotMatch(serviceSrc, /wallet_balance|settlement_balance/i);
   });
 
-  it("training overrides are marked as admin override", () => {
-    assert.match(serviceSrc, /ADMIN_OVERRIDE/);
-    assert.match(serviceSrc, /mark_course_completed|mark_final_test_passed/);
+  it("shows StudyzHouse training read-only: staff cannot mark it as done", () => {
+    assert.match(serviceSrc, /studyzhouseTraining/);
+    assert.doesNotMatch(serviceSrc, /course_assignments|course_lesson_progress|studyzhouse_qualification_snapshots/);
   });
 });
 
@@ -107,23 +106,5 @@ describe("super admin users control — requireReason unit", () => {
     const { requireReason } = require("../src/services/superAdminUsersControlService");
     assert.throws(() => requireReason("ab"), /سبب|REASON|3/i);
     assert.equal(requireReason("سبب كافٍ للاختبار"), "سبب كافٍ للاختبار");
-  });
-});
-
-describe("super admin users control — course helpers", () => {
-  it("detects pending final tests and completed status", () => {
-    const {
-      aggregateCoursesForAdmin,
-      isCourseFinalTestPending,
-    } = require("../src/utils/superAdminUsersCourseHelpers");
-    const pending = {
-      isTestingEnabled: true,
-      courseCompletedAt: null,
-      progress: { completedLessons: 5, totalLessons: 5 },
-    };
-    assert.equal(isCourseFinalTestPending(pending), true);
-    const agg = aggregateCoursesForAdmin([pending]);
-    assert.equal(agg.pendingFinalTest, 1);
-    assert.equal(agg.status, "pending_final_test");
   });
 });

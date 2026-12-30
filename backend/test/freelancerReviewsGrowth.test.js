@@ -21,7 +21,7 @@ describe("reviews in growth bundle", () => {
       performance: { completedOrders: 10, completionRate: 90, hasOrderHistory: true },
       profileCompletion: { percentage: 80 },
       eligibility: { eligible: true },
-      coursesSummary: { completed: 2 },
+      trainingsCompleted: 2,
       earningsSummary: {},
       reviewsSummary: {
         totalReviews: 5,

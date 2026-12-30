@@ -160,7 +160,6 @@
     "financial": "From financial claims data",
     "freelancers": "From Freelancer data",
     "categories": "From category data",
-    "courses": "From course data",
     "growth": "From growth metrics",
     "quality": "From Orders data",
     "supply": "From supply and demand data",
@@ -202,13 +201,11 @@
     "ordersCount": "Orders count",
     "subscriptionsCount": "Subscriptions count",
     "financialClaims": "Financial claims",
-    "courseEnrollments": "Course enrollments",
     "revenue": "Revenue",
     "visitors": "Visits",
     "newOrders": "New Orders",
     "unitOrder": "Order",
     "unitSubscription": "Subscription",
-    "unitEnrollment": "Enrollment",
     "unitVisit": "Visit",
     "unitJod": "JOD",
     "scopeLast30Daily": "Last 30 days (daily)",
@@ -218,21 +215,19 @@
     "noPointsForPeriod": "No data points for this period.",
     "ordersTrendSubtitle": "Orders — last 30 days (daily)",
     "subscriptionsTrendSubtitle": "Subscriptions — monthly (historical)",
-    "financialTrendSubtitle": "JOD — monthly (historical)",
-    "coursesTrendSubtitle": "Enrollments — monthly (historical)"
+    "financialTrendSubtitle": "JOD — monthly (historical)"
   },
   "leaderboard": {
     "byCompletedOrders": "By completed Orders",
     "bySpend": "By total spend",
-    "byEnrolled": "By enrollments",
     "byTotalOrders": "By total Orders"
   },
   "bundle": {
     "insightsEmpty": "Not enough insights from current data — refresh the dashboard later.",
     "noCompareMetrics": "No comparison metrics available.",
-    "trendsOperationalDesc": "Orders, subscriptions, financial claims, and course enrollments — {{period}}.",
+    "trendsOperationalDesc": "Orders, subscriptions, and financial claims — {{period}}.",
     "detailAnalytics": "Detailed analytics",
-    "detailAnalyticsDesc": "Orders, Clients, subscriptions, courses, and finance.",
+    "detailAnalyticsDesc": "Orders, clients, subscriptions, and finance.",
     "loadingData": "Loading data…",
     "posthogUnavailable": "PostHog data is unavailable."
   },
@@ -256,8 +251,6 @@
     "suffixPayments": "Payments",
     "suffixClaim": "Claim",
     "suffixClaims": "Claims",
-    "suffixCourse": "Course",
-    "suffixCourses": "Courses",
     "suffixNotification": "Notification",
     "suffixNotifications": "Notifications",
     "suffixTask": "Task",
@@ -296,18 +289,6 @@
     "catShortage": {
       "text": "Category “{{name}}” is short on Freelancers",
       "description": "Platform Orders in this category exceed Freelancers registered in it"
-    },
-    "lowCourse": {
-      "text": "Course “{{title}}” has a low completion rate",
-      "description": "Courses with completion below 35% among 5+ enrollees"
-    },
-    "lowCourses": {
-      "text": "{{count}} courses with low completion rate",
-      "description": "Courses with completion below 35% among 5+ enrollees"
-    },
-    "coursesStuck": {
-      "text": "{{count}} learners stuck above 80% without finishing",
-      "description": "Progress above 80% of the course without completion or passing the exam"
     },
     "pendingClaims": {
       "text": "{{count}} claims awaiting review",
@@ -371,13 +352,18 @@
     "trendUp": "{{label}} increased {{pct}} compared to the previous month.",
     "trendDown": "{{label}} decreased {{pct}} compared to the previous month.",
     "catShortage": "Category “{{name}}”: demand exceeds Freelancer supply — opportunity to expand supply.",
-    "coursesStuck": "{{count}} learners stuck above 80% — improving completion paths may lift conversion.",
     "topPlan": "“{{plan}}” is the most subscribed plan ({{count}} subscribers).",
     "posthogOff": "Activity data (PostHog) is unavailable — figures below are from the database."
   },
   "intelligence": {
-    "platformMetrics": { "title": "Platform metrics", "scope": "Platform totals — {{period}}" },
-    "operationalTrends": { "title": "Operational trends", "desc": "Orders, subscriptions, financial claims, and course enrollments — {{period}}." },
+    "platformMetrics": {
+      "title": "Platform metrics",
+      "scope": "Platform totals — {{period}}"
+    },
+    "operationalTrends": {
+      "title": "Operational trends",
+      "desc": "Orders, subscriptions, and financial claims — {{period}}."
+    },
     "orders": {
       "title": "Order intelligence",
       "peak": "Order peak: {{hour}} ({{count}} Orders).",
@@ -444,23 +430,6 @@
       "topCountry": "Top country: {{name}} ({{count}}).",
       "pendingCount": "{{count}} pending activation."
     },
-    "courses": {
-      "title": "Courses and training",
-      "total": "Total courses",
-      "published": "Published",
-      "drafts": "Drafts",
-      "lessons": "Lessons",
-      "students": "Students",
-      "stuck80": "Stuck above 80%",
-      "examSubmissions": "Exam submissions",
-      "examCompletion": "Exam completion %",
-      "avgLearning": "Average learning duration",
-      "mostJoined": "Most joined: {{title}}.",
-      "examRate": "Final exam completion: {{rate}}%.",
-      "stuckLearners": "{{count}} learners stuck above 80%.",
-      "avgDuration": "Average lesson completion time: {{duration}}.",
-      "enrolled": "Enrolled"
-    },
     "categories": {
       "title": "Categories and services",
       "mostRequested": "Most requested",
@@ -500,8 +469,6 @@
       "pendingSubscriptions": "Pending subscriptions",
       "orderRevenue": "Total Order revenue",
       "monthRevenue": "Revenue this month",
-      "courseCount": "Course count",
-      "enrolledStudents": "Enrolled students",
       "pendingClaims": "Pending financial claims"
     }
   },
@@ -535,9 +502,6 @@
     "extraAria": "Additional comparisons",
     "monthCompare": "Month comparison",
     "monthCompareDesc": "Change since month start / vs previous month",
-    "coursesPath": "Courses path",
-    "coursesPathDefault": "Exam completion, publishing, and enrollment",
-    "coursesMostJoined": "Most joined: {{title}}",
     "distribution": "Activity distribution",
     "distributionDesc": "Clients, Freelancers, and active projects",
     "distributionClients": "Clients",
@@ -556,13 +520,8 @@
       "pending_or_failed_payments": "Stuck subscription payments",
       "pending_claims_review": "Financial claims awaiting review",
       "orders_waiting_too_long": "Orders overdue without action",
-      "inactive_subscribed_freelancers": "Subscribed Freelancers with no activity",
-      "low_performing_courses": "Low-performing courses"
+      "inactive_subscribed_freelancers": "Subscribed Freelancers with no activity"
     },
-    "stuckCourses": "Learners stuck above 80%",
-    "examComplete": "Exam completion",
-    "publishedCourses": "Published courses",
-    "enrolled": "Enrolled",
     "listAria": "Distribution and list",
     "paidSubs": "Paid subscriptions",
     "searchPlaceholder": "Search by name or email",
@@ -605,14 +564,22 @@
     "copySubscription": "Subscription status",
     "chartRevenueAria": "Recent daily revenue chart",
     "chartWeekAria": "Subscribers during the week",
-    "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ]
   },
   "time": {
     "midnight": "12 AM",
     "noon": "12 PM",
     "am": "{{hour}} AM",
     "pm": "{{hour}} PM"
-  },
+  },
   "platformScore": {
     "stable": "Steady",
     "down": "Monthly orders declined",

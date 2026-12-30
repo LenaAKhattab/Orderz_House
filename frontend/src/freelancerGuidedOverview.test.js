@@ -5,7 +5,9 @@ import {
   cardTrainingAction,
   daysUntil,
   isUsableReadiness,
+  isTrainingExempt,
   journeyProgress,
+  nextPollDelay,
   progressPercent,
   resolveGuidedAction,
 } from "./components/dashboard/hub/guided/guidedOverviewModel.js";
@@ -73,8 +75,11 @@ test("training buttons appear only when they lead somewhere", () => {
   assert.equal(resolveGuidedAction({ code: "start_training" }, {}, { entitled: false }).kind, "none");
   assert.deepEqual(resolveGuidedAction({ code: "start_training" }, {}, yes), { kind: "link_start", restart: false });
   assert.deepEqual(resolveGuidedAction({ code: "restart_linking" }, {}, yes), { kind: "link_start", restart: true });
-  assert.equal(resolveGuidedAction({ code: "enter_confirmation_code" }, { candidate: null }, yes).kind, "none");
-  assert.equal(resolveGuidedAction({ code: "enter_confirmation_code" }, { candidate: { id: "c" } }, yes).kind, "link_confirm");
+  for (const code of ["confirm_training_account", "enter_confirmation_code"]) {
+    assert.equal(resolveGuidedAction({ code }, { status: "link_pending" }, yes).kind, "link_code");
+    assert.equal(resolveGuidedAction({ code }, { status: "link_confirm" }, yes).kind, "link_code");
+    assert.equal(resolveGuidedAction({ code }, { status: "link_expired" }, yes).kind, "none");
+  }
   assert.equal(resolveGuidedAction({ code: "continue_lessons" }, { continueUrl: null }).kind, "none");
   assert.equal(resolveGuidedAction({ code: "wait_for_training" }, {}).kind, "none");
   assert.equal(resolveGuidedAction({ code: "wait_for_review" }, {}).kind, "none");
@@ -101,4 +106,45 @@ test("training can be started from its card whenever it is not the main step", (
   assert.equal(view("continue_lessons", "browse_orders", { continueUrl: null }), null);
   assert.equal(view(null, "browse_orders"), null);
   assert.equal(view(undefined, "browse_orders"), null);
+});
+
+test("training steps, exemption and every linking text exist in every locale", () => {
+  const steps = [...model.matchAll(/\{ key: "(link|lessons_tasks|assessment)", status/g)].map((m) => m[1]);
+  assert.equal(steps.length, 3);
+  const dir = "src/components/dashboard/hub/guided/";
+  const source = ["TrainingLinkPanel.jsx", "useTrainingFlow.js", "FreelancerGuidedOverview.jsx"]
+    .map((file) => readFileSync(new URL(dir + file, root), "utf8"))
+    .join("\n");
+  const keys = [...source.matchAll(/\$\{K\}\.((?:linking|consent)\.[a-zA-Z0-9]+)`/g)].map((m) => m[1]);
+  assert.ok(keys.length > 20);
+  for (const locale of LOCALES) {
+    const copy = guided(locale);
+    for (const step of steps) assert.ok(copy.steps[step], `${locale} ${step}`);
+    assert.ok(copy.status.exempt && copy.training.protected);
+    for (const key of [...keys, "linking.waiting", "linking.ready", "linking.paused"]) {
+      const [group, name] = key.split(".");
+      assert.ok(copy[group][name], `${locale} ${key}`);
+    }
+  }
+  assert.equal(isTrainingExempt({ requirementReason: "cohort_grandfathered_eligible" }), true);
+  assert.equal(isTrainingExempt({ requirementReason: "qualified" }), false);
+});
+
+test("the waiting page asks every 3 to 5 seconds and slows down when nothing answers", () => {
+  assert.ok(nextPollDelay(0) >= 3000 && nextPollDelay(0) <= 5000);
+  assert.ok(nextPollDelay(3) > nextPollDelay(1));
+  assert.equal(nextPollDelay(50), 60000);
+});
+
+test("StudyzHouse opens in its own tab without access to this page", () => {
+  const read = (file) => readFileSync(new URL(`src/components/dashboard/hub/guided/${file}`, root), "utf8");
+  const flow = read("useTrainingFlow.js");
+  assert.match(flow, /window\.open\("", "_blank"\)/);
+  assert.match(flow, /tab\.opener = null/);
+  assert.doesNotMatch(flow, /localStorage|sessionStorage|location\.assign/);
+  for (const file of ["TrainingLinkPanel.jsx", "FreelancerGuidedOverview.jsx"]) {
+    const links = [...read(file).matchAll(/href=\{[^}]+\}[^>]*/g)].map((m) => m[0]);
+    assert.ok(links.length > 0);
+    for (const link of links) assert.match(link, /target="_blank" rel="noopener noreferrer"/);
+  }
 });

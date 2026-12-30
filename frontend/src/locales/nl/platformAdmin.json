@@ -73,13 +73,11 @@
       "sub": {
         "freelancers": "voltooide opdrachten",
         "clients": "besteding",
-        "courses": "ingeschreven",
         "categories": "opdrachten"
       },
       "titles": {
         "freelancers": "Top-freelancers",
         "clients": "Top-klanten",
-        "courses": "Top-cursussen",
         "categories": "Top-categorieën"
       }
     },

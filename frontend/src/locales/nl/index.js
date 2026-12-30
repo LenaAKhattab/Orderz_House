@@ -12,7 +12,6 @@ import ns_auth from "./auth.json";
 import ns_bildazoAdmin from "./bildazoAdmin.json";
 import ns_clientArea from "./clientArea.json";
 import ns_common from "./common.json";
-import ns_courses from "./courses.json";
 import ns_dashboard from "./dashboard.json";
 import ns_economy from "./economy.json";
 import ns_finance from "./finance.json";
@@ -58,7 +57,6 @@ export default {
   bildazoAdmin: ns_bildazoAdmin,
   clientArea: ns_clientArea,
   common: ns_common,
-  courses: ns_courses,
   dashboard: ns_dashboard,
   economy: ns_economy,
   finance: ns_finance,

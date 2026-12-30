@@ -23,11 +23,9 @@
     }
   },
   "planUpgradeCta": {
-    "courseTierHelper": "Verfügbar nach Upgrade Ihres Pakets",
     "internalConfigurationHeadline": "Ihre Paketberechtigung konnte gerade nicht geprüft werden. Bitte wenden Sie sich an den Support.",
     "noActivePlanHeadline": "Aktivieren Sie Ihr Paket, um Aufträge zu erhalten",
     "viewPlans": "Pakete anzeigen",
-    "courseHeadline": "Dieser Kurs ist in höheren Paketen verfügbar",
     "upgradePlan": "Paket upgraden",
     "orderValueExceedsHeadline": "Der Wert dieses Auftrags überschreitet das Limit Ihres aktuellen Pakets"
   },

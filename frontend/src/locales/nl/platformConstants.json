@@ -23,11 +23,9 @@
     }
   },
   "planUpgradeCta": {
-    "courseTierHelper": "Beschikbaar na upgrade van uw pakket",
     "internalConfigurationHeadline": "We konden uw pakketgeschiktheid nu niet verifiëren. Neem contact op met support.",
     "noActivePlanHeadline": "Activeer uw pakket om opdrachten te ontvangen",
     "viewPlans": "Pakketten bekijken",
-    "courseHeadline": "Deze cursus is beschikbaar in hogere pakketten",
     "upgradePlan": "Pakket upgraden",
     "orderValueExceedsHeadline": "De waarde van deze opdracht overschrijdt de limiet van uw huidige pakket"
   },

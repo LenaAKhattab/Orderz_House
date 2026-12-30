@@ -11,14 +11,6 @@
     "design": "تصميم",
     "programming": "برمجة"
   },
-  "courseTitles": {
-    "freeContentWritingLevel1": "تدريب مجاني على كتابة المحتوى – المستوى الأول",
-    "contentWritingLevel1": "تدريب كتابة المحتوى – المستوى الأول",
-    "contentWritingLevel2": "تدريب كتابة المحتوى – المستوى الثاني",
-    "freeContentWritingLevel2": "تدريب مجاني كتابة المحتوى – المستوى الثاني",
-    "freeDesign": "تدريبات مجانية في التصميم",
-    "freelanceOperationsDiploma": "دبلوم تشغيل العمل الحر الرقمي"
-  },
   "faq": {
     "translationUnavailable": "هذا البند غير متوفر بلغتك بعد."
   },

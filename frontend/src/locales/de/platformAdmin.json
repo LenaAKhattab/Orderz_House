@@ -73,13 +73,11 @@
       "sub": {
         "freelancers": "abgeschlossene Aufträge",
         "clients": "Ausgaben",
-        "courses": "eingeschrieben",
         "categories": "Aufträge"
       },
       "titles": {
         "freelancers": "Top-Freelancer",
         "clients": "Top-Kunden",
-        "courses": "Top-Kurse",
         "categories": "Top-Kategorien"
       }
     },

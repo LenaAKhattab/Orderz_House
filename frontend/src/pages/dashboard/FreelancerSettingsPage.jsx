@@ -522,7 +522,6 @@ export default function FreelancerSettingsPage() {
         {[
           ["orders", t(`${s}.notifications.orders`)],
           ["claims", t(`${s}.notifications.claims`)],
-          ["courses", t(`${s}.notifications.courses`)],
         ].map(([key, label]) => (
           <div key={key} className="oh-account-toggle">
             <span className="oh-account-value" style={{ fontWeight: 800 }}>

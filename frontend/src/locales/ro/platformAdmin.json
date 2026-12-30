@@ -73,13 +73,11 @@
       "sub": {
         "freelancers": "comenzi finalizate",
         "clients": "cheltuieli",
-        "courses": "înscrieri",
         "categories": "comenzi"
       },
       "titles": {
         "freelancers": "Top freelanceri",
         "clients": "Top clienți",
-        "courses": "Top cursuri",
         "categories": "Top categorii"
       }
     },

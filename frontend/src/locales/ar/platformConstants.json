@@ -23,11 +23,9 @@
     }
   },
   "planUpgradeCta": {
-    "courseTierHelper": "متاحة بعد ترقية الباقة",
     "internalConfigurationHeadline": "تعذر التحقق من أهلية خطتك حالياً. يرجى التواصل مع الدعم.",
     "noActivePlanHeadline": "فعّل باقتك لاستلام الطلبات",
     "viewPlans": "عرض الباقات",
-    "courseHeadline": "هذه الدورة متاحة لباقات أعلى",
     "upgradePlan": "ترقية الباقة",
     "orderValueExceedsHeadline": "قيمة هذا الطلب أعلى من حد باقتك الحالية"
   },

@@ -11,7 +11,7 @@ const PROFILE_ITEMS = [
   { key: "skills", weight: 12, labelAr: "المهارات", settingsPath: "/dashboard/freelancer/settings" },
   { key: "portfolio", weight: 14, labelAr: "معرض الأعمال / روابط", settingsPath: "/dashboard/freelancer/settings" },
   { key: "phone", weight: 10, labelAr: "رقم الهاتف", settingsPath: "/dashboard/freelancer/settings" },
-  { key: "completedCourse", weight: 10, labelAr: "إنهاء دورة تدريبية", settingsPath: "/dashboard/freelancer/courses" },
+  { key: "completedTraining", weight: 10, labelAr: "إكمال التدريب المهني", settingsPath: "/dashboard/freelancer" },
   { key: "completedOrder", weight: 12, labelAr: "إكمال طلب واحد على الأقل", settingsPath: "/dashboard/freelancer/my-orders" },
   { key: "payoutInfo", weight: 8, labelAr: "بيانات السحب / الفوترة", settingsPath: "/dashboard/freelancer/settings" },
 ];
@@ -36,7 +36,7 @@ function hasPortfolio(userRow) {
 }
 
 function evaluateProfileItem(key, ctx) {
-  const { userRow, coursesCompleted, ordersCompleted } = ctx;
+  const { userRow, trainingsCompleted, ordersCompleted } = ctx;
   switch (key) {
     case "avatar":
       return hasText(userRow?.avatar_url);
@@ -50,8 +50,8 @@ function evaluateProfileItem(key, ctx) {
       return hasPortfolio(userRow);
     case "phone":
       return hasText(userRow?.phone) || hasText(userRow?.whatsapp);
-    case "completedCourse":
-      return coursesCompleted > 0;
+    case "completedTraining":
+      return trainingsCompleted > 0;
     case "completedOrder":
       return ordersCompleted > 0;
     case "payoutInfo":
@@ -65,8 +65,8 @@ function evaluateProfileItem(key, ctx) {
   }
 }
 
-function computeProfileCompletion(userRow, { coursesCompleted = 0, ordersCompleted = 0 } = {}) {
-  const ctx = { userRow, coursesCompleted, ordersCompleted };
+function computeProfileCompletion(userRow, { trainingsCompleted = 0, ordersCompleted = 0 } = {}) {
+  const ctx = { userRow, trainingsCompleted, ordersCompleted };
   let earned = 0;
   const items = [];
   const missing = [];
@@ -120,7 +120,7 @@ function computeReputation({
   profileCompletion = {},
   eligibility = {},
   subscription = {},
-  coursesSummary = {},
+  trainingsCompleted = 0,
   earningsSummary = {},
   reviewsSummary = {},
   userRow = {},
@@ -156,11 +156,11 @@ function computeReputation({
     factors.push({ key: "active_subscription", labelAr: "اشتراك نشط ومؤهل", impact: 10 });
   }
 
-  const coursesDone = Number(coursesSummary.completed || 0);
-  const coursePts = Math.min(10, coursesDone * 5);
-  if (coursePts > 0) {
-    score += coursePts;
-    factors.push({ key: "courses", labelAr: `${coursesDone} دورة مكتملة`, impact: coursePts });
+  // Earned points stay: past completions count together with a StudyzHouse qualification.
+  const trainingPts = Math.min(10, Number(trainingsCompleted || 0) * 5);
+  if (trainingPts > 0) {
+    score += trainingPts;
+    factors.push({ key: "training", labelAr: "تدريب مهني مكتمل", impact: trainingPts });
   }
 
   const profilePct = Number(profileCompletion.percentage || 0);
@@ -261,7 +261,7 @@ function buildReviewsSummary(reviewsSummary = {}) {
 function buildAchievements(ctx) {
   const {
     performance = {},
-    coursesSummary = {},
+    trainingsCompleted = 0,
     profileCompletion = {},
     reputation = {},
     reviewsSummary = {},
@@ -287,11 +287,11 @@ function buildAchievements(ctx) {
       achieved: true,
     });
   }
-  if (Number(coursesSummary.completed || 0) >= 1) {
+  if (Number(trainingsCompleted || 0) >= 1) {
     list.push({
-      id: "first_course",
-      titleAr: "إنهاء أول دورة",
-      descriptionAr: "أكملت دورة تدريبية على المنصة.",
+      id: "training_complete",
+      titleAr: "إكمال التدريب المهني",
+      descriptionAr: "أكملت تدريباً مهنياً.",
       achieved: true,
     });
   }
@@ -356,7 +356,6 @@ function buildSmartInsights(ctx) {
   const {
     profileCompletion = {},
     performance = {},
-    coursesSummary = {},
     subscription = {},
     eligibility = {},
     counts = {},
@@ -391,31 +390,6 @@ function buildSmartInsights(ctx) {
       descriptionAr: `لديك ${revision} طلباً يحتاج تعديلاً أو تسليماً محدثاً.`,
       actionLabel: "عرض التعديلات",
       actionUrl: "/dashboard/freelancer/my-orders?status=revision_required",
-    });
-  }
-
-  const course = coursesSummary.latestInProgressCourse || coursesSummary.continueCourse;
-  if (course?.progress?.percentage != null && course.progress.percentage >= 50 && course.progress.percentage < 100) {
-    push({
-      id: "course-progress",
-      priority: 2,
-      type: "courses",
-      titleAr: "أنت قريب من إنهاء الدورة",
-      descriptionAr: `أكملت ${course.progress.percentage}% من «${course.title || "دورتك"}».`,
-      actionLabel: "متابعة الدورة",
-      actionUrl: course.id ? `/dashboard/freelancer/courses/${course.id}` : "/dashboard/freelancer/courses",
-    });
-  }
-
-  if (coursesSummary.pendingFinalTest > 0) {
-    push({
-      id: "final-test",
-      priority: 2,
-      type: "courses",
-      titleAr: "اختبار نهائي بانتظارك",
-      descriptionAr: `${coursesSummary.pendingFinalTest} دورة بانتظار الاختبار النهائي.`,
-      actionLabel: "إكمال الاختبار",
-      actionUrl: "/dashboard/freelancer/courses",
     });
   }
 
@@ -533,7 +507,7 @@ function buildSmartInsights(ctx) {
 
 function buildGrowthBundle(ctx) {
   const profileCompletion = computeProfileCompletion(ctx.userRow, {
-    coursesCompleted: Number(ctx.coursesSummary?.completed || 0),
+    trainingsCompleted: Number(ctx.trainingsCompleted || 0),
     ordersCompleted: Number(ctx.performance?.completedOrders || 0),
   });
 

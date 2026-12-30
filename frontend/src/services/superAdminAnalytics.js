@@ -16,7 +16,6 @@ export {
   getSuperadminDashboardIntelligenceClientsRequest,
   getSuperadminDashboardIntelligenceFreelancersRequest,
   getSuperadminDashboardIntelligenceSubscriptionsRequest,
-  getSuperadminDashboardIntelligenceCoursesRequest,
   getSuperadminDashboardIntelligenceCategoriesRequest,
   getSuperadminDashboardIntelligenceFinancialRequest,
   getSuperadminDashboardIntelligenceAttentionRequest,

@@ -11,14 +11,6 @@
     "design": "Design grafic",
     "programming": "Programare"
   },
-  "courseTitles": {
-    "freeContentWritingLevel1": "Instruire gratuită de redactare conținut – nivelul 1",
-    "contentWritingLevel1": "Instruire redactare conținut – nivelul 1",
-    "contentWritingLevel2": "Instruire redactare conținut – nivelul 2",
-    "freeContentWritingLevel2": "Instruire gratuită de redactare conținut – nivelul 2",
-    "freeDesign": "Instruire gratuită de design",
-    "freelanceOperationsDiploma": "Diplomă digitală în operațiuni freelance"
-  },
   "faq": {
     "translationUnavailable": "Acest element nu este disponibil încă în limba dumneavoastră."
   },

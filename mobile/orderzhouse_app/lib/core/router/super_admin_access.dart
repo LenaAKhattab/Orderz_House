@@ -34,7 +34,7 @@ bool isClientFreelancerOnlyLocation(String location) {
   if (path == AppRoutes.myOrders || path.startsWith('${AppRoutes.myOrders}/')) {
     return true;
   }
-  if (path == AppRoutes.courses || path.startsWith('/courses/')) {
+  if (path == AppRoutes.training) {
     return true;
   }
   if (path.startsWith('/client/')) return true;

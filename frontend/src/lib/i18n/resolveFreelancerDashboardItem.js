@@ -38,23 +38,6 @@ const ACTION_I18N = {
     cta: "freelancerDashboard.pendingActions.revisionRequired.cta",
     actionLabel: "freelancerDashboard.pendingActions.revisionRequired.cta",
   },
-  "final-test": {
-    title: "freelancerDashboard.pendingActions.finalTest.title",
-    description: "freelancerDashboard.pendingActions.finalTest.descriptionWithCourse",
-    descriptionGeneric: "freelancerDashboard.pendingActions.finalTest.descriptionGeneric",
-    descriptionActivation: "freelancerDashboard.pendingActions.finalTest.descriptionActivation",
-    descriptionActivationGeneric: "freelancerDashboard.pendingActions.finalTest.descriptionActivationGeneric",
-    cta: "freelancerDashboard.pendingActions.finalTest.cta",
-    actionLabel: "freelancerDashboard.pendingActions.finalTest.cta",
-    secondaryCta: "freelancerDashboard.pendingActions.finalTest.viewCourse",
-  },
-  "courses-pending": {
-    title: "freelancerDashboard.pendingActions.coursesPending.title",
-    description: "freelancerDashboard.pendingActions.coursesPending.description",
-    cta: "freelancerDashboard.pendingActions.coursesPending.cta",
-    actionLabel: "freelancerDashboard.pendingActions.coursesPending.cta",
-    secondaryCta: "freelancerDashboard.actions.viewCourse",
-  },
   "claims-review": {
     title: "freelancerDashboard.pendingActions.claimsReview.title",
     description: "freelancerDashboard.pendingActions.claimsReview.description",
@@ -80,16 +63,6 @@ const INSIGHT_I18N = {
     title: "freelancerDashboard.apiInsights.revisionsPending.title",
     description: "freelancerDashboard.apiInsights.revisionsPending.description",
     actionLabel: "freelancerDashboard.apiInsights.revisionsPending.actionLabel",
-  },
-  "course-progress": {
-    title: "freelancerDashboard.apiInsights.courseProgress.title",
-    description: "freelancerDashboard.apiInsights.courseProgress.description",
-    actionLabel: "freelancerDashboard.apiInsights.courseProgress.actionLabel",
-  },
-  "final-test": {
-    title: "freelancerDashboard.apiInsights.finalTest.title",
-    description: "freelancerDashboard.apiInsights.finalTest.description",
-    actionLabel: "freelancerDashboard.apiInsights.finalTest.actionLabel",
   },
   "delivery-excellent": {
     title: "freelancerDashboard.apiInsights.deliveryExcellent.title",
@@ -146,15 +119,6 @@ function pickDescriptionKey(item, map) {
   const id = resolveActionId(item?.id || "");
   const variant = item?.descriptionVariant;
   if (variant && map?.[variant]) return map[variant];
-  if (id === "final-test") {
-    if (item?.descriptionKey) return null;
-    if (item?.isActivationBanner) {
-      if (item?.i18nParams?.course && map?.descriptionActivation) return map.descriptionActivation;
-      if (map?.descriptionActivationGeneric) return map.descriptionActivationGeneric;
-    }
-    if (item?.i18nParams?.course && map?.description) return map.description;
-    return map?.descriptionGeneric || map?.description;
-  }
   if (id === "revision") {
     if (variant === "descriptionGeneric" && map?.descriptionGeneric) return map.descriptionGeneric;
     if (item?.i18nParams?.code && map?.description) return map.description;
@@ -193,12 +157,11 @@ function legacyLocaleField(item, field, locale) {
  * @param {string} locale
  * @param {(key: string) => string} t
  */
-export function enrichFreelancerDashboardItem(item, summary, locale, _t) {
+export function enrichFreelancerDashboardItem(item, summary, _locale, _t) {
   if (!item) return item;
 
   const params = { ...(item.i18nParams && typeof item.i18nParams === "object" ? item.i18nParams : {}) };
   const counts = summary?.orders?.counts ?? {};
-  const courses = summary?.courses?.loadState === "ok" ? summary.courses : null;
   const reviews = summary?.reviews ?? null;
   const performance = summary?.performance ?? null;
   const profileCompletion = summary?.profileCompletion ?? null;
@@ -209,20 +172,6 @@ export function enrichFreelancerDashboardItem(item, summary, locale, _t) {
   }
   if (id === "revisions-pending" || id === "revision" || id === "pending-revision") {
     params.count = Number(counts.revisionRequired) || params.count || 0;
-  }
-  if (id === "final-test" || id === "pending-final-test") {
-    params.count = Number(courses?.pendingFinalTest) || params.count || 0;
-    if (!params.course) {
-      const testCourse = courses?.latestInProgressCourse || courses?.continueCourse;
-      const courseTitle = getLocaleField(testCourse, "title", locale);
-      if (courseTitle) params.course = courseTitle;
-    }
-  }
-  if (id === "course-progress") {
-    const course = courses?.latestInProgressCourse || courses?.continueCourse;
-    if (course?.progress?.percentage != null) params.percent = course.progress.percentage;
-    const courseTitle = getLocaleField(course, "title", locale);
-    if (courseTitle) params.course = courseTitle;
   }
   if (id === "delivery-excellent" && performance?.onTimeDeliveryPercent != null) {
     params.percent = performance.onTimeDeliveryPercent;

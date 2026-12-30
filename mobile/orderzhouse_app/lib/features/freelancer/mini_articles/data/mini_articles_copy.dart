@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../data/plan_upgrade_cta.dart';
+import '../../training/training_readiness.dart';
 import 'bildazo_copy.dart';
 import 'mini_articles_models.dart';
 import '../../../../core/i18n/i18n.dart';
@@ -85,6 +86,9 @@ String mapMiniArticleApplyErrorMessage(Object error, {String? fallback}) {
       return tr('وصلت للحد الأقصى من عروض التجربة.');
     case 'FREELANCER_TRIAL_WORK_CAP_REACHED':
       return tr('وصلت للحد الأقصى من المقالات المقبولة في التجربة.');
+    case 'TRAINING_REQUIRED':
+    case 'MEMBERSHIP_TRAINING_REQUIRED':
+      return trainingRequiredMessage;
     case 'FREELANCER_KYC_REQUIRED':
       return tr('لا يمكن التقديم قبل تفعيل الحساب.');
     case 'FREELANCER_KYC_PENDING_REVIEW':
@@ -121,6 +125,9 @@ String? eligibilityMessageAr(ArticleApplicationEligibility? eligibility) {
       return applyInsufficientBidsAr;
     case 'BILDAZO_AUTHOR_LINK_REQUIRED':
       return bildazoRequiredAr;
+    case 'TRAINING_REQUIRED':
+    case 'MEMBERSHIP_TRAINING_REQUIRED':
+      return trainingRequiredMessage;
     case 'ARTICLE_ACCESS_LEVEL_INSUFFICIENT':
       return tr('مستوى وصولك للمقالات أقل من مستوى هذا المقال.');
     case 'ARTICLE_NO_USABLE_MEMBERSHIP':

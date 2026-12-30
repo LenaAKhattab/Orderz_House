@@ -178,7 +178,7 @@ describe("legacy invite plan/trust eligibility after registration shape", () => 
     const facts = buildFreelancerFacts({
       userRow: { first_name: "أ", family_name: "ب", email_verified: true },
       subscription: { activationStatus: "company_approved" },
-      coursesAgg: { total: 3, completed: 0, pendingFinalTest: 3 },
+      trainingComplete: false,
       welcomeCompleted: true,
     });
     assert.strictEqual(facts.activated, true);
