@@ -1,7 +1,7 @@
 /**
  * App Store review step for one uploaded iOS build. Without SUBMIT=true it only reads and prints the state.
  * With SUBMIT=true: records the company's encryption answer (no non-exempt encryption, same as Info.plist),
- * attaches the build to the version and submits it. Release after approval stays automatic.
+ * creates the version if it is new, attaches the build to it and submits it. Release after approval stays automatic.
  * Env: ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT, optional NOTES_AR and NOTES_EN. Run by .github/workflows/ios-review.yml.
  */
 import crypto from "node:crypto";
@@ -37,16 +37,30 @@ function need(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+const notesFor = (l) => (l.attributes.locale.startsWith("ar") ? NOTES_AR : NOTES_EN);
+
 const app = (await api("GET", `apps?filter[bundleId]=${BUNDLE_ID}`)).data.find((a) => a.attributes.bundleId === BUNDLE_ID);
 need(app, "App not found");
 const readVersion = async () =>
   (await api("GET", `apps/${app.id}/appStoreVersions?filter[versionString]=${VERSION}&filter[platform]=IOS`)).data[0];
 let version = await readVersion();
-need(version, `Version ${VERSION} does not exist`);
 const build = (await api("GET", `builds?filter[app]=${app.id}&filter[version]=${BUILD}&filter[preReleaseVersion.version]=${VERSION}`)).data[0];
 need(build, `Build ${VERSION} (${BUILD}) not found`);
-const texts = (await api("GET", `appStoreVersions/${version.id}/appStoreVersionLocalizations`)).data;
 const open = (await api("GET", `reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES`)).data;
+if (!version && SUBMIT === "true") {
+  // Only after the previous version has left review, so a review in progress is never disturbed.
+  need(!open.length, "Another submission is still open; the new version was not created");
+  need(build.attributes.processingState === "VALID" && !build.attributes.expired, "The build is not ready");
+  await api("POST", "appStoreVersions", {
+    type: "appStoreVersions",
+    attributes: { platform: "IOS", versionString: VERSION, releaseType: "AFTER_APPROVAL" },
+    relationships: { app: { data: { type: "apps", id: app.id } } },
+  });
+  version = await readVersion();
+  console.log(`version ${VERSION} created`);
+}
+need(version, `Version ${VERSION} does not exist; submit creates it`);
+const texts = (await api("GET", `appStoreVersions/${version.id}/appStoreVersionLocalizations`)).data;
 
 console.log(`version ${VERSION}: ${version.attributes.appStoreState}, release ${version.attributes.releaseType}`);
 console.log(`build ${BUILD}: ${build.attributes.processingState}, expired ${build.attributes.expired}, non-exempt encryption ${build.attributes.usesNonExemptEncryption}`);
@@ -66,7 +80,7 @@ if (SUBMIT === "true") {
   need(EDITABLE.includes(version.attributes.appStoreState), "The version is not editable; nothing submitted");
   need(build.attributes.processingState === "VALID" && !build.attributes.expired, "The build is not ready");
   need(version.attributes.releaseType === "AFTER_APPROVAL", "Release after approval is not automatic");
-  need(texts.every((l) => l.attributes.whatsNew), "Release notes are missing");
+  need(texts.every((l) => l.attributes.whatsNew || notesFor(l)), "Release notes are missing");
   need(open.every((s) => s.attributes.state === "READY_FOR_REVIEW"), "Another submission is already open");
   need(build.attributes.usesNonExemptEncryption !== true, "The build declares non-exempt encryption");
 
@@ -80,7 +94,7 @@ if (SUBMIT === "true") {
     console.log(`age answers set to no: ${missing.join(", ")}`);
   }
   for (const l of texts) {
-    const whatsNew = l.attributes.locale.startsWith("ar") ? NOTES_AR : NOTES_EN;
+    const whatsNew = notesFor(l);
     if (whatsNew) {
       await api("PATCH", `appStoreVersionLocalizations/${l.id}`, { type: "appStoreVersionLocalizations", id: l.id, attributes: { whatsNew } });
     }
