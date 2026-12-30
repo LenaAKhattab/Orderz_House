@@ -1,0 +1,91 @@
+/**
+ * App Store review step for one uploaded iOS build. Without SUBMIT=true it only reads and prints the state.
+ * With SUBMIT=true: records the company's encryption answer (no non-exempt encryption, same as Info.plist),
+ * attaches the build to the version and submits it. Release after approval stays automatic.
+ * Env: ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT. Run by .github/workflows/ios-review.yml.
+ */
+import crypto from "node:crypto";
+
+const { ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT } = process.env;
+const BUNDLE_ID = "com.orderzhouse.app";
+const EDITABLE = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"];
+
+function token() {
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${enc({ alg: "ES256", kid: ASC_KEY_ID, typ: "JWT" })}.${enc({ iss: ASC_ISSUER_ID, iat: now, exp: now + 600, aud: "appstoreconnect-v1" })}`;
+  const key = crypto.createPrivateKey(Buffer.from(ASC_KEY_P8_B64, "base64"));
+  return `${body}.${crypto.sign("sha256", Buffer.from(body), { key, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+}
+const auth = token();
+
+async function api(method, path, data) {
+  const res = await fetch(`https://api.appstoreconnect.apple.com/v1/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${auth}`, "Content-Type": "application/json" },
+    body: data ? JSON.stringify({ data }) : undefined,
+  });
+  const text = await res.text();
+  const json = text ? JSON.parse(text) : {};
+  if (!res.ok) {
+    const all = (json.errors || []).flatMap((e) => [e, ...Object.values(e.meta?.associatedErrors || {}).flat()]);
+    throw new Error(`${method} ${path.split("?")[0]} ${res.status}\n${all.map((e) => `- ${e.code}: ${e.detail}`).join("\n")}`);
+  }
+  return json;
+}
+function need(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+const app = (await api("GET", `apps?filter[bundleId]=${BUNDLE_ID}`)).data.find((a) => a.attributes.bundleId === BUNDLE_ID);
+need(app, "App not found");
+const readVersion = async () =>
+  (await api("GET", `apps/${app.id}/appStoreVersions?filter[versionString]=${VERSION}&filter[platform]=IOS`)).data[0];
+let version = await readVersion();
+need(version, `Version ${VERSION} does not exist`);
+const build = (await api("GET", `builds?filter[app]=${app.id}&filter[version]=${BUILD}&filter[preReleaseVersion.version]=${VERSION}`)).data[0];
+need(build, `Build ${VERSION} (${BUILD}) not found`);
+const texts = (await api("GET", `appStoreVersions/${version.id}/appStoreVersionLocalizations`)).data;
+const open = (await api("GET", `reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES`)).data;
+
+console.log(`version ${VERSION}: ${version.attributes.appStoreState}, release ${version.attributes.releaseType}`);
+console.log(`build ${BUILD}: ${build.attributes.processingState}, expired ${build.attributes.expired}, non-exempt encryption ${build.attributes.usesNonExemptEncryption}`);
+console.log(`release notes: ${texts.map((l) => `${l.attributes.locale}=${l.attributes.whatsNew ? "yes" : "MISSING"}`).join(", ")}`);
+console.log(`open review submissions: ${open.map((s) => s.attributes.state).join(", ") || "none"}`);
+
+if (SUBMIT === "true") {
+  need(EDITABLE.includes(version.attributes.appStoreState), "The version is not editable; nothing submitted");
+  need(build.attributes.processingState === "VALID" && !build.attributes.expired, "The build is not ready");
+  need(version.attributes.releaseType === "AFTER_APPROVAL", "Release after approval is not automatic");
+  need(texts.every((l) => l.attributes.whatsNew), "Release notes are missing");
+  need(open.every((s) => s.attributes.state === "READY_FOR_REVIEW"), "Another submission is already open");
+  need(build.attributes.usesNonExemptEncryption !== true, "The build declares non-exempt encryption");
+
+  if (build.attributes.usesNonExemptEncryption === null) {
+    await api("PATCH", `builds/${build.id}`, { type: "builds", id: build.id, attributes: { usesNonExemptEncryption: false } });
+  }
+  await api("PATCH", `appStoreVersions/${version.id}/relationships/build`, { type: "builds", id: build.id });
+  const submission =
+    open[0] ||
+    (await api("POST", "reviewSubmissions", {
+      type: "reviewSubmissions",
+      attributes: { platform: "IOS" },
+      relationships: { app: { data: { type: "apps", id: app.id } } },
+    })).data;
+  const items = (await api("GET", `reviewSubmissions/${submission.id}/items?include=appStoreVersion`)).data;
+  const ours = items.filter((i) => i.relationships?.appStoreVersion?.data?.id === version.id);
+  need(items.length === ours.length, "The open submission holds something else; nothing submitted");
+  if (!ours.length) {
+    await api("POST", "reviewSubmissionItems", {
+      type: "reviewSubmissionItems",
+      relationships: {
+        reviewSubmission: { data: { type: "reviewSubmissions", id: submission.id } },
+        appStoreVersion: { data: { type: "appStoreVersions", id: version.id } },
+      },
+    });
+  }
+  await api("PATCH", `reviewSubmissions/${submission.id}`, { type: "reviewSubmissions", id: submission.id, attributes: { submitted: true } });
+  version = await readVersion();
+  const after = (await api("GET", `reviewSubmissions/${submission.id}`)).data;
+  console.log(`SUBMITTED version ${VERSION}: ${version.attributes.appStoreState}, submission ${after.attributes.state}`);
+}
