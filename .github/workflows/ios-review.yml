@@ -1,0 +1,42 @@
+name: iOS review
+
+# By hand from main, after ios.yml uploaded the build. status: read-only. submit: sends the version to App Review.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, for example 8.3.4"
+        required: true
+      build:
+        description: "Build number, for example 8124"
+        required: true
+      action:
+        type: choice
+        options: [status, submit]
+        default: status
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-review
+
+jobs:
+  review:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ios-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/release/appstore-review.mjs
+        env:
+          ASC_KEY_P8_B64: ${{ secrets.ASC_KEY_P8_B64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          SUBMIT: ${{ inputs.action == 'submit' }}
