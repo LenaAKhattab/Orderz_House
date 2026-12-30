@@ -14,6 +14,10 @@ on:
         type: choice
         options: [status, submit]
         default: status
+      notes_ar:
+        description: "Arabic release notes, used with submit. Empty keeps the current text."
+      notes_en:
+        description: "English release notes, used with submit. Empty keeps the current text."
 
 permissions:
   contents: read
@@ -40,3 +44,5 @@ jobs:
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build }}
           SUBMIT: ${{ inputs.action == 'submit' }}
+          NOTES_AR: ${{ inputs.notes_ar }}
+          NOTES_EN: ${{ inputs.notes_en }}

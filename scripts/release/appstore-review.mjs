@@ -2,11 +2,11 @@
  * App Store review step for one uploaded iOS build. Without SUBMIT=true it only reads and prints the state.
  * With SUBMIT=true: records the company's encryption answer (no non-exempt encryption, same as Info.plist),
  * attaches the build to the version and submits it. Release after approval stays automatic.
- * Env: ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT. Run by .github/workflows/ios-review.yml.
+ * Env: ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT, optional NOTES_AR and NOTES_EN. Run by .github/workflows/ios-review.yml.
  */
 import crypto from "node:crypto";
 
-const { ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT } = process.env;
+const { ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT, NOTES_AR, NOTES_EN } = process.env;
 const BUNDLE_ID = "com.orderzhouse.app";
 const EDITABLE = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"];
 
@@ -50,7 +50,7 @@ const open = (await api("GET", `reviewSubmissions?filter[app]=${app.id}&filter[p
 
 console.log(`version ${VERSION}: ${version.attributes.appStoreState}, release ${version.attributes.releaseType}`);
 console.log(`build ${BUILD}: ${build.attributes.processingState}, expired ${build.attributes.expired}, non-exempt encryption ${build.attributes.usesNonExemptEncryption}`);
-console.log(`release notes: ${texts.map((l) => `${l.attributes.locale}=${l.attributes.whatsNew ? "yes" : "MISSING"}`).join(", ")}`);
+console.log(`release notes: ${texts.map((l) => `${l.attributes.locale}=${l.attributes.whatsNew || "MISSING"}`).join(" | ")}`);
 console.log(`open review submissions: ${open.map((s) => s.attributes.state).join(", ") || "none"}`);
 
 if (SUBMIT === "true") {
@@ -61,6 +61,12 @@ if (SUBMIT === "true") {
   need(open.every((s) => s.attributes.state === "READY_FOR_REVIEW"), "Another submission is already open");
   need(build.attributes.usesNonExemptEncryption !== true, "The build declares non-exempt encryption");
 
+  for (const l of texts) {
+    const whatsNew = l.attributes.locale.startsWith("ar") ? NOTES_AR : NOTES_EN;
+    if (whatsNew) {
+      await api("PATCH", `appStoreVersionLocalizations/${l.id}`, { type: "appStoreVersionLocalizations", id: l.id, attributes: { whatsNew } });
+    }
+  }
   if (build.attributes.usesNonExemptEncryption === null) {
     await api("PATCH", `builds/${build.id}`, { type: "builds", id: build.id, attributes: { usesNonExemptEncryption: false } });
   }
