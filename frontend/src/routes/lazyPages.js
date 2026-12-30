@@ -181,7 +181,6 @@ export const AdminCreateOrderPage = lazy(() => import("../pages/dashboard/AdminC
 export const AdminSubscriptionsActivationPage = lazy(
   () => import("../pages/dashboard/AdminSubscriptionsActivationPage"),
 );
-export const AdminCoursesPage = lazy(() => import("../pages/dashboard/AdminCoursesPage"));
 export const AdminAdsPage = lazy(() => import("../pages/dashboard/AdminAdsPage"));
 export const AdminSettingsPage = lazy(() => import("../pages/dashboard/AdminSettingsPage"));
 export const AdminArticlesReviewPage = lazy(() => import("../pages/dashboard/AdminArticlesReviewPage"));
@@ -224,8 +223,6 @@ export const FreelancerFinancialClaimsPage = lazy(
   () => import("../pages/dashboard/FreelancerFinancialClaimsPage"),
 );
 export const FreelancerPlansPage = lazy(() => import("../pages/dashboard/FreelancerPlansPage"));
-export const FreelancerCoursesPage = lazy(() => import("../pages/dashboard/FreelancerCoursesPage"));
-export const FreelancerCourseDetailsPage = lazy(() => import("../pages/dashboard/FreelancerCourseDetailsPage"));
 export const FreelancerSettingsPage = lazy(() => import("../pages/dashboard/FreelancerSettingsPage"));
 export const FreelancerActivateAccountPage = lazy(
   () => import("../pages/dashboard/FreelancerActivateAccountPage"),

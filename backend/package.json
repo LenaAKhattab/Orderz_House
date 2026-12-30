@@ -37,7 +37,6 @@
     "qa:seed-stripe-renewal-freelancer": "node scripts/qa/seedStripeRenewalQaFreelancer.js",
     "qa:verify-mobile-seed": "node scripts/verify-mobile-qa-seed.js",
     "qa:institutions:cleanup": "node scripts/cleanupInstitutionalQaData.js",
-    "db:seed-youtube-course": "node scripts/seedYoutubePlaylistCourse.js",
     "db:promote-super-admin": "node scripts/promoteUserToSuperAdminByEmail.js",
     "db:cleanup:test-data": "node scripts/cleanupTestData.js",
     "db:cleanup:financial-center-qa": "node scripts/cleanup-financial-center-qa-data.js",
@@ -172,8 +171,7 @@
     "posthog-node": "^5.21.2",
     "resend": "^6.12.2",
     "sharp": "^0.35.6",
-    "stripe": "^18.0.0",
-    "ytpl": "^2.3.0"
+    "stripe": "^18.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

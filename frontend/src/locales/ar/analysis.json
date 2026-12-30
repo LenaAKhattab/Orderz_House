@@ -160,7 +160,6 @@
     "financial": "من بيانات المطالبات",
     "freelancers": "من بيانات المستقلين",
     "categories": "من بيانات الفئات",
-    "courses": "من بيانات الدورات",
     "growth": "من مؤشرات النمو",
     "quality": "من بيانات الطلبات",
     "supply": "من بيانات العرض والطلب",
@@ -202,13 +201,11 @@
     "ordersCount": "عدد الطلبات",
     "subscriptionsCount": "عدد الاشتراكات",
     "financialClaims": "المطالبات المالية",
-    "courseEnrollments": "تسجيلات الدورات",
     "revenue": "الإيرادات",
     "visitors": "الزيارات",
     "newOrders": "الطلبات الجديدة",
     "unitOrder": "طلب",
     "unitSubscription": "اشتراك",
-    "unitEnrollment": "تسجيل",
     "unitVisit": "زيارة",
     "unitJod": "د.أ",
     "scopeLast30Daily": "آخر 30 يوماً (يومي)",
@@ -218,21 +215,19 @@
     "noPointsForPeriod": "لا توجد نقاط لهذه الفترة.",
     "ordersTrendSubtitle": "طلب — آخر 30 يوماً (يومي)",
     "subscriptionsTrendSubtitle": "اشتراك — شهري (تاريخي)",
-    "financialTrendSubtitle": "د.أ — شهري (تاريخي)",
-    "coursesTrendSubtitle": "تسجيل — شهري (تاريخي)"
+    "financialTrendSubtitle": "د.أ — شهري (تاريخي)"
   },
   "leaderboard": {
     "byCompletedOrders": "بحسب عدد الطلبات المكتملة",
     "bySpend": "بحسب إجمالي الإنفاق",
-    "byEnrolled": "بحسب عدد المسجلين",
     "byTotalOrders": "بحسب إجمالي الطلبات"
   },
   "bundle": {
     "insightsEmpty": "لا توجد رؤى كافية من البيانات الحالية — حدّث اللوحة لاحقاً.",
     "noCompareMetrics": "لا تتوفر مؤشرات مقارنة.",
-    "trendsOperationalDesc": "طلبات، اشتراكات، مطالبات مالية، وتسجيلات الدورات — {{period}}.",
+    "trendsOperationalDesc": "طلبات، اشتراكات، ومطالبات مالية — {{period}}.",
     "detailAnalytics": "تحليلات تفصيلية",
-    "detailAnalyticsDesc": "طلبات، عملاء، اشتراكات، دورات، ومالية.",
+    "detailAnalyticsDesc": "طلبات، عملاء، اشتراكات، ومالية.",
     "loadingData": "جارٍ تحميل البيانات…",
     "posthogUnavailable": "بيانات PostHog غير متاحة."
   },
@@ -256,8 +251,6 @@
     "suffixPayments": "مدفوعات",
     "suffixClaim": "مطالبة",
     "suffixClaims": "مطالبات",
-    "suffixCourse": "دورة",
-    "suffixCourses": "دورات",
     "suffixNotification": "إشعار",
     "suffixNotifications": "إشعارات",
     "suffixTask": "مهمة",
@@ -296,18 +289,6 @@
     "catShortage": {
       "text": "فئة «{{name}}» تعاني نقصاً في المستقلين",
       "description": "عدد طلبات المنصة في الفئة أعلى من عدد المستقلين المسجّلين فيها"
-    },
-    "lowCourse": {
-      "text": "دورة «{{title}}» بمعدل إكمال منخفض",
-      "description": "دورات بمعدل إكمال أقل من 35٪ بين 5 مسجّلين فأكثر"
-    },
-    "lowCourses": {
-      "text": "{{count}} دورة بمعدل إكمال منخفض",
-      "description": "دورات بمعدل إكمال أقل من 35٪ بين 5 مسجّلين فأكثر"
-    },
-    "coursesStuck": {
-      "text": "{{count}} متعلّم عالق فوق 80٪ دون إتمام",
-      "description": "تقدّم فوق 80٪ من الدورة دون إتمامها أو اجتياز الاختبار"
     },
     "pendingClaims": {
       "text": "{{count}} مطالبة بانتظار المراجعة",
@@ -371,13 +352,18 @@
     "trendUp": "{{label}} ارتفعت {{pct}} مقارنة بالشهر السابق.",
     "trendDown": "{{label}} انخفضت {{pct}} مقارنة بالشهر السابق.",
     "catShortage": "فئة «{{name}}»: طلب أعلى من عرض المستقلين — فرصة لتوسيع العرض.",
-    "coursesStuck": "{{count}} متعلّم عالق فوق 80٪ — تحسين مسار الإكمال قد يرفع التحويل.",
     "topPlan": "«{{plan}}» الأكثر اشتراكاً ({{count}} مشترك).",
     "posthogOff": "بيانات النشاط (PostHog) غير متاحة — الأرقام أدناه من قاعدة البيانات."
   },
   "intelligence": {
-    "platformMetrics": { "title": "مؤشرات المنصة", "scope": "إجماليات المنصة — {{period}}" },
-    "operationalTrends": { "title": "اتجاهات تشغيلية", "desc": "طلبات، اشتراكات، مطالبات مالية، وتسجيلات الدورات — {{period}}." },
+    "platformMetrics": {
+      "title": "مؤشرات المنصة",
+      "scope": "إجماليات المنصة — {{period}}"
+    },
+    "operationalTrends": {
+      "title": "اتجاهات تشغيلية",
+      "desc": "طلبات، اشتراكات، ومطالبات مالية — {{period}}."
+    },
     "orders": {
       "title": "ذكاء الطلبات",
       "peak": "ذروة الطلب: {{hour}} ({{count}} طلب).",
@@ -444,23 +430,6 @@
       "topCountry": "أعلى دولة: {{name}} ({{count}}).",
       "pendingCount": "{{count}} بانتظار التفعيل."
     },
-    "courses": {
-      "title": "الدورات والتدريب",
-      "total": "إجمالي الدورات",
-      "published": "منشورة",
-      "drafts": "مسودات",
-      "lessons": "دروس",
-      "students": "طلاب",
-      "stuck80": "عالقون فوق 80%",
-      "examSubmissions": "تسليمات الاختبار",
-      "examCompletion": "إكمال الاختبار %",
-      "avgLearning": "متوسط مدة التعلّم",
-      "mostJoined": "الأكثر انضماماً: {{title}}.",
-      "examRate": "إكمال الاختبار النهائي: {{rate}}%.",
-      "stuckLearners": "{{count}} متعلّم عالق فوق 80٪.",
-      "avgDuration": "متوسط مدة إكمال الدروس: {{duration}}.",
-      "enrolled": "مسجلون"
-    },
     "categories": {
       "title": "الفئات والخدمات",
       "mostRequested": "الأكثر طلباً",
@@ -500,8 +469,6 @@
       "pendingSubscriptions": "اشتراكات معلقة",
       "orderRevenue": "إجمالي إيرادات الطلبات",
       "monthRevenue": "إيرادات الشهر",
-      "courseCount": "عدد الدورات",
-      "enrolledStudents": "الطلاب المسجلون",
       "pendingClaims": "مطالبات مالية معلقة"
     }
   },
@@ -535,9 +502,6 @@
     "extraAria": "مقارنات إضافية",
     "monthCompare": "مقارنة الشهر",
     "monthCompareDesc": "التغيّر منذ بداية الشهر / مقابل الشهر السابق",
-    "coursesPath": "مسار الدورات",
-    "coursesPathDefault": "إكمال الاختبار والنشر والتسجيل",
-    "coursesMostJoined": "الأكثر انضماماً: {{title}}",
     "distribution": "توزيع النشاط",
     "distributionDesc": "عملاء، مستقلون، ومشاريع نشطة",
     "distributionClients": "العملاء",
@@ -556,13 +520,8 @@
       "pending_or_failed_payments": "مدفوعات اشتراكات عالقة",
       "pending_claims_review": "مطالبات مالية بانتظار المراجعة",
       "orders_waiting_too_long": "طلبات متأخرة دون معالجة",
-      "inactive_subscribed_freelancers": "مستقلون مشتركون بلا نشاط",
-      "low_performing_courses": "دورات منخفضة الأداء"
+      "inactive_subscribed_freelancers": "مستقلون مشتركون بلا نشاط"
     },
-    "stuckCourses": "متعلمون عالقون فوق 80%",
-    "examComplete": "إكمال الاختبار",
-    "publishedCourses": "دورات منشورة",
-    "enrolled": "مسجّلون",
     "listAria": "التوزيع والقائمة",
     "paidSubs": "الاشتراكات المدفوعة",
     "searchPlaceholder": "بحث بالاسم أو البريد",
@@ -605,14 +564,22 @@
     "copySubscription": "حالة الاشتراك",
     "chartRevenueAria": "مخطط إيرادات الأيام الأخيرة",
     "chartWeekAria": "المشتركون خلال الأسبوع",
-    "weekdays": ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"]
+    "weekdays": [
+      "أحد",
+      "إثنين",
+      "ثلاثاء",
+      "أربعاء",
+      "خميس",
+      "جمعة",
+      "سبت"
+    ]
   },
   "time": {
     "midnight": "12 صباحاً",
     "noon": "12 ظهراً",
     "am": "{{hour}} صباحاً",
     "pm": "{{hour}} مساءً"
-  },
+  },
   "platformScore": {
     "stable": "مستقر",
     "down": "تراجع في طلبات الشهر",

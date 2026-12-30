@@ -31,7 +31,6 @@ const {
 } = require("./legacyAssignableMarketplacePackagesService");
 const {
   writeAudit,
-  waiveTrainingAndExam,
   assignLegacySubscription,
   upsertTrustRank,
   generateUniqueAccountId,
@@ -971,11 +970,6 @@ async function createManualLegacyFreelancer(payload, { actorAdminId, files = {} 
         assignmentSource: "LEGACY_ADMIN_ASSIGNMENT",
       });
     }
-
-    await waiveTrainingAndExam(client, {
-      freelancerUserId: user.id,
-      actorAdminId,
-    });
 
     await upsertTrustRank(client, {
       freelancerUserId: user.id,

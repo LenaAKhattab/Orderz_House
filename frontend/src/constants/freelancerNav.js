@@ -17,7 +17,6 @@ export const FREELANCER_NAV_MAIN = [
   { to: "/dashboard/freelancer/financial-claims", labelKey: "dashboard.nav.freelancer.wallet", icon: "wallet" },
   { to: "/dashboard/referrals", labelKey: "dashboard.nav.freelancer.referrals", icon: "wallet" },
   { to: "/dashboard/freelancer/plans", labelKey: "dashboard.nav.freelancer.plans", icon: "plans" },
-  { to: "/dashboard/freelancer/courses", labelKey: "dashboard.nav.freelancer.courses", icon: "courses" },
   { to: "/dashboard/freelancer/getting-started", labelKey: "dashboard.nav.freelancer.gettingStarted", icon: "courses" },
   {
     to: "/dashboard/freelancer/feedback",
@@ -51,7 +50,6 @@ export function freelancerPageTitle(pathname, t) {
   if (pathname.includes("/financial-claims")) return t("dashboard.nav.freelancer.wallet");
   if (pathname.includes("/orders/")) return t("dashboard.nav.freelancer.requestDetails");
   if (pathname.includes("/my-orders/")) return t("dashboard.nav.freelancer.myRequests");
-  if (pathname.includes("/courses/")) return t("dashboard.nav.freelancer.courseDetails");
   if (pathname.includes("/articles")) return t("dashboard.nav.freelancer.articles");
   return t("dashboard.nav.freelancer.panelTitle");
 }

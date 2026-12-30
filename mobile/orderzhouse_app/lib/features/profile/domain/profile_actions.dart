@@ -15,7 +15,7 @@ enum ProfileActionId {
   myArticles,
   marketplace,
   services,
-  courses,
+  training,
   login,
   register,
   superAdminHome,
@@ -137,10 +137,10 @@ List<ProfileActionItem> profileQuickActionsForUser(AuthUser user) {
         route: AppRoutes.freelancerMyArticles,
       ),
       ProfileActionItem(
-        id: ProfileActionId.courses,
-        label: tr('دوراتي التدريبية'),
+        id: ProfileActionId.training,
+        label: tr('التدريب المهني'),
         icon: Icons.school_outlined,
-        route: AppRoutes.courses,
+        route: AppRoutes.training,
       ),
       ProfileActionItem(
         id: ProfileActionId.services,
@@ -279,7 +279,7 @@ bool profileActionAllowedForUser(ProfileActionId id, AuthUser user) {
     case ProfileActionId.accountActivation:
     case ProfileActionId.miniArticles:
     case ProfileActionId.myArticles:
-    case ProfileActionId.courses:
+    case ProfileActionId.training:
       return user.usesFreelancerExperience;
     case ProfileActionId.superAdminHome:
       return user.usesSuperAdminExperience;

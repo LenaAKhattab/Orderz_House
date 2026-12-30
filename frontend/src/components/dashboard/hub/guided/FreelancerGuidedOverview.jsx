@@ -1,7 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "../../../../i18n/LanguageProvider";
-import { refreshTrainingLinkRequest } from "../../../../services/api";
-import { getSafeApiErrorMessage } from "../../../../utils/apiErrorMessage.js";
 import DashboardButton from "../DashboardButton";
 import {
   IconBookOpen,
@@ -12,9 +9,10 @@ import {
   IconUserCheck,
   IconWallet,
 } from "../icons/DashboardIcons";
-import { AccountPackageCard, MembershipCard, TrainingCard } from "./GuidedStatusCards";
-import { cardTrainingAction, isLinkingUnfinished, journeyProgress, resolveGuidedAction, visibleStages } from "./guidedOverviewModel";
-import { LinkConfirmPanel, LinkConsentPanel } from "./TrainingLinkPanel";
+import { AccountPackageCard, MembershipCard, StatusPill, TrainingCard } from "./GuidedStatusCards";
+import { cardTrainingAction, journeyProgress, LINK_PANEL_ID, resolveGuidedAction, visibleStages } from "./guidedOverviewModel";
+import { LinkCodePanel, LinkConsentPanel } from "./TrainingLinkPanel";
+import { useTrainingFlow } from "./useTrainingFlow";
 import "./guidedOverview.css";
 
 const K = "freelancerDashboard.guided";
@@ -28,14 +26,21 @@ const STAGE_ICONS = {
   orders: IconBriefcase,
 };
 
+/** The code panel is already on the page; the button only takes the freelancer to it. */
+function showLinkPanel() {
+  const panel = document.getElementById(LINK_PANEL_ID);
+  panel?.scrollIntoView({ block: "center" });
+  panel?.focus({ preventScroll: true });
+}
+
 /** `flow` holds what the linking and refresh buttons do on this page. */
 function ActionButton({ action, readiness, flow, variant = "primary" }) {
   const { t } = useTranslation();
   const behavior = resolveGuidedAction(action, readiness.training, readiness.trainingEntitlement);
   if (behavior.kind === "none") return null;
   const label = t(`${K}.actions.${action.code}.cta`);
-  if (["link_start", "link_confirm", "refresh"].includes(behavior.kind)) {
-    const run = behavior.kind === "refresh" ? flow.refresh : () => flow.open(behavior);
+  if (["link_start", "link_code", "refresh"].includes(behavior.kind)) {
+    const run = { link_start: () => flow.open(behavior), link_code: showLinkPanel, refresh: () => void flow.refresh() }[behavior.kind];
     return (
       <DashboardButton variant={variant} onClick={run} disabled={flow.busy}>
         {behavior.kind === "refresh" && flow.busy ? t(`${K}.linking.checking`) : label}
@@ -44,7 +49,7 @@ function ActionButton({ action, readiness, flow, variant = "primary" }) {
   }
   if (behavior.kind === "external") {
     return (
-      <DashboardButton variant={variant} href={behavior.href} rel="noopener noreferrer">
+      <DashboardButton variant={variant} href={behavior.href} target="_blank" rel="noopener noreferrer">
         {label}
       </DashboardButton>
     );
@@ -60,12 +65,13 @@ function ActionButton({ action, readiness, flow, variant = "primary" }) {
 function stageText({ key, status, required }, t) {
   if (key !== "training") return t(`${K}.status.${status}`);
   const text = t(`${K}.status.${status === "waiting" ? "waiting_training" : status}`);
-  if (required) return text;
+  if (required || status === "exempt") return text;
   return status === "action_required" ? t(`${K}.optional`) : `${text} · ${t(`${K}.optional`)}`;
 }
 
 function StageList({ stages, currentKey }) {
   const { t } = useTranslation();
+  const steps = stages.find((stage) => stage.key === "training")?.steps || [];
   return (
     <section className="fgo-stages fdash-surface-3d fdash-surface-3d--soft" aria-labelledby="fgo-stages-title">
       <h3 id="fgo-stages-title" className="fgo-card__title">
@@ -94,6 +100,21 @@ function StageList({ stages, currentKey }) {
           );
         })}
       </ol>
+      {steps.length ? (
+        <div className="fgo-steps">
+          <h4>{t(`${K}.stepsTitle`)}</h4>
+          <ul>
+            {steps.map((step) => (
+              <li key={step.key} className="fgo-row">
+                <span>{t(`${K}.steps.${step.key}`)}</span>
+                <StatusPill status={step.status}>
+                  {t(`${K}.status.${step.status === "waiting" ? "waiting_training" : step.status}`)}
+                </StatusPill>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -124,33 +145,19 @@ function BlockerList({ title, items, readiness, primaryCode, flow }) {
 }
 
 /** The open linking panel, or null. */
-function LinkPanel({ readiness, flow }) {
-  if (flow.panel?.kind === "link_confirm") {
-    return (
-      <LinkConfirmPanel
-        candidateId={readiness.training.candidate.id}
-        onRestart={() => flow.open({ kind: "link_start", restart: true })}
-        onChanged={flow.changed}
-      />
-    );
-  }
-  if (flow.panel?.kind === "link_start") {
-    return <LinkConsentPanel restart={flow.panel.restart} onClose={flow.close} onChanged={flow.changed} />;
+function LinkPanel({ readiness, flow, onReload }) {
+  if (flow.panel?.kind === "link_start") return <LinkConsentPanel restart={flow.panel.restart} flow={flow} />;
+  if (flow.panel?.kind === "link_code") {
+    return <LinkCodePanel candidateId={readiness.training.candidate?.id} flow={flow} onChanged={onReload} />;
   }
   return null;
 }
 
 function StepButtons({ action, readiness, flow, variant }) {
-  const { t } = useTranslation();
   return (
     <>
       <div className="fgo-consent__actions">
         <ActionButton action={action} readiness={readiness} flow={flow} variant={variant} />
-        {readiness.training.status === "link_pending" ? (
-          <DashboardButton variant="secondary" onClick={flow.refresh} disabled={flow.busy}>
-            {t(`${K}.linking.${flow.busy ? "checking" : "check"}`)}
-          </DashboardButton>
-        ) : null}
       </div>
       <p className="fgo-consent__status" role="status">
         {flow.error}
@@ -159,7 +166,7 @@ function StepButtons({ action, readiness, flow, variant }) {
   );
 }
 
-function StatusCards({ readiness, flow }) {
+function StatusCards({ readiness, flow, onReload }) {
   const action = cardTrainingAction(readiness);
   return (
     <div className="fgo-cards">
@@ -167,7 +174,7 @@ function StatusCards({ readiness, flow }) {
       {visibleStages(readiness.stages).some((stage) => stage.key === "training") ? (
         <TrainingCard training={readiness.training}>
           {!action ? null : flow.panel ? (
-            <LinkPanel readiness={readiness} flow={flow} />
+            <LinkPanel readiness={readiness} flow={flow} onReload={onReload} />
           ) : (
             <StepButtons action={action} readiness={readiness} flow={flow} variant="secondary" />
           )}
@@ -178,68 +185,19 @@ function StatusCards({ readiness, flow }) {
   );
 }
 
-/**
- * Linking steps of this page. While a link is unfinished, StudyzHouse is asked again when the page opens and when
- * the freelancer returns to it, at most every 15 seconds.
- */
-function useTrainingFlow(readiness, onReload) {
-  const { t } = useTranslation();
-  const [panel, setPanel] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const lastCheck = useRef(0);
-  const unfinished = isLinkingUnfinished(readiness.training);
-
-  const refresh = useCallback(async () => {
-    lastCheck.current = Date.now();
-    setBusy(true);
-    setError("");
-    try {
-      const result = await refreshTrainingLinkRequest();
-      if (result?.data?.synced === false) setError(t("apiErrors.codes.STUDYZHOUSE_UNAVAILABLE"));
-      await onReload();
-    } catch (err) {
-      setError(getSafeApiErrorMessage(err, t(`${K}.linking.error`)));
-    } finally {
-      setBusy(false);
-    }
-  }, [onReload, t]);
-
-  useEffect(() => {
-    if (!unfinished) return undefined;
-    const check = () => {
-      if (document.visibilityState === "visible" && Date.now() - lastCheck.current > 15000) void refresh();
-    };
-    const first = setTimeout(check, 0);
-    document.addEventListener("visibilitychange", check);
-    return () => {
-      clearTimeout(first);
-      document.removeEventListener("visibilitychange", check);
-    };
-  }, [unfinished, refresh]);
-
-  const changed = async () => {
-    await onReload();
-    setPanel(null);
-  };
-  // The code form needs an account waiting to be confirmed; without one, the buttons are shown.
-  const open = panel?.kind === "link_confirm" && !readiness.training.candidate ? null : panel;
-  return { panel: open, open: setPanel, close: () => setPanel(null), changed, refresh, busy, error };
-}
-
-/** Shown inside the normal dashboard once the freelancer can take orders. */
+/** Shown inside the normal dashboard once every step that applies is done. */
 export function FreelancerOperationalStrip({ readiness, onReload }) {
   const { t } = useTranslation();
   const flow = useTrainingFlow(readiness, onReload);
   return (
     <div className="fgo" aria-label={t(`${K}.ariaLabel`)} role="group">
       <BlockerList title={t(`${K}.todosTitle`)} items={readiness.blockers} readiness={readiness} flow={flow} />
-      <StatusCards readiness={readiness} flow={flow} />
+      <StatusCards readiness={readiness} flow={flow} onReload={onReload} />
     </div>
   );
 }
 
-export default function FreelancerGuidedOverview({ readiness, welcomeName, onReload }) {
+export default function FreelancerGuidedOverview({ readiness, welcomeName, activeWorkload = 0, onReload }) {
   const { t } = useTranslation();
   const flow = useTrainingFlow(readiness, onReload);
   const { stages, blockers, nextAction } = readiness;
@@ -270,7 +228,7 @@ export default function FreelancerGuidedOverview({ readiness, welcomeName, onRel
         </div>
         <div className="fgo-next">
           {flow.panel && !inCard ? (
-            <LinkPanel readiness={readiness} flow={flow} />
+            <LinkPanel readiness={readiness} flow={flow} onReload={onReload} />
           ) : (
             <>
               <h3>{t(`${K}.actions.${nextAction.code}.title`)}</h3>
@@ -284,6 +242,14 @@ export default function FreelancerGuidedOverview({ readiness, welcomeName, onRel
           )}
         </div>
       </section>
+      {activeWorkload > 0 ? (
+        <section className="fgo-active fdash-surface-3d fdash-surface-3d--soft">
+          <p>{t(`${K}.activeOrders`, { count: activeWorkload })}</p>
+          <DashboardButton variant="secondary" to="/dashboard/freelancer/my-orders">
+            {t("freelancerDashboard.hero.myOrders")}
+          </DashboardButton>
+        </section>
+      ) : null}
       <StageList stages={visibleStages(stages)} currentKey={nextAction.stage} />
       <BlockerList
         title={t(`${K}.blockersTitle`)}
@@ -299,7 +265,7 @@ export default function FreelancerGuidedOverview({ readiness, welcomeName, onRel
         primaryCode={nextAction.code}
         flow={flow}
       />
-      <StatusCards readiness={readiness} flow={flow} />
+      <StatusCards readiness={readiness} flow={flow} onReload={onReload} />
     </div>
   );
 }

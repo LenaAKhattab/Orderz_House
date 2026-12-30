@@ -1,14 +1,13 @@
 const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
+const { pool } = require("../config/db");
 const authService = require("./authService");
 const subscriptionsService = require("./subscriptionsService");
 const ordersService = require("./ordersService");
 const financialClaimsService = require("./financialClaimsService");
-const coursesService = require("./coursesService");
 const notificationService = require("./notificationService");
 const planOrderValueEligibility = require("./planOrderValueEligibility");
 const {
   aggregateFinancialClaims,
-  aggregateCourses,
   buildPendingActions,
   computeActiveWorkloadCount,
   computeRemainingDays,
@@ -114,20 +113,27 @@ function mapEligibilitySummary(eligibility, subscription, planRange, canAccessTr
   };
 }
 
-async function getFreelancerCoursesFocus(freelancerUserId) {
-  const uid = Number(freelancerUserId);
-  const timer = perfStart("freelancer-dashboard", "courses_focus");
-  const subscription = await subscriptionsService.getCurrentSubscriptionForFreelancer(uid);
-  const coursesList = await coursesService.listAssignedCoursesForFreelancerDashboard({ freelancerUserId: uid });
-  const coursesAgg = aggregateCourses(coursesList);
-  timer.end({ userId: uid, courseCount: coursesAgg.total });
-  return {
-    subscription: subscription
-      ? { activationStatus: subscription.activationStatus }
-      : null,
-    courses: { loadState: "ok", ...coursesAgg },
-    ...(getStudyzhouseConfig().legacyCoursesRetired ? { legacyCoursesRetired: true } : {}),
-  };
+/** Installed apps still read this part of the summary; the internal courses it described are retired. */
+const RETIRED_COURSES = Object.freeze({
+  loadState: "ok",
+  total: 0,
+  inProgress: 0,
+  completed: 0,
+  pendingFinalTest: 0,
+  latestInProgressCourse: null,
+  continueCourse: null,
+});
+
+/** Past internal completions (history) plus a StudyzHouse qualification. Display only, never a work gate. */
+async function countCompletedTrainings(freelancerUserId) {
+  const { rows } = await pool.query(
+    `SELECT (SELECT COUNT(*) FROM course_assignments WHERE freelancer_id = $1 AND completed_at IS NOT NULL)::int
+          + (SELECT COUNT(*) FROM studyzhouse_account_links l
+               JOIN studyzhouse_qualification_snapshots s ON s.link_id = l.link_id
+              WHERE l.freelancer_user_id = $1 AND l.status = 'ACTIVE' AND s.qualification_status = 'QUALIFIED')::int AS n`,
+    [freelancerUserId],
+  );
+  return rows[0].n;
 }
 
 async function getFreelancerDashboardSummary(freelancerUserId) {
@@ -160,13 +166,6 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
 
   const ordersFallback = { counts: {}, overdueCount: 0, recentActiveOrders: [] };
   const earningsFallback = null;
-  const coursesFallback = {
-    total: 0,
-    inProgress: 0,
-    completed: 0,
-    pendingFinalTest: 0,
-    latestInProgressCourse: null,
-  };
   const notificationsFallback = { unreadCount: 0, latest: [] };
   const poolFallback = {
     totalVisible: 0,
@@ -204,7 +203,7 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
   const [
     ordersSection,
     earningsSection,
-    coursesSection,
+    trainingSection,
     notificationsSection,
     poolSection,
     performanceSection,
@@ -223,16 +222,7 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
       },
       { claimsList: [], summary: earningsFallback },
     ),
-    safeSectionWithTimeout(
-      "courses",
-      async () => {
-        const coursesList = await coursesService.listAssignedCoursesForFreelancerDashboard({
-          freelancerUserId: uid,
-        });
-        return { coursesList, agg: aggregateCourses(coursesList) };
-      },
-      { coursesList: [], agg: coursesFallback },
-    ),
+    safeSectionWithTimeout("training", () => countCompletedTrainings(uid), 0),
     safeSectionWithTimeout(
       "notifications",
       async () => {
@@ -269,7 +259,7 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
 
   if (!ordersSection.ok) sectionErrors.orders = ordersSection.error;
   if (!earningsSection.ok) sectionErrors.earnings = earningsSection.error;
-  if (!coursesSection.ok) sectionErrors.courses = coursesSection.error;
+  if (!trainingSection.ok) sectionErrors.training = trainingSection.error;
   if (!notificationsSection.ok) sectionErrors.notifications = notificationsSection.error;
   if (!poolSection.ok) sectionErrors.pool = poolSection.error;
   if (!performanceSection.ok) sectionErrors.performance = performanceSection.error;
@@ -278,15 +268,12 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
   const counts = ordersSection.value.counts || {};
   const activeWorkload = computeActiveWorkloadCount(counts);
   const claimsList = earningsSection.value.claimsList || [];
-  const coursesList = coursesSection.value.coursesList || [];
-  const coursesAgg = coursesSection.value.agg || coursesFallback;
   const earningsAgg = earningsSection.value.summary;
 
   const pendingActions = buildPendingActions({
     subscription: subscriptionSummary,
     eligibility: eligibilitySummary,
     counts,
-    courses: coursesSection.ok ? coursesList : [],
     claims: earningsSection.ok ? claimsList : [],
     recentOrders: ordersSection.value.recentActiveOrders || [],
     nowMs: Date.now(),
@@ -295,7 +282,7 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
   const growth = buildGrowthBundle({
     userRow,
     performance: performanceSection.value,
-    coursesSummary: coursesAgg,
+    trainingsCompleted: trainingSection.value,
     earningsSummary: earningsAgg || {},
     reviewsSummary: reviewsSection.value,
     subscription: subscriptionSummary,
@@ -335,9 +322,7 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
     earnings: earningsSection.ok
       ? { loadState: "ok", ...earningsAgg }
       : { loadState: "error", error: earningsSection.error },
-    courses: coursesSection.ok
-      ? { loadState: "ok", ...coursesAgg }
-      : { loadState: "error", error: coursesSection.error },
+    courses: RETIRED_COURSES,
     notifications: notificationsSection.ok
       ? {
           loadState: "ok",
@@ -362,12 +347,11 @@ async function getFreelancerDashboardSummary(freelancerUserId) {
       isFreePlan: isFreePlan(subscriptionSummary?.planId),
       durationMs,
       ...(getStudyzhouseConfig().guidedOverviewEnabled ? { guidedOverview: true } : {}),
-      ...(getStudyzhouseConfig().legacyCoursesRetired ? { legacyCoursesRetired: true } : {}),
+      legacyCoursesRetired: true,
     },
   };
 }
 
 module.exports = {
   getFreelancerDashboardSummary,
-  getFreelancerCoursesFocus,
 };

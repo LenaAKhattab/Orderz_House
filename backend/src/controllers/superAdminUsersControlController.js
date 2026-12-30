@@ -98,24 +98,6 @@ async function patchMembership(req, res, next) {
   }
 }
 
-async function patchTraining(req, res, next) {
-  try {
-    const result = await service.patchTraining({
-      actorAdminId: actorId(req),
-      userId: req.params.userId,
-      action: req.body?.action,
-      courseId: req.body?.courseId || req.body?.course_id || null,
-      reason: req.body?.reason,
-      completionReasonCode: req.body?.completionReasonCode || req.body?.completion_reason_code || null,
-      adminNote: req.body?.adminNote || req.body?.admin_note || null,
-      requestId: requestId(req),
-    });
-    return res.json({ success: true, data: result, message: "تم تحديث التدريب." });
-  } catch (err) {
-    return next(err);
-  }
-}
-
 async function bulkActions(req, res, next) {
   try {
     const result = await service.bulkActions({
@@ -140,6 +122,5 @@ module.exports = {
   patchAccount,
   patchIdentity,
   patchMembership,
-  patchTraining,
   bulkActions,
 };

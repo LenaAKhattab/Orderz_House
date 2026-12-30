@@ -18,7 +18,6 @@ import {
   patchSuperAdminUserAccountRequest,
   patchSuperAdminUserIdentityRequest,
   patchSuperAdminUserMembershipRequest,
-  patchSuperAdminUserTrainingRequest,
   postSuperAdminUsersBulkActionsRequest,
   listAdminPlansRequest,
 } from "../../services/api";
@@ -67,16 +66,9 @@ const FILTER_TABS = [
     countKey: "identityPendingReview",
     params: { identityStatus: "pending_review" },
   },
-  {
-    id: "final_test",
-    labelKey: "users.tabs.finalTest",
-    countKey: "pendingFinalTests",
-    params: { hasPendingFinalTest: true },
-  },
 ];
 
 const IDENTITY_METHOD_OPTIONS = ["whatsapp", "in_person", "email", "company_docs", "other"];
-const COURSE_REASON_OPTIONS = ["external_training", "manual_verification", "company_record", "admin_decision", "other"];
 const PACKAGE_DURATION_OPTIONS = ["1", "3", "4", "6", "12", "custom"];
 
 function errorMessage(err, t, locale) {
@@ -100,10 +92,6 @@ function accountLabel(t, status) {
 
 function identityLabel(t, status) {
   return dictLabel(t, "identityStatus", status);
-}
-
-function courseLabel(t, status) {
-  return dictLabel(t, "courseStatus", status);
 }
 
 function subscriptionStatusLabel(t, status) {
@@ -154,11 +142,42 @@ function toneForIdentity(status) {
   return "neutral";
 }
 
-function toneForCourse(status) {
-  if (status === "completed") return "success";
-  if (status === "pending_final_test") return "warning";
-  if (status === "in_progress") return "pending";
-  return "neutral";
+function toneForTraining(training) {
+  if (training?.qualified) return "success";
+  if (training?.status === "revoked") return "danger";
+  return training?.required ? "warning" : "neutral";
+}
+
+/** StudyzHouse is the only training provider. Null means the server sent no training state. */
+function TrainingStatus({ training }) {
+  const { t, locale } = useTranslation();
+  if (!training) return <p className="oh-sa-users-muted">{t("users.training.none")}</p>;
+  const progress = training.progress;
+  return (
+    <div className="oh-sa-users-stack">
+      <StatusBadge tone={toneForTraining(training)}>{dictLabel(t, "training.status", training.status)}</StatusBadge>
+      <p className="oh-sa-users-muted">
+        {t(`users.training.${training.required ? "required" : isProtectedTraining(training) ? "protected" : "optional"}`)}
+      </p>
+      {progress ? (
+        <p>
+          {t("users.training.progress", {
+            lessons: progress.completedRequiredLessons ?? 0,
+            lessonsTotal: progress.requiredLessons ?? 0,
+            tasks: progress.passedRequiredTasks ?? 0,
+            tasksTotal: progress.requiredTasks ?? 0,
+          })}
+        </p>
+      ) : null}
+      {training.qualified && training.qualifiedAt ? (
+        <p className="oh-sa-users-muted">{t("users.onDate", { date: formatLocaleDateTime(training.qualifiedAt, locale) })}</p>
+      ) : null}
+    </div>
+  );
+}
+
+function isProtectedTraining(training) {
+  return String(training?.requirementReason || "").startsWith("cohort_");
 }
 
 function downloadCsv(csvText, filename) {
@@ -462,7 +481,7 @@ function UserDetailDrawer({
     expiry: t("users.schedule.expiry"),
     duration: (months) => durationMonthsText(t, months),
   });
-  const training = detail?.training;
+  const training = detail?.studyzhouseTraining || null;
   const activity = detail?.activity;
   const blockers = detail?.blockers || [];
   const orderReadiness = detail?.orderReadiness || null;
@@ -640,9 +659,6 @@ function UserDetailDrawer({
                           >
                             {gate.state === "passed" ? "✓" : gate.state === "failed" ? "✕" : "–"} {dictLabel(t, "gates", gate.code)}
                             {gate.notApplicable ? ` — ${t("users.eligibility.notEnabled")}` : ""}
-                            {gate.code === "final_exam" && gate.state === "failed"
-                              ? ` — ${t("users.eligibility.examSeparate")}`
-                              : ""}
                           </li>
                         ))}
                       </ul>
@@ -680,9 +696,7 @@ function UserDetailDrawer({
                             </div>
                             <div>
                               <span>{t("users.ucc.overview.training")}</span>
-                              <strong>
-                                {training?.completed ?? 0}/{training?.total ?? 0}
-                              </strong>
+                              <strong>{training ? dictLabel(t, "training.status", training.status) : "—"}</strong>
                             </div>
                           </>
                         ) : null}
@@ -1147,137 +1161,7 @@ function UserDetailDrawer({
                 {activeSection === "training" ? (
                   <div className="oh-ucc-card" data-testid="ucc-training">
                     <h3 className="oh-ucc-card__h">{t("users.ucc.nav.training")}</h3>
-                    <div className="oh-sa-users-stack">
-                  <p className="oh-sa-users-muted">
-                    {t("users.courseSummary", {
-                      status: courseLabel(t, training?.status),
-                      completed: training?.completed ?? 0,
-                      total: training?.total ?? 0,
-                    })}
-                    {(training?.pendingFinalTest || 0) > 0
-                      ? ` · ${t("users.pendingExams", { count: training.pendingFinalTest })}`
-                      : ""}
-                  </p>
-                  {(training?.courses || []).length === 0 ? (
-                    <DashboardEmptyState title={t("users.courses.emptyTitle")} description={t("users.courses.emptyDescription")} />
-                  ) : (
-                    <div className="oh-sa-users-table-wrap">
-                      <table className="oh-sa-users-table oh-sa-users-table--compact">
-                        <thead>
-                          <tr>
-                            <th>{t("users.columns.course")}</th>
-                            <th>{t("users.columns.progress")}</th>
-                            <th>{t("users.columns.actions")}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {(training.courses || []).map((c) => (
-                            <tr key={c.id}>
-                              <td>
-                                {c.title || t("users.courseOption", { id: c.id })}
-                                {c.required ? <span className="oh-sa-users-muted"> · {t("users.requiredMark")}</span> : null}
-                              </td>
-                              <td>
-                                <div>{t("users.progressLine", { percent: c.progress?.percentage ?? 0 })}</div>
-                                {c.completionSource === "admin_override" ? (
-                                  <div className="oh-sa-users-course-admin">
-                                    <StatusBadge tone="success">{t("users.courses.completed")}</StatusBadge>
-                                    <StatusBadge tone="admin_assigned">{t("users.courses.adminAssigned")}</StatusBadge>
-                                    <div className="oh-sa-users-muted">
-                                      {t("users.byActor", { name: c.completedByAdminName || "—" })}
-                                    </div>
-                                    <div className="oh-sa-users-muted">{t("users.onDate", { date: formatLocaleDateTime(c.courseCompletedAt, locale) })}</div>
-                                  </div>
-                                ) : c.courseCompletedAt ? (
-                                  <StatusBadge tone="success">{t("users.courses.completed")}</StatusBadge>
-                                ) : (
-                                  <span className="oh-sa-users-muted">{t("users.courses.incomplete")}</span>
-                                )}
-                                {c.isTestingEnabled && c.examFinalGrade == null && c.completionSource === "admin_override" ? (
-                                  <div className="oh-sa-users-muted">{t("users.courses.examNotApproved")}</div>
-                                ) : null}
-                              </td>
-                              <td>
-                                <div className="oh-sa-users-table__actions">
-                                  {c.completionSource === "admin_override" ? (
-                                    <Button
-                                      type="button"
-                                      variant="danger"
-                                      onClick={() =>
-                                        onAction({
-                                          kind: "training",
-                                          title: t("users.courses.revokeTitle"),
-                                          danger: true,
-                                          description: t("users.courses.revokeDescription"),
-                                          confirmLabel: t("users.courses.revokeConfirm"),
-                                          checkboxLabel: t("users.courses.revokeCheck"),
-                                          payload: { action: "admin_course_completion_revoked", courseId: Number(c.id) },
-                                        })
-                                      }
-                                    >
-                                      {t("users.courses.revoke")}
-                                    </Button>
-                                  ) : c.courseCompletedAt ? null : (
-                                    <Button
-                                      type="button"
-                                      onClick={() =>
-                                        onAction({
-                                          kind: "training",
-                                          title: t("users.courses.completeTitle"),
-                                          description: t("users.courses.completeDescription"),
-                                          confirmLabel: t("users.courses.completeConfirm"),
-                                          selectLabel: t("users.courses.reasonLabel"),
-                                          selectOptions: COURSE_REASON_OPTIONS.map((value) => ({
-                                            value,
-                                            label: t(`users.courseReasons.${value}`),
-                                          })),
-                                          checkboxLabel: t("users.courses.completeCheck"),
-                                          noteLabel: t("users.note"),
-                                          payload: { action: "admin_course_completed", courseId: Number(c.id) },
-                                        })
-                                      }
-                                    >
-                                      {t("users.courses.complete")}
-                                    </Button>
-                                  )}
-                                  <Button
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={() =>
-                                      onAction({
-                                        kind: "training",
-                                        title: t("users.courses.resetProgressTitle"),
-                                        danger: true,
-                                        description: t("users.courses.resetProgressDescription"),
-                                        payload: { action: "reset_course_progress", courseId: Number(c.id) },
-                                      })
-                                    }
-                                  >
-                                    {t("users.courses.resetProgress")}
-                                  </Button>
-                                  <Button
-                                    type="button"
-                                    variant="secondary"
-                                    onClick={() =>
-                                      onAction({
-                                        kind: "training",
-                                        title: t("users.courses.resetExamTitle"),
-                                        description: t("users.courses.resetExamDescription"),
-                                        payload: { action: "reset_final_test", courseId: Number(c.id) },
-                                      })
-                                    }
-                                  >
-                                    {t("users.courses.resetExam")}
-                                  </Button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
+                    <TrainingStatus training={training} />
                   </div>
                 ) : null}
 
@@ -1502,7 +1386,6 @@ export default function SuperAdminUsersPage() {
         const kind = reasonModal.kind;
         const payload = { ...(reasonModal.payload || {}), reason };
         if (method && reasonModal.kind === "identity") payload.verificationMethod = method;
-        if (method && reasonModal.kind === "training") payload.completionReasonCode = method;
         if (note) payload.adminNote = note;
         if (kind === "account") {
           await patchSuperAdminUserAccountRequest(userId, payload);
@@ -1510,8 +1393,6 @@ export default function SuperAdminUsersPage() {
           await patchSuperAdminUserIdentityRequest(userId, payload);
         } else if (kind === "membership") {
           await patchSuperAdminUserMembershipRequest(userId, payload);
-        } else if (kind === "training") {
-          await patchSuperAdminUserTrainingRequest(userId, payload);
         }
         push({ type: "success", message: t("users.saved") });
         await Promise.all([loadUsers(), loadStats(), loadDetail(userId)]);
@@ -1721,7 +1602,6 @@ export default function SuperAdminUsersPage() {
                     <th className="oh-sa-users-col oh-sa-users-col--account">{t("users.columns.account")}</th>
                     <th className="oh-sa-users-col oh-sa-users-col--identity">{t("users.columns.identity")}</th>
                     <th className="oh-sa-users-col oh-sa-users-col--plan">{t("users.columns.plan")}</th>
-                    <th className="oh-sa-users-col oh-sa-users-col--courses">{t("users.columns.courses")}</th>
                     <th className="oh-sa-users-col oh-sa-users-col--seen">{t("users.columns.lastSeen")}</th>
                     <th className="oh-sa-users-col oh-sa-users-col--created">{t("users.columns.created")}</th>
                     <th className="oh-sa-users-col oh-sa-users-col--actions">{t("users.columns.actions")}</th>
@@ -1792,14 +1672,6 @@ export default function SuperAdminUsersPage() {
                             <span className="oh-sa-users-cell-primary">{user.membershipTier || "—"}</span>
                             <span className="oh-sa-users-cell-sub">{membershipLabel(t, user.membershipStatus)}</span>
                           </div>
-                        </td>
-                        <td className="oh-sa-users-col oh-sa-users-col--courses">
-                          <StatusBadge tone={toneForCourse(user.courseStatus)} className="oh-sa-users-pill">
-                            {courseLabel(t, user.courseStatus)}
-                            {user.coursesTotal
-                              ? ` (${user.coursesCompleted || 0}/${user.coursesTotal})`
-                              : ""}
-                          </StatusBadge>
                         </td>
                         <td className="oh-sa-users-col oh-sa-users-col--seen">
                           <span className="oh-sa-users-cell-sub">{formatLocaleDateTime(user.lastSeenAt, locale)}</span>

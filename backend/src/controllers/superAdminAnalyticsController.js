@@ -189,15 +189,6 @@ async function getDashboardIntelligenceSubscriptions(req, res, next) {
   }
 }
 
-async function getDashboardIntelligenceCourses(req, res, next) {
-  try {
-    const payload = await superAdminDashboardIntelligenceService.getCoursesIntelligence();
-    return res.status(200).json({ success: true, data: payload });
-  } catch (err) {
-    return next(err);
-  }
-}
-
 async function getDashboardIntelligenceCategories(req, res, next) {
   try {
     const payload = await superAdminDashboardIntelligenceService.getCategoriesIntelligence();
@@ -264,7 +255,6 @@ module.exports = {
   getDashboardIntelligenceClients,
   getDashboardIntelligenceFreelancers,
   getDashboardIntelligenceSubscriptions,
-  getDashboardIntelligenceCourses,
   getDashboardIntelligenceCategories,
   getDashboardIntelligenceFinancial,
   getDashboardIntelligenceAttention,

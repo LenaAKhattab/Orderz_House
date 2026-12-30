@@ -21,7 +21,6 @@ import {
   localizeAnalyticsMetricLabel,
   localizeCategoryName,
   localizeCountryName,
-  localizeCourseTitle,
   localizeCanonicalPlanTitle,
 } from "../../../lib/i18n/platformContentLocale";
 import { resolveSuperAdminDashboardHomeLink } from "./superAdminHomeDataUtils";
@@ -337,7 +336,6 @@ export function TopList({
         const plan = localizeCanonicalPlanTitle(row, locale);
         if (plan) return plan;
       }
-      if (row.courseId && row.title) return localizeCourseTitle(row, locale);
       if ((row.countryCode || row.nameEn) && row.name && !row.totalOrders && !row.slug) {
         return localizeCountryName(row, locale);
       }
@@ -457,7 +455,6 @@ export function buildOperationalCharts(intelligence, _periodLabel, locale = "ar"
   const orders = intelligence?.orders?.data;
   const subscriptions = intelligence?.subscriptions?.data;
   const financial = intelligence?.financial?.data;
-  const courses = intelligence?.courses?.data;
 
   return [
     {
@@ -499,20 +496,6 @@ export function buildOperationalCharts(intelligence, _periodLabel, locale = "ar"
       data: normalizeTrendRows(financial?.paymentTrendByMonth, {
         dateKey: "monthStart",
         valueKeys: ["amountJod", "amount_jod"],
-        locale,
-      }),
-    },
-    {
-      key: "courses",
-      titleKey: "analysis.charts.courseEnrollments",
-      subtitleKey: "analysis.charts.coursesTrendSubtitle",
-      unitKey: "analysis.charts.unitEnrollment",
-      scopeLabelKey: "analysis.charts.scopeMonthlyHistorical",
-      color: "#166534",
-      money: false,
-      data: normalizeTrendRows(courses?.enrollmentTrendByMonth, {
-        dateKey: "monthStart",
-        valueKeys: ["enrollments"],
         locale,
       }),
     },

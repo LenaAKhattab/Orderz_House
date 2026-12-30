@@ -243,9 +243,7 @@ async function purgeFreelancerRoleData(client, userId) {
   await q(client, `DELETE FROM freelancer_starter_pantry_opportunity WHERE freelancer_user_id = $1`, [uid]);
   await q(client, `DELETE FROM pantry_application_bid_credit_economics WHERE freelancer_user_id = $1`, [uid]);
 
-  // Courses / subscriptions / reviews / misc
-  await q(client, `DELETE FROM course_lesson_progress WHERE freelancer_id = $1`, [uid]);
-  await q(client, `DELETE FROM course_assignments WHERE freelancer_id = $1`, [uid]);
+  // Subscriptions / reviews / misc. Records of the retired internal courses are history and stay.
   await q(client, `DELETE FROM freelancer_subscriptions WHERE freelancer_user_id = $1`, [uid]);
   await q(client, `DELETE FROM freelancer_account_holds WHERE freelancer_user_id = $1`, [uid]);
   await q(client, `DELETE FROM freelancer_reviews WHERE freelancer_user_id = $1`, [uid]);

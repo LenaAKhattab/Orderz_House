@@ -484,12 +484,3 @@ describe("ended marketplace terms", () => {
     assert.equal(out.results[1].reason, "reconcile_failed");
   });
 });
-
-describe("course completion", () => {
-  it("counts progress only for active lessons at every site", () => {
-    const src = fs.readFileSync(path.join(__dirname, "../src/services/coursesService.js"), "utf8");
-    const counted = src.match(/COUNT\(\*\)[\s\S]{0,260}?FROM course_lesson_progress[\s\S]{0,140}/g) || [];
-    assert.equal(counted.length, 6);
-    for (const sql of counted) assert.match(sql, /l\.is_active/);
-  });
-});

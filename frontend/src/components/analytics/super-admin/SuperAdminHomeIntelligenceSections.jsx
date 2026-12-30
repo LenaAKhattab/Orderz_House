@@ -23,13 +23,11 @@ import {
   SCOPE_LABELS,
   periodScopeLabel,
 } from "./dashboardMetricScope";
-import { formatAverageCompletionDuration } from "../../../utils/courseLearningDuration";
 import { useTranslation } from "../../../i18n/LanguageProvider";
 import {
   localizeCanonicalPlanTitle,
   localizeCategoryName,
   localizeCountryName,
-  localizeCourseTitle,
 } from "../../../lib/i18n/platformContentLocale";
 import "./registerAnalysisLocale";
 
@@ -152,38 +150,6 @@ function buildSubscriptionHighlights(subscriptions, locale) {
   return lines;
 }
 
-function buildCourseHighlights(courses, locale) {
-  if (!courses?.totals) return [];
-  const lines = [];
-  if (courses.highlights?.mostJoinedCourse?.title) {
-    lines.push({
-      key: "analysis.intelligence.courses.mostJoined",
-      params: { title: localizeCourseTitle(courses.highlights.mostJoinedCourse, locale) },
-    });
-  }
-  if (courses.totals.finalExamCompletionRate != null) {
-    lines.push({
-      key: "analysis.intelligence.courses.examRate",
-      params: { rate: formatInt(courses.totals.finalExamCompletionRate) },
-    });
-  }
-  if (Number(courses.totals.stuckAbove80Percent) > 0) {
-    lines.push({
-      key: "analysis.intelligence.courses.stuckLearners",
-      params: { count: formatInt(courses.totals.stuckAbove80Percent) },
-    });
-  }
-  if (courses.totals.averageLearningDurationSeconds != null) {
-    lines.push({
-      key: "analysis.intelligence.courses.avgDuration",
-      params: {
-        duration: formatAverageCompletionDuration(courses.totals.averageLearningDurationSeconds),
-      },
-    });
-  }
-  return lines;
-}
-
 export default function SuperAdminHomeIntelligenceSections({
   intelligence,
   posthog,
@@ -206,7 +172,6 @@ export default function SuperAdminHomeIntelligenceSections({
   const clients = intelligence?.clients?.data;
   const freelancers = intelligence?.freelancers?.data;
   const subscriptions = intelligence?.subscriptions?.data;
-  const courses = intelligence?.courses?.data;
   const categories = intelligence?.categories?.data;
   const financial = intelligence?.financial?.data;
   const operationalCharts = buildOperationalCharts(intelligence, resolvedPeriodLabel, locale);
@@ -216,7 +181,6 @@ export default function SuperAdminHomeIntelligenceSections({
   const clientsFailed = sectionFailed(sectionErrors, "clients");
   const freelancersFailed = sectionFailed(sectionErrors, "freelancers");
   const subscriptionsFailed = sectionFailed(sectionErrors, "subscriptions");
-  const coursesFailed = sectionFailed(sectionErrors, "courses");
   const financialFailed = sectionFailed(sectionErrors, "financial");
 
   const posthogOff = isPosthogUnavailable(posthog, meta);
@@ -313,20 +277,6 @@ export default function SuperAdminHomeIntelligenceSections({
               key: "monthRev",
               label: t("analysis.intelligence.summary.monthRevenue"),
               scopeLabel: summaryIntelligenceScope("monthRev", period),
-            },
-            {
-              ...fromSection(summaryFailed, summary?.totalCourses),
-              key: "courses",
-              label: t("analysis.intelligence.summary.courseCount"),
-              to: SA_ROUTES.courses,
-              scopeLabel: summaryIntelligenceScope("courses", period),
-            },
-            {
-              ...fromSection(summaryFailed, summary?.enrolledStudents),
-              key: "students",
-              label: t("analysis.intelligence.summary.enrolledStudents"),
-              to: SA_ROUTES.courses,
-              scopeLabel: summaryIntelligenceScope("students", period),
             },
             {
               ...fromSection(summaryFailed, summary?.pendingFinancialClaims),
@@ -544,44 +494,6 @@ export default function SuperAdminHomeIntelligenceSections({
             <TopList rows={subscriptions?.countries || []} valueLabel={t("analysis.intelligence.subscriptions.subscribers")} valueKey="subscribers" labelKey="name" />
           </div>
         </div>
-      </IntelligenceSection>
-
-      <IntelligenceSection
-        title={t("analysis.intelligence.courses.title")}
-        sectionKey="courses"
-        sectionErrors={sectionErrors}
-        loading={loading}
-        intelligence={intelligence}
-        onRetry={onRetry}
-        highlights={<SectionHighlights items={buildCourseHighlights(courses, locale)} />}
-      >
-        <MiniStatGrid
-          loading={loading && !courses && !coursesFailed}
-          dense
-          items={[
-            { ...fromSection(coursesFailed, courses?.totals?.totalCourses), key: "cr1", label: t("analysis.intelligence.courses.total"), to: SA_ROUTES.courses },
-            { ...fromSection(coursesFailed, courses?.totals?.publishedCourses), key: "cr2", label: t("analysis.intelligence.courses.published"), to: SA_ROUTES.courses },
-            { ...fromSection(coursesFailed, courses?.totals?.draftCourses), key: "cr3", label: t("analysis.intelligence.courses.drafts"), to: SA_ROUTES.courses },
-            { ...fromSection(coursesFailed, courses?.totals?.totalLessons), key: "cr4", label: t("analysis.intelligence.courses.lessons"), to: SA_ROUTES.courses },
-            { ...fromSection(coursesFailed, courses?.totals?.studentsEnrolled), key: "cr5", label: t("analysis.intelligence.courses.students"), to: SA_ROUTES.courses },
-            { ...fromSection(coursesFailed, courses?.totals?.stuckAbove80Percent), key: "cr6", label: t("analysis.intelligence.courses.stuck80"), to: SA_ROUTES.courses },
-            { ...fromSection(coursesFailed, courses?.totals?.finalExamSubmissions), key: "cr7", label: t("analysis.intelligence.courses.examSubmissions") },
-            {
-              ...fromSection(coursesFailed, courses?.totals?.finalExamCompletionRate, { percent: true }),
-              key: "cr8",
-              label: t("analysis.intelligence.courses.examCompletion"),
-            },
-            {
-              key: "cr9",
-              label: t("analysis.intelligence.courses.avgLearning"),
-              value: coursesFailed
-                ? null
-                : formatAverageCompletionDuration(courses?.totals?.averageLearningDurationSeconds),
-              failed: coursesFailed,
-            },
-          ]}
-        />
-        <TopList rows={courses?.topCourses || []} valueLabel={t("analysis.intelligence.courses.enrolled")} valueKey="enrolled" labelKey="title" />
       </IntelligenceSection>
 
       <IntelligenceSection

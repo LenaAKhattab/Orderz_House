@@ -28,10 +28,8 @@ class MobileAdsPath {
     }
 
     if (path == AppRoutes.services) return '/services';
-    if (path == AppRoutes.courses || path.startsWith('/courses/')) {
-      return path == AppRoutes.courses
-          ? '/dashboard/freelancer/courses'
-          : path.replaceFirst('/courses/', '/dashboard/freelancer/courses/');
+    if (path == AppRoutes.training) {
+      return role == 'freelancer' ? '/dashboard/freelancer' : '/services';
     }
     if (path == AppRoutes.marketplace) return '/orders';
 

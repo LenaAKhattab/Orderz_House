@@ -31,13 +31,11 @@
       "referrals": "Referrals & Earnings",
       "plans": "Packages",
       "messages": "Messages",
-      "courses": "Courses",
       "gettingStarted": "Getting started",
       "articles": "Articles",
       "problemsSuggestions": "Problems & Suggestions",
       "panelTitle": "Freelancer dashboard",
       "requestDetails": "Request details",
-      "courseDetails": "Course",
       "sidebarAria": "Freelancer dashboard menu"
     },
     "client": {
@@ -63,7 +61,6 @@
       "feedback": "Problems & suggestions",
       "internalRequests": "Internal requests",
       "createInternalRequest": "Create internal request",
-      "courses": "Courses",
       "ads": "Ads",
       "subscriptions": "Subscription activation (unused)",
       "createRequest": "Create request",
@@ -77,7 +74,7 @@
       "ordersOps": "Orders & operations",
       "financeAdmin": "Finance & administration",
       "usersSubscriptions": "Users & subscriptions",
-      "contentTraining": "Content & training",
+      "contentTraining": "Content",
       "websiteSettings": "Website settings",
       "institutions": "Institutions",
       "administration": "Administration"
@@ -96,7 +93,6 @@
       "bildazoAuthorLinks": "Bildazo author links",
       "bidCredits": "Bid Credits",
       "planPages": "Plan pages",
-      "courses": "Courses",
       "ads": "Ads",
       "subscriptions": "Subscriptions",
       "subscriptionActivation": "Subscription activation (unused)",
@@ -168,8 +164,6 @@
     "availableRequests": "Available requests",
     "myRequests": "My requests",
     "requestDetails": "Request details",
-    "courses": "Courses",
-    "courseDetails": "Course",
     "plans": "Packages",
     "planPages": "Plan pages",
     "internalRequests": "Internal requests",
@@ -219,7 +213,6 @@
     "freelancerActivationRequests": "Freelancer activation requests",
     "bildazoAuthorLinks": "Bildazo author links",
     "bidCredits": "Bid Credits",
-    "manageCourses": "Course management",
     "manageAds": "Ad management",
     "trainingSettings": "Training request settings",
     "trainingStatusRounds": "Status & rounds",
@@ -230,7 +223,6 @@
     "howItWorksFreelancer": "How it works for freelancers",
     "howItWorksClient": "How to request as a client",
     "accountSettings": "Account settings",
-    "trainingCourses": "Training courses",
     "orders": "Requests",
     "profile": "Profile"
   },
@@ -1059,16 +1051,7 @@
     "claimsPending": "Claims under review",
     "weeklyActivity": "Weekly activity"
   },
-  "freelancer": {
-    "accountReadiness": {
-      "completeCoursesTitle": "Complete the required courses first",
-      "completeCoursesMessage": "You need to watch and complete the required courses, including the exam if one is available, before you can start receiving orders.",
-      "viewCourses": "View courses",
-      "coursesCompletedTitle": "Courses completed",
-      "coursesCompletedPendingApprovalMessage": "You have completed the required courses. You can now activate your account yourself from Activate account; your subscription period starts when you activate.",
-      "reviewAccount": "Activate account"
-    }
-  },
+  "freelancer": {},
   "whatsappOrders": {
     "navLabel": "WhatsApp Orders",
     "badgeAria": "{{count}} pending review",

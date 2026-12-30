@@ -23,14 +23,9 @@
   "noPlan": "Keines",
   "assignedPlan": "Zugewiesenes Paket",
   "planOption": "Paket #{{id}}",
-  "courseOption": "Kurs #{{id}}",
-  "requiredMark": "Erforderlich",
-  "progressLine": "Fortschritt: {{percent}} %",
   "byActor": "Von: {{name}}",
   "onDate": "Datum: {{date}}",
   "rejectionReason": "Ablehnungsgrund: {{reason}}",
-  "courseSummary": "Gesamtstatus: {{status}} · Abgeschlossen {{completed}}/{{total}}",
-  "pendingExams": "Ausstehende Prüfungen: {{count}}",
   "bulkAria": "Sammelaktionen",
   "selectedCount": "Ausgewählt: {{count}}",
   "bulkApply": "Diese Aktion wird auf {{count}} Nutzer angewendet.",
@@ -58,11 +53,9 @@
     "clients": "Kunden",
     "pendingActivation": "Aktivierung ausstehend",
     "identityReview": "Identität in Prüfung",
-    "finalTest": "Abschlussprüfung",
     "overview": "Übersicht",
     "identity": "Identität",
     "plan": "Paket",
-    "courses": "Kurse",
     "activity": "Aktivität",
     "audit": "Admin-Protokoll"
   },
@@ -72,12 +65,9 @@
     "account": "Konto",
     "identity": "Identität",
     "plan": "Paket",
-    "courses": "Kurse",
     "lastSeen": "Letzte Aktivität",
     "created": "Erstellt",
-    "actions": "Aktionen",
-    "course": "Kurs",
-    "progress": "Fortschritt"
+    "actions": "Aktionen"
   },
   "actions": {
     "edit": "Bearbeiten",
@@ -168,13 +158,6 @@
     "company_docs": "Unternehmensdokumente",
     "other": "Sonstiges"
   },
-  "courseReasons": {
-    "external_training": "Training wurde außerhalb der Plattform absolviert",
-    "manual_verification": "Abschluss wurde manuell verifiziert",
-    "company_record": "Älterer Unternehmenseintrag",
-    "admin_decision": "Entscheidung des Administrators",
-    "other": "Sonstiges"
-  },
   "plan": {
     "activateTitle": "Paket jetzt aktivieren",
     "activateDescription": "Das Paket gilt ab sofort ohne Zahlung für den Erhalt von Aufträgen. Die Laufzeit beginnt mit dem ersten echten Auftrag; davor wird kein Beginn- oder Ablaufdatum festgelegt.",
@@ -186,31 +169,6 @@
     "cancelTitle": "Paket stornieren",
     "cancelDescription": "Die aktuelle Mitgliedschaft wird storniert und im Protokoll aufbewahrt.",
     "cancel": "Paket stornieren"
-  },
-  "courses": {
-    "emptyTitle": "Keine Kurse",
-    "emptyDescription": "Diesem Nutzer sind keine Kurse zugeordnet.",
-    "completed": "Abgeschlossen",
-    "adminAssigned": "Genehmigung durch Administrator",
-    "incomplete": "Nicht abgeschlossen",
-    "examNotApproved": "Die Abschlussprüfung wurde nicht genehmigt",
-    "revokeTitle": "Genehmigung durch Administrator widerrufen",
-    "revokeDescription": "Die Genehmigung durch den Administrator für diesen Kurs wird entfernt. Lernfortschritt und der tatsächliche Prüfungseintrag bleiben erhalten.",
-    "revokeConfirm": "Genehmigung widerrufen",
-    "revokeCheck": "Ich bestätige den Widerruf der Genehmigung durch den Administrator für diesen Kurs.",
-    "revoke": "Genehmigung durch Administrator widerrufen",
-    "completeTitle": "Kursabschluss genehmigen",
-    "completeDescription": "Diese Kursanforderung gilt für diesen Nutzer durch Entscheidung eines Administrators als erfüllt.",
-    "completeConfirm": "Abschluss genehmigen",
-    "reasonLabel": "Grund der Genehmigung",
-    "completeCheck": "Ich bestätige die Genehmigung des Abschlusses dieses Kurses für diesen Nutzer.",
-    "complete": "Kursabschluss genehmigen",
-    "resetProgressTitle": "Kursfortschritt zurücksetzen",
-    "resetProgressDescription": "Löscht den tatsächlichen Lektionsfortschritt und öffnet den Kurs erneut. Dies ist eine Wartungsmaßnahme, keine Genehmigung durch den Administrator.",
-    "resetProgress": "Fortschritt zurücksetzen",
-    "resetExamTitle": "Abschlussprüfung zurücksetzen",
-    "resetExamDescription": "Setzt nur die tatsächliche Prüfung zurück. Es wird keine Platzhalternote erstellt.",
-    "resetExam": "Prüfung zurücksetzen"
   },
   "activity": {
     "asClient": "Aufträge als Kunde",
@@ -227,7 +185,6 @@
     "eligible": "Berechtigt für Aufträge",
     "ineligible": "Nicht berechtigt für Aufträge",
     "notEnabled": "Nicht aktiviert",
-    "examSeparate": "Unabhängig von der Auftragsfreigabe und nicht automatisch bestanden",
     "blockers": "Hindernisse"
   },
   "gates": {
@@ -273,13 +230,6 @@
     "pending_review": "Wartet auf Prüfung",
     "approved": "Genehmigt",
     "rejected": "Abgelehnt"
-  },
-  "courseStatus": {
-    "none": "Keine",
-    "assigned": "Zugewiesen",
-    "in_progress": "In Bearbeitung",
-    "pending_final_test": "Abschlussprüfung",
-    "completed": "Abgeschlossen"
   },
   "subscriptionStatus": {
     "assigned_not_started": "Paket zugewiesen — Mitgliedschaft nicht gestartet",
@@ -376,7 +326,7 @@
     },
     "overview": {
       "activity": "Aktivitätsübersicht",
-      "training": "Abgeschlossene Kurse"
+      "training": "StudyzHouse-Schulung"
     },
     "personal": {
       "identityCard": "Identität & Konto",
@@ -704,6 +654,34 @@
         "completed": "Abgeschlossen",
         "cancelled": "Storniert"
       }
+    }
+  },
+  "training": {
+    "none": "Keine Schulungsdaten für diesen Benutzer.",
+    "required": "Die Schulung ist für diesen Freelancer verpflichtend.",
+    "protected": "Durch erworbenes Recht befreit; die Schulung ist nicht verpflichtend.",
+    "optional": "Die Schulung ist für diesen Freelancer freiwillig.",
+    "progress": "Lektionen {{lessons}}/{{lessonsTotal}} · Praxisaufgaben {{tasks}}/{{tasksTotal}}",
+    "status": {
+      "unavailable": "Nicht verfügbar",
+      "not_entitled": "Kein Anspruch auf die Schulung",
+      "not_linked": "Konto nicht verknüpft",
+      "link_pending": "Verknüpfung nicht abgeschlossen",
+      "link_confirm": "Wartet auf den Bestätigungscode",
+      "link_expired": "Verknüpfungsversuch abgelaufen",
+      "link_ending": "Verknüpfung wird beendet",
+      "linked": "Verknüpft, nicht begonnen",
+      "track_unavailable": "Lernpfad noch nicht bereit",
+      "lessons_in_progress": "Absolviert die Lektionen",
+      "tasks_in_progress": "Bearbeitet die Praxisaufgaben",
+      "tasks_revision": "Aufgaben müssen überarbeitet werden",
+      "assessment_ready": "Bereit für die Abschlussprüfung",
+      "assessment_in_progress": "Abschlussprüfung läuft",
+      "assessment_failed": "Abschlussprüfung nicht bestanden",
+      "assessment_cooldown": "Wartet auf den nächsten Prüfungsversuch",
+      "result_processing": "Wartet auf das Ergebnis",
+      "revoked": "Qualifikation widerrufen",
+      "qualified": "Qualifiziert"
     }
   }
 }

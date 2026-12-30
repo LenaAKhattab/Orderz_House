@@ -32,7 +32,6 @@ import {
   localizeAnalyticsAlertTitle,
   localizeAnalyticsMetricLabel,
   localizeCanonicalPlanTitle,
-  localizeCourseTitle,
 } from "../../../lib/i18n/platformContentLocale";
 import "./registerAnalysisLocale";
 import "../../../styles/adminOverviewSoft.css";
@@ -488,7 +487,6 @@ export default function SuperAdminProductAnalytics() {
   const projectsOpen = Number(platformOrders?.openProjects || 0) + Number(platformOrders?.inProgressProjects || 0);
   const ordersIntel = bundle?.intelligence?.orders?.data;
   const subsIntel = bundle?.intelligence?.subscriptions?.data;
-  const coursesIntel = bundle?.intelligence?.courses?.data;
   const attentionData = bundle?.intelligence?.attention?.data;
   const executiveMetrics = bundle?.intelligence?.executiveKpis?.data;
 
@@ -610,18 +608,8 @@ export default function SuperAdminProductAnalytics() {
         tone: "mint",
       });
     }
-    const stuck = Number(coursesIntel?.totals?.stuckAbove80Percent) || 0;
-    if (stuck > 0) {
-      items.push({
-        id: "stuck-courses",
-        title: t("analysis.product.stuckCourses"),
-        count: stuck,
-        to: SA_ROUTES.courses,
-        tone: null,
-      });
-    }
     return items.slice(0, 5);
-  }, [attentionData, subsIntel, intelSummary, coursesIntel, t]);
+  }, [attentionData, subsIntel, intelSummary, t]);
 
   const monthCompare = useMemo(() => {
     const rows = Array.isArray(executiveMetrics) ? executiveMetrics : [];
@@ -634,37 +622,6 @@ export default function SuperAdminProductAnalytics() {
     if (!picked.length) return rows.slice(0, 4);
     return picked.slice(0, 5);
   }, [executiveMetrics]);
-
-  const courseRings = useMemo(() => {
-    const enrolled = Number(coursesIntel?.totals?.studentsEnrolled ?? intelSummary?.enrolledStudents) || 0;
-    const published = Number(coursesIntel?.totals?.publishedCourses) || 0;
-    const examRate = Number(coursesIntel?.totals?.finalExamCompletionRate) || 0;
-    const totalCourses = Number(coursesIntel?.totals?.totalCourses ?? intelSummary?.totalCourses) || 0;
-    const freelancers = Number(freelancersValue) || 0;
-    return [
-      {
-        id: "exam",
-        label: t("analysis.product.examComplete"),
-        value: examRate,
-        pct: examRate,
-        color: "#8b7fd4",
-      },
-      {
-        id: "pub",
-        label: t("analysis.product.publishedCourses"),
-        value: published,
-        pct: totalCourses > 0 ? (published / totalCourses) * 100 : 0,
-        color: "#5bb8ae",
-      },
-      {
-        id: "enroll",
-        label: t("analysis.product.enrolled"),
-        value: enrolled,
-        pct: freelancers > 0 ? Math.min(100, (enrolled / freelancers) * 100) : 0,
-        color: "#93c5fd",
-      },
-    ];
-  }, [coursesIntel, intelSummary, freelancersValue, t]);
 
   const [listTab, setListTab] = useState("all");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -905,26 +862,6 @@ export default function SuperAdminProductAnalytics() {
               <p className="aos-chart__empty">{t("analysis.loading.generic")}</p>
             ) : (
               <SoftMonthCompare metrics={monthCompare} t={t} />
-            )}
-          </article>
-
-          <article className="aos-card">
-            <header className="aos-card__head">
-              <div>
-                <h2 className="aos-card__title">{t("analysis.product.coursesPath")}</h2>
-                <p className="aos-card__desc">
-                  {coursesIntel?.highlights?.mostJoinedCourse?.title
-                    ? t("analysis.product.coursesMostJoined", {
-                        title: localizeCourseTitle(coursesIntel.highlights.mostJoinedCourse, locale),
-                      })
-                    : t("analysis.product.coursesPathDefault")}
-                </p>
-              </div>
-            </header>
-            {intelligenceLoading && !coursesIntel ? (
-              <p className="aos-chart__empty">{t("analysis.loading.generic")}</p>
-            ) : (
-              <SoftRings items={courseRings} t={t} />
             )}
           </article>
         </section>

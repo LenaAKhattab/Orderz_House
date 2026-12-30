@@ -14,7 +14,6 @@ import '../../features/auth/presentation/otp_verification_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/categories/presentation/services_screen.dart';
-import '../../features/courses/presentation/course_details_screen.dart';
 import '../../features/client_orders/presentation/client_order_details_screen.dart';
 import '../../features/client_orders/presentation/create_order_screen.dart';
 import '../../features/client_orders/presentation/payment_return_screen.dart';
@@ -42,7 +41,7 @@ import '../../features/super_admin/presentation/super_admin_package_screens.dart
 import '../../features/super_admin/presentation/super_admin_queue_screens.dart';
 import '../../features/shell/main_shell.dart';
 import '../../features/freelancer/training/training_screen.dart';
-import '../../features/shell/role_aware_courses_or_services_tab.dart';
+import '../../features/shell/role_aware_training_or_services_tab.dart';
 import '../../features/shell/role_aware_my_orders_screen.dart';
 import 'auth_redirect_policy.dart';
 import 'deep_link_normalization.dart';
@@ -424,14 +423,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ServicesScreen(),
       ),
       GoRoute(
-        path: AppRoutes.courseDetails,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) {
-          final id = state.pathParameters['id'] ?? '';
-          return CourseDetailsScreen(courseId: id);
-        },
-      ),
-      GoRoute(
         path: AppRoutes.publicPage,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
@@ -472,8 +463,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.courses,
-                builder: (context, state) => const RoleAwareCoursesOrServicesTab(),
+                path: AppRoutes.training,
+                builder: (context, state) => const RoleAwareTrainingOrServicesTab(),
               ),
             ],
           ),

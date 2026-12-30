@@ -47,12 +47,9 @@ export default function DashboardActionBanner({ actions = [] }) {
   const topTitle = resolveFreelancerDashboardItem(top, "title", t, locale);
   const topDescription = resolveFreelancerDashboardItem(top, "description", t, locale);
   const topCta = resolveFreelancerDashboardItem(top, "cta", t, locale) || t("freelancerDashboard.actions.continue");
-  const topSecondaryCta =
-    resolveFreelancerDashboardItem(top, "secondaryCta", t, locale) || t("freelancerDashboard.actions.viewCourse");
-
   return (
     <BannerShell
-      variant={top.isActivationBanner ? "activation" : "alert"}
+      variant="alert"
       title={topTitle}
       subtitle={
         <>
@@ -61,21 +58,11 @@ export default function DashboardActionBanner({ actions = [] }) {
         </>
       }
     >
-      {top.to || top.secondaryTo ? (
+      {top.to ? (
         <div className="fdash-banner__actions">
-          {top.to ? (
-            <Link
-              to={top.to}
-              className={`fdash-banner__cta${top.isActivationBanner ? " fdash-banner__cta--primary" : ""}`}
-            >
-              {topCta}
-            </Link>
-          ) : null}
-          {top.secondaryTo ? (
-            <Link to={top.secondaryTo} className="fdash-banner__cta fdash-banner__cta--secondary">
-              {topSecondaryCta}
-            </Link>
-          ) : null}
+          <Link to={top.to} className="fdash-banner__cta">
+            {topCta}
+          </Link>
         </div>
       ) : null}
     </BannerShell>

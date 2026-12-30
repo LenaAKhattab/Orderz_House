@@ -23,14 +23,9 @@
   "noPlan": "Geen",
   "assignedPlan": "Toegewezen pakket",
   "planOption": "Pakket #{{id}}",
-  "courseOption": "Cursus #{{id}}",
-  "requiredMark": "Verplicht",
-  "progressLine": "Voortgang: {{percent}}%",
   "byActor": "Door: {{name}}",
   "onDate": "Datum: {{date}}",
   "rejectionReason": "Reden van afwijzing: {{reason}}",
-  "courseSummary": "Algemene status: {{status}} · Voltooid {{completed}}/{{total}}",
-  "pendingExams": "Examens in afwachting: {{count}}",
   "bulkAria": "Bulkacties",
   "selectedCount": "Geselecteerd: {{count}}",
   "bulkApply": "Deze actie wordt toegepast op {{count}} gebruiker(s).",
@@ -58,11 +53,9 @@
     "clients": "Klanten",
     "pendingActivation": "Activering in afwachting",
     "identityReview": "Identiteit in beoordeling",
-    "finalTest": "Eindexamen",
     "overview": "Overzicht",
     "identity": "Identiteit",
     "plan": "Pakket",
-    "courses": "Cursussen",
     "activity": "Activiteit",
     "audit": "Beheerlogboek"
   },
@@ -72,12 +65,9 @@
     "account": "Account",
     "identity": "Identiteit",
     "plan": "Pakket",
-    "courses": "Cursussen",
     "lastSeen": "Laatste activiteit",
     "created": "Aangemaakt",
-    "actions": "Acties",
-    "course": "Cursus",
-    "progress": "Voortgang"
+    "actions": "Acties"
   },
   "actions": {
     "edit": "Bewerken",
@@ -168,13 +158,6 @@
     "company_docs": "Bedrijfsdocumenten",
     "other": "Anders"
   },
-  "courseReasons": {
-    "external_training": "Training is buiten het platform voltooid",
-    "manual_verification": "Voltooiing is handmatig geverifieerd",
-    "company_record": "Ouder bedrijfsdossier",
-    "admin_decision": "Beslissing van beheerder",
-    "other": "Anders"
-  },
   "plan": {
     "activateTitle": "Pakket nu activeren",
     "activateDescription": "Het pakket wordt nu geldig voor het ontvangen van opdrachten, zonder betaling. De looptijd start bij de eerste echte opdracht; vóór dat moment wordt er geen begin- of vervaldatum ingesteld.",
@@ -186,31 +169,6 @@
     "cancelTitle": "Pakket annuleren",
     "cancelDescription": "Het huidige lidmaatschap wordt geannuleerd en bewaard in het logboek.",
     "cancel": "Pakket annuleren"
-  },
-  "courses": {
-    "emptyTitle": "Geen cursussen",
-    "emptyDescription": "Er zijn geen cursussen gekoppeld aan deze gebruiker.",
-    "completed": "Voltooid",
-    "adminAssigned": "Goedkeuring door beheerder",
-    "incomplete": "Niet voltooid",
-    "examNotApproved": "Het eindexamen is niet goedgekeurd",
-    "revokeTitle": "Goedkeuring door beheerder intrekken",
-    "revokeDescription": "De goedkeuring door de beheerder voor deze cursus wordt verwijderd. De leervoortgang en het echte examenrecord blijven behouden.",
-    "revokeConfirm": "Goedkeuring intrekken",
-    "revokeCheck": "Ik bevestig dat ik de goedkeuring door de beheerder voor deze cursus intrek.",
-    "revoke": "Goedkeuring door beheerder intrekken",
-    "completeTitle": "Voltooiing van cursus goedkeuren",
-    "completeDescription": "Deze cursusvereiste wordt op basis van een beslissing van de beheerder als voltooid beschouwd voor deze gebruiker.",
-    "completeConfirm": "Voltooiing goedkeuren",
-    "reasonLabel": "Reden van goedkeuring",
-    "completeCheck": "Ik bevestig dat ik de voltooiing van deze cursus voor deze gebruiker goedkeur.",
-    "complete": "Voltooiing van cursus goedkeuren",
-    "resetProgressTitle": "Cursusvoortgang resetten",
-    "resetProgressDescription": "Verwijdert de werkelijke lesvoortgang en heropent de cursus. Dit is onderhoud, geen goedkeuring door de beheerder.",
-    "resetProgress": "Voortgang resetten",
-    "resetExamTitle": "Eindexamen resetten",
-    "resetExamDescription": "Reset alleen het echte examen. Er wordt geen tijdelijk cijfer aangemaakt.",
-    "resetExam": "Examen resetten"
   },
   "activity": {
     "asClient": "Opdrachten als klant",
@@ -227,7 +185,6 @@
     "eligible": "Geschikt voor opdrachten",
     "ineligible": "Niet geschikt voor opdrachten",
     "notEnabled": "Niet ingeschakeld",
-    "examSeparate": "Los van de toegangscontrole voor opdrachten en niet automatisch behaald",
     "blockers": "Belemmeringen"
   },
   "gates": {
@@ -273,13 +230,6 @@
     "pending_review": "In afwachting van beoordeling",
     "approved": "Goedgekeurd",
     "rejected": "Afgewezen"
-  },
-  "courseStatus": {
-    "none": "Geen",
-    "assigned": "Toegewezen",
-    "in_progress": "In uitvoering",
-    "pending_final_test": "Eindexamen",
-    "completed": "Voltooid"
   },
   "subscriptionStatus": {
     "assigned_not_started": "Pakket toegewezen — lidmaatschap niet gestart",
@@ -376,7 +326,7 @@
     },
     "overview": {
       "activity": "Activiteitenoverzicht",
-      "training": "Afgeronde cursussen"
+      "training": "Training bij StudyzHouse"
     },
     "personal": {
       "identityCard": "Identiteit & account",
@@ -704,6 +654,34 @@
         "completed": "Afgerond",
         "cancelled": "Geannuleerd"
       }
+    }
+  },
+  "training": {
+    "none": "Geen trainingsgegevens voor deze gebruiker.",
+    "required": "De training is verplicht voor deze freelancer.",
+    "protected": "Vrijgesteld door een verworven recht; de training is niet verplicht.",
+    "optional": "De training is optioneel voor deze freelancer.",
+    "progress": "Lessen {{lessons}}/{{lessonsTotal}} · Praktijkopdrachten {{tasks}}/{{tasksTotal}}",
+    "status": {
+      "unavailable": "Niet beschikbaar",
+      "not_entitled": "Geen recht op de training",
+      "not_linked": "Account niet gekoppeld",
+      "link_pending": "Koppeling niet voltooid",
+      "link_confirm": "Wacht op de bevestigingscode",
+      "link_expired": "Koppelpoging verlopen",
+      "link_ending": "Koppeling wordt beëindigd",
+      "linked": "Gekoppeld, niet begonnen",
+      "track_unavailable": "Traject nog niet klaar",
+      "lessons_in_progress": "Bezig met de lessen",
+      "tasks_in_progress": "Bezig met de praktijkopdrachten",
+      "tasks_revision": "Opdrachten moeten worden aangepast",
+      "assessment_ready": "Klaar voor de eindbeoordeling",
+      "assessment_in_progress": "Eindbeoordeling bezig",
+      "assessment_failed": "Eindbeoordeling niet gehaald",
+      "assessment_cooldown": "Wacht op de volgende beoordelingspoging",
+      "result_processing": "Wacht op het resultaat",
+      "revoked": "Kwalificatie ingetrokken",
+      "qualified": "Gekwalificeerd"
     }
   }
 }

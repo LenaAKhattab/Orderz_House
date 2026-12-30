@@ -902,62 +902,6 @@ async function previewInvite({ campaignSlug, token }) {
   };
 }
 
-async function waiveTrainingAndExam(client, { freelancerUserId, actorAdminId }) {
-  let requiredCourseId = null;
-  try {
-    const { rows } = await client.query(
-      `SELECT marketplace_membership_required_course_id AS course_id
-         FROM marketplace_economy_settings WHERE id = 1`,
-    );
-    requiredCourseId = rows[0]?.course_id != null ? Number(rows[0].course_id) : null;
-  } catch (err) {
-    if (err.code !== "42P01" && err.code !== "42703") throw err;
-  }
-
-  if (!Number.isInteger(requiredCourseId) || requiredCourseId < 1) {
-    return { waived: false, reason: "no_required_course" };
-  }
-
-  await client.query(
-    `INSERT INTO course_assignments (course_id, freelancer_id, assigned_by, assigned_at)
-     VALUES ($1, $2, $3, NOW())
-     ON CONFLICT (course_id, freelancer_id) DO NOTHING`,
-    [requiredCourseId, Number(freelancerUserId), actorAdminId ? Number(actorAdminId) : null],
-  );
-
-  try {
-    await client.query(
-      `INSERT INTO course_lesson_progress (course_id, lesson_id, freelancer_id, completed_at)
-       SELECT $1, l.id, $2, NOW()
-         FROM course_lessons l
-        WHERE l.course_id = $1 AND l.is_active = TRUE
-       ON CONFLICT (freelancer_id, course_id, lesson_id) DO NOTHING`,
-      [requiredCourseId, Number(freelancerUserId)],
-    );
-  } catch (err) {
-    if (err.code !== "42P01") throw err;
-  }
-
-  await client.query(
-    `UPDATE course_assignments
-        SET completed_at = COALESCE(completed_at, NOW()),
-            audit_confirmed = TRUE,
-            audit_submitted_at = COALESCE(audit_submitted_at, NOW()),
-            exam_final_grade = COALESCE(exam_final_grade, 100),
-            audit_notes = COALESCE(
-              audit_notes,
-              $3
-            )
-      WHERE course_id = $1 AND freelancer_id = $2`,
-    [
-      requiredCourseId,
-      Number(freelancerUserId),
-      `LEGACY_WAIVER | training=${TRAINING_WAIVER_REASON} | exam=${FINAL_EXAM_WAIVER_REASON}`,
-    ],
-  );
-
-  return { waived: true, courseId: requiredCourseId };
-}
 
 async function assignLegacySubscription(
   client,
@@ -1526,11 +1470,6 @@ async function registerLegacyFreelancer(payload, { ip = null, userAgent = null, 
       assignmentSource: "LEGACY_INVITE_DEFAULT",
     });
 
-    await waiveTrainingAndExam(client, {
-      freelancerUserId: user.id,
-      actorAdminId: lockedCampaign.created_by_admin_id,
-    });
-
     await upsertTrustRank(client, {
       freelancerUserId: user.id,
       trustLevel: lockedCampaign.default_trust_level || TRUST_LEVELS.APPROVED,
@@ -1996,7 +1935,6 @@ module.exports = {
   campaignUnavailableError,
   mapCampaignPublic,
   writeAudit,
-  waiveTrainingAndExam,
   assignLegacySubscription,
   upsertTrustRank,
   listCampaigns,

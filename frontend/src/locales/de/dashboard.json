@@ -31,13 +31,11 @@
       "referrals": "Empfehlungen & Einnahmen",
       "plans": "Pakete",
       "messages": "Nachrichten",
-      "courses": "Kurse",
       "gettingStarted": "Erste Schritte",
       "articles": "Artikel",
       "problemsSuggestions": "Probleme & Vorschläge",
       "panelTitle": "Freelancer-Dashboard",
       "requestDetails": "Auftragsdetails",
-      "courseDetails": "Kurs",
       "sidebarAria": "Menü des Freelancer-Dashboards"
     },
     "client": {
@@ -63,7 +61,6 @@
       "feedback": "Probleme & Vorschläge",
       "internalRequests": "Interne Aufträge",
       "createInternalRequest": "Internen Auftrag erstellen",
-      "courses": "Kurse",
       "ads": "Anzeigen",
       "subscriptions": "Abonnementaktivierung (nicht verwendet)",
       "createRequest": "Auftrag erstellen",
@@ -77,7 +74,7 @@
       "ordersOps": "Aufträge & Betrieb",
       "financeAdmin": "Finanzen & Verwaltung",
       "usersSubscriptions": "Nutzer & Abonnements",
-      "contentTraining": "Inhalte & Training",
+      "contentTraining": "Inhalte",
       "websiteSettings": "Website-Einstellungen",
       "institutions": "Institutionen",
       "administration": "Verwaltung"
@@ -96,7 +93,6 @@
       "bildazoAuthorLinks": "Bildazo-Autorenverknüpfungen",
       "bidCredits": "Angebots-Credits",
       "planPages": "Paketseiten",
-      "courses": "Kurse",
       "ads": "Anzeigen",
       "subscriptions": "Abonnements",
       "subscriptionActivation": "Abonnementaktivierung (nicht verwendet)",
@@ -168,8 +164,6 @@
     "availableRequests": "Verfügbare Aufträge",
     "myRequests": "Meine Aufträge",
     "requestDetails": "Auftragsdetails",
-    "courses": "Kurse",
-    "courseDetails": "Kurs",
     "plans": "Pakete",
     "planPages": "Paketseiten",
     "internalRequests": "Interne Aufträge",
@@ -219,7 +213,6 @@
     "freelancerActivationRequests": "Anträge auf Freelancer-Aktivierung",
     "bildazoAuthorLinks": "Bildazo-Autorenverknüpfungen",
     "bidCredits": "Angebots-Credits",
-    "manageCourses": "Kursverwaltung",
     "manageAds": "Anzeigenverwaltung",
     "trainingSettings": "Einstellungen für Trainingsaufträge",
     "trainingStatusRounds": "Status & Runden",
@@ -230,7 +223,6 @@
     "howItWorksFreelancer": "So funktioniert es für Freelancer",
     "howItWorksClient": "So beauftragen Sie als Kunde",
     "accountSettings": "Kontoeinstellungen",
-    "trainingCourses": "Trainingskurse",
     "orders": "Aufträge",
     "profile": "Profil"
   },
@@ -1059,16 +1051,7 @@
     "claimsPending": "Abrechnungsanträge in Prüfung",
     "weeklyActivity": "Wöchentliche Aktivität"
   },
-  "freelancer": {
-    "accountReadiness": {
-      "completeCoursesTitle": "Schließen Sie zuerst die erforderlichen Kurse ab",
-      "completeCoursesMessage": "Sie müssen die erforderlichen Kurse ansehen und abschließen – einschließlich der Prüfung, falls vorhanden –, bevor Sie Aufträge erhalten können.",
-      "viewCourses": "Kurse anzeigen",
-      "coursesCompletedTitle": "Kurse abgeschlossen",
-      "coursesCompletedPendingApprovalMessage": "Sie haben die erforderlichen Kurse abgeschlossen. Sie können Ihr Konto jetzt selbst unter „Konto aktivieren“ aktivieren; Ihr Abonnementzeitraum beginnt mit der Aktivierung.",
-      "reviewAccount": "Konto aktivieren"
-    }
-  },
+  "freelancer": {},
   "whatsappOrders": {
     "navLabel": "WhatsApp-Aufträge",
     "badgeAria": "{{count}} warten auf Prüfung",

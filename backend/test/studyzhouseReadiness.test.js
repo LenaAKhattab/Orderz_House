@@ -111,7 +111,7 @@ describe("frozen contract V1-U1", () => {
 describe("controls are off by default", () => {
   it("everything is disabled with an empty environment", () => {
     const cfg = configModule.getStudyzhouseConfig({});
-    for (const flag of ["integrationEnabled", "shadowEnabled", "guidedOverviewEnabled", "enforcementEnabled", "legacyCoursesRetired"]) {
+    for (const flag of ["integrationEnabled", "shadowEnabled", "guidedOverviewEnabled", "enforcementEnabled"]) {
       assert.equal(cfg[flag], false, flag);
     }
     assert.deepEqual([cfg.entitlementSources, cfg.coursePolicies, cfg.enforcementStartsAt], [[], [], null]);
@@ -195,6 +195,50 @@ describe("readiness projection", () => {
     assert.equal(p.phase, "operational");
     assert.equal(p.nextAction.code, "browse_orders");
     assert.deepEqual(p.blockers, []);
+  });
+
+  const REQUIRED = { applies: true, satisfied: false, reason: "not_linked" };
+  const blockedByTraining = { eligible: false, reason: "MEMBERSHIP_TRAINING_REQUIRED" };
+  const steps = (p) => p.stages.find((s) => s.key === "training").steps.map((s) => s.status);
+
+  it("the steps stay after identity approval, until the training itself is qualified", () => {
+    const at = (patch, link = LINK) => {
+      const t = link ? training(patch && snapshot(patch), { link }) : training(null, { link: null });
+      return model.buildReadinessProjection(facts({ gate: blockedByTraining, training: t, requirement: { ...REQUIRED, reason: t.status } }));
+    };
+    const start = at(null, null);
+    assert.equal(stage(start, "identity"), "complete");
+    assert.deepEqual([start.phase, start.nextAction.code], ["journey", "start_training"]);
+    assert.deepEqual(steps(start), ["action_required", "locked", "locked"]);
+    assert.deepEqual(steps(at({})), ["complete", "in_progress", "locked"]);
+    const work = { completedRequiredLessons: 10, passedRequiredTasks: 2 };
+    assert.deepEqual(steps(at({ ...work, finalAssessmentStatus: "AVAILABLE" })), ["complete", "complete", "action_required"]);
+    assert.equal(at({ ...work, finalAssessmentStatus: "PASSED" }).phase, "journey");
+
+    const done = model.buildReadinessProjection(
+      facts({ training: training(snapshot(QUALIFIED)), requirement: { applies: true, satisfied: true, reason: "qualified" } }),
+    );
+    assert.deepEqual(steps(done), ["complete", "complete", "complete"]);
+    assert.equal(done.phase, "operational");
+  });
+
+  it("waiting for the first order does not keep the steps on screen", () => {
+    const p = model.buildReadinessProjection(facts({ membership: { status: "purchased_pending_start", tierCode: "silver" } }));
+    assert.deepEqual([p.phase, p.membership.countdown], ["operational", "waiting_first_order"]);
+  });
+
+  it("an unfinished profile keeps the steps, even when orders are open", () => {
+    const base = facts();
+    const p = model.buildReadinessProjection({ ...base, user: { ...base.user, familyName: "" } });
+    assert.deepEqual([p.phase, p.nextAction.code, p.orderEligibility.eligible], ["journey", "complete_profile", true]);
+  });
+
+  it("a protected freelancer is shown as exempt, never as trained", () => {
+    const requirement = { applies: false, satisfied: true, reason: "cohort_grandfathered_eligible" };
+    const p = model.buildReadinessProjection(facts({ training: training(null, { link: null }), requirement }));
+    assert.deepEqual([stage(p, "training"), p.phase, p.training.qualified], ["exempt", "operational", false]);
+    const started = model.buildReadinessProjection(facts({ training: training(snapshot({})), requirement }));
+    assert.deepEqual([stage(started, "training"), started.phase], ["in_progress", "operational"]);
   });
 
   it("qualification does not stand in for identity, payment or company approval", () => {

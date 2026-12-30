@@ -27,17 +27,6 @@ const CATEGORY_EN_BY_SLUG = Object.freeze(
   Object.fromEntries(Object.entries(CATEGORY_KEY_BY_SLUG).map(([slug, key]) => [slug, pt(key, undefined, "en")])),
 );
 
-/** Known platform training-course titles (Arabic source → catalog key). Admin-authored titles are not listed here. */
-const COURSE_TITLE_KEY_BY_ARABIC = Object.freeze({
-  "تدريب مجاني على كتابة المحتوى – المستوى الأول": "platformCore.courseTitles.freeContentWritingLevel1",
-  "تدريب مجاني كتابة المحتوى – المستوى الأول": "platformCore.courseTitles.freeContentWritingLevel1",
-  "تدريب كتابة المحتوى – المستوى الأول": "platformCore.courseTitles.contentWritingLevel1",
-  "تدريب كتابة المحتوى – المستوى الثاني": "platformCore.courseTitles.contentWritingLevel2",
-  "تدريب مجاني كتابة المحتوى – المستوى الثاني": "platformCore.courseTitles.freeContentWritingLevel2",
-  "تدريبات مجانية في التصميم": "platformCore.courseTitles.freeDesign",
-  "دبلوم تشغيل العمل الحر الرقمي": "platformCore.courseTitles.freelanceOperationsDiploma",
-});
-
 const ANALYTICS_METRIC_KEYS = Object.freeze({
   totalUsers: "analysis.metrics.totalUsers",
   totalOrders: "analysis.metrics.totalOrders",
@@ -64,7 +53,6 @@ const ANALYTICS_ALERT_KEYS = Object.freeze({
   pending_claims_review: "analysis.product.alerts.pending_claims_review",
   orders_waiting_too_long: "analysis.product.alerts.orders_waiting_too_long",
   inactive_subscribed_freelancers: "analysis.product.alerts.inactive_subscribed_freelancers",
-  low_performing_courses: "analysis.product.alerts.low_performing_courses",
 });
 
 const PLAN_GROUP_KEYS = Object.freeze({
@@ -147,21 +135,6 @@ export function localizeCanonicalPlanTitle(row, locale) {
   const machine = String(row.planName || row.name || "").trim();
   if (machine && !containsArabicScript(machine)) return machine;
   return "";
-}
-
-export function localizeCourseTitle(row, locale) {
-  if (!row) return "";
-  const title = String(row.title || "").trim();
-  const explicit = String(row.titleEn || row.title_en || "").trim();
-  const courseKey = title ? COURSE_TITLE_KEY_BY_ARABIC[title] || null : null;
-  if (isNewLocale(locale)) {
-    return localizeSystemCopyForNewLocale(locale, { ar: title, en: explicit, key: courseKey });
-  }
-  if (locale !== "en") return title;
-  if (explicit && !containsArabicScript(explicit)) return explicit;
-  if (courseKey) return pt(courseKey, undefined, "en");
-  if (title && !containsArabicScript(title)) return title;
-  return title;
 }
 
 const regionNamesCache = new Map();

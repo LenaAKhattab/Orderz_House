@@ -16,7 +16,6 @@ const ALERT_COVERED_BY_RISK = {
   orders_waiting_too_long: "stale-orders",
   pending_claims_review: "pending-claims",
   inactive_subscribed_freelancers: "inactive-freelancers",
-  low_performing_courses: "low-courses",
 };
 
 const ALERT_SEVERITY = {
@@ -28,14 +27,13 @@ const ALERT_SEVERITY = {
   paid_subscriptions_follow_up: SEVERITY.urgent,
   internal_orders_pending: SEVERITY.urgent,
   unread_notifications: SEVERITY.info,
-  low_performing_courses: SEVERITY.info,
 };
 
 /**
  * Single executive attention list: Top Risks + non-duplicate alerts.
  */
 export function buildUnifiedAttention({ intelligence, attention }) {
-  const risks = buildTopRisks({ intelligence, attention }).map((risk) => ({
+  const risks = buildTopRisks({ intelligence }).map((risk) => ({
     ...risk,
     to: resolveSuperAdminDashboardHomeLink(risk.to),
   }));

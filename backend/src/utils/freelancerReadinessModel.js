@@ -141,6 +141,31 @@ const TRAINING_STAGES = Object.freeze({
   qualified: ["complete", null],
 });
 
+/** The three parts of the training stage, from the same status. Nothing is shown as done unless StudyzHouse said so. */
+function trainingSteps(training) {
+  const { status, progress } = training;
+  if (training.qualified) return ["link", "lessons_tasks", "assessment"].map((key) => ({ key, status: "complete" }));
+  const linked = training.linkStatus === "ACTIVE";
+  const linking = ["link_pending", "link_confirm", "link_expired"].includes(status);
+  const workDone =
+    Boolean(progress) &&
+    progress.requiredLessons + progress.requiredTasks > 0 &&
+    progress.completedRequiredLessons >= progress.requiredLessons &&
+    progress.passedRequiredTasks >= progress.requiredTasks;
+  return [
+    { key: "link", status: linked ? "complete" : linking ? "in_progress" : status === "not_linked" ? "action_required" : "locked" },
+    { key: "lessons_tasks", status: !linked ? "locked" : workDone ? "complete" : "in_progress" },
+    { key: "assessment", status: linked && workDone ? TRAINING_STAGES[status]?.[0] || "locked" : "locked" },
+  ];
+}
+
+/** An approved protected cohort is shown as exempt, never as trained. */
+function trainingStageStatus({ stage, training, requirement }) {
+  if (requirement.applies) return training.status === "not_entitled" ? "locked" : stage;
+  const exempt = String(requirement.reason || "").startsWith("cohort_");
+  return exempt && training.linkStatus !== "ACTIVE" ? "exempt" : stage;
+}
+
 /** Reasons returned by the live order gates → blocker shown to the freelancer. */
 const GATE_BLOCKERS = Object.freeze({
   no_subscription: ["package_missing", "choose_package", PATHS.packages],
@@ -210,7 +235,12 @@ function buildReadinessProjection(facts) {
     { key: "identity", status: identityStage },
     { key: "package", status: packageStage },
     { key: "company_activation", status: companyStage },
-    { key: "training", status: trainingStage, required: requirement.applies },
+    {
+      key: "training",
+      status: trainingStageStatus({ stage: trainingStage, training, requirement }),
+      required: requirement.applies,
+      steps: requirement.applies || training.linkStatus === "ACTIVE" ? trainingSteps(training) : [],
+    },
     { key: "orders", status: gate.eligible ? "complete" : "locked" },
   ];
 
@@ -249,9 +279,12 @@ function buildReadinessProjection(facts) {
   }
   if (restrictionScopes.length > 0) add("account_restricted", "orders", "contact_support", null, false);
 
+  // The steps stay until every one that applies is done. The first real order is not one of them.
+  const onboarded = stages.every((s) => (s.key === "training" ? !s.required || requirement.satisfied : s.status === "complete"));
+
   return {
     version: 1,
-    phase: gate.eligible ? "operational" : "journey",
+    phase: onboarded ? "operational" : "journey",
     stages,
     blockers,
     nextAction: pickNextAction({ blockers, gate, requirement, trainingAction, trainingStage }),
@@ -287,7 +320,7 @@ function stageForBlocker(code) {
 
 /** The first thing the freelancer can do now; while only waiting remains, offer optional training. */
 function pickNextAction({ blockers, gate, requirement, trainingAction, trainingStage }) {
-  const actionable = blockers.find((b) => b.action && b.action !== "contact_support" && (b.blocksOrders || !gate.eligible));
+  const actionable = blockers.find((b) => b.action && b.action !== "contact_support" && (b.blocksOrders || !gate.eligible || b.stage === "account"));
   if (actionable) return { code: actionable.action, stage: actionable.stage, target: actionable.target };
   const support = blockers.find((b) => b.action === "contact_support" && b.blocksOrders);
   if (support) return { code: "contact_support", stage: support.stage, target: null };

@@ -154,35 +154,6 @@ class _SuperAdminPackageAssignmentScreenState extends ConsumerState<SuperAdminPa
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              Expanded(
-                                child: DropdownButtonFormField<PackageTrainingFilter>(
-                                  key: const Key('sa-package-filter-training'),
-                                  initialValue: _filters.training,
-                                  decoration: InputDecoration(
-                                    labelText: superAdminPackageFilterTrainingAr,
-                                    isDense: true,
-                                  ),
-                                  items: [
-                                    DropdownMenuItem(
-                                      value: PackageTrainingFilter.all,
-                                      child: Text(superAdminPackageFilterAllAr),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: PackageTrainingFilter.completed,
-                                      child: Text(superAdminPackageTrainingDoneAr),
-                                    ),
-                                    DropdownMenuItem(
-                                      value: PackageTrainingFilter.incomplete,
-                                      child: Text(superAdminPackageTrainingIncompleteAr),
-                                    ),
-                                  ],
-                                  onChanged: (v) {
-                                    if (v == null) return;
-                                    setState(() => _filters = _filters.copyWith(training: v));
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 8),
                               TextButton(
                                 key: const Key('sa-package-filter-reset'),
                                 onPressed: _filters.isDefault ? null : _resetFilters,
@@ -212,7 +183,6 @@ class _SuperAdminPackageAssignmentScreenState extends ConsumerState<SuperAdminPa
                                     if (item.email != null) item.email,
                                     trf('الباقة: {0}', [item.planLabel]),
                                     trf('التوثيق: {0}', [item.identityStatusLabel]),
-                                    trf('التدريب: {0}', [item.trainingStatusLabel]),
                                   ].whereType<String>().join('\n'),
                                   chip: SuperAdminStatusChip(
                                     label: item.accountStatus == 'active' ? tr('نشط') : tr('غير نشط'),
@@ -436,7 +406,8 @@ class _SuperAdminPackageUserDetailScreenState extends ConsumerState<SuperAdminPa
                           : tr('لم يبدأ — يبدأ مع أول طلب فعلي مؤهل'),
                     ),
                     if (detail.expiresAt != null) _PackageDetailRow(label: tr('انتهاء'), value: detail.expiresAt!),
-                    _PackageDetailRow(label: tr('التدريب'), value: detail.trainingStatusLabel),
+                    if (detail.trainingLabel != null)
+                      _PackageDetailRow(label: tr('التدريب في StudyzHouse'), value: detail.trainingLabel!),
                   ],
                 ),
               ),

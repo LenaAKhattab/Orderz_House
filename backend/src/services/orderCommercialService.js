@@ -1233,7 +1233,7 @@ async function assertFreelancerMayAcceptOffer(client, freelancerUserId) {
   } catch (err) {
     if (!err?.assigneeReason) throw err;
     if (err.assigneeReason === "training_required") {
-      throw cErr(403, "MEMBERSHIP_TRAINING_REQUIRED", "أكمل التدريب المهني أولاً.");
+      throw cErr(409, "MEMBERSHIP_TRAINING_REQUIRED", require("./externalTrainingRequirementService").TRAINING_REQUIRED_MESSAGE);
     }
     throw cErr(
       409,

@@ -23,11 +23,9 @@
     }
   },
   "planUpgradeCta": {
-    "courseTierHelper": "Available after upgrading your plan",
     "internalConfigurationHeadline": "We couldn't verify your plan eligibility right now. Please contact support.",
     "noActivePlanHeadline": "Activate your plan to receive orders",
     "viewPlans": "View plans",
-    "courseHeadline": "This course is available on higher plans",
     "upgradePlan": "Upgrade plan",
     "orderValueExceedsHeadline": "This order's value exceeds your current plan limit"
   },

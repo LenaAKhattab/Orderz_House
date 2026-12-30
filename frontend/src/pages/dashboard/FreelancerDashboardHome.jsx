@@ -8,8 +8,6 @@ import DashboardWelcomeSkeleton from "../../components/dashboard/hub/DashboardWe
 
 import DashboardActionBanner from "../../components/dashboard/hub/DashboardActionBanner";
 
-import FreelancerAccountReadinessNotice from "../../components/dashboard/hub/FreelancerAccountReadinessNotice";
-
 import DashboardInsightsSection from "../../components/dashboard/hub/DashboardInsightsSection";
 
 import DashboardHubSkeletonCards from "../../components/dashboard/hub/DashboardHubSkeletonCards";
@@ -48,32 +46,7 @@ import { isUsableReadiness } from "../../components/dashboard/hub/guided/guidedO
 import { JodMoneyDisplay } from "../../components/money/JodMoneyDisplay";
 import FreelancerOnboardingPanel from "../../components/onboarding/FreelancerOnboardingPanel";
 
-import {
-
-  buildCoursesActivationBannerActions,
-
-  computeActiveWorkloadCount,
-
-  deriveFreelancerCoursesFocus,
-
-  insightsForWelcomeTip,
-
-  prioritizeCoursesInsights,
-
-} from "../../utils/freelancerDashboardData";
-
-import { setFreelancerCoursesFocusFromSummary } from "../../utils/freelancerCoursesFocusCache";
-
-import {
-
-  filterInsightsForAccountReadiness,
-
-  filterPendingActionsForAccountReadiness,
-
-  resolveFreelancerAccountReadiness,
-
-} from "../../utils/freelancerAccountReadiness";
-
+import { computeActiveWorkloadCount } from "../../utils/freelancerDashboardData";
 import { trackEvent } from "../../services/analytics";
 import { getSafeApiErrorMessage } from "../../utils/apiErrorMessage.js";
 
@@ -311,8 +284,6 @@ export default function FreelancerDashboardHome({ user }) {
 
       setSummary(data || null);
 
-      setFreelancerCoursesFocusFromSummary(data || null);
-
       try {
         const onboardRes = await getOnboardingMyCurrentRequest();
         setOnboarding(onboardRes?.data || null);
@@ -475,88 +446,17 @@ export default function FreelancerDashboardHome({ user }) {
 
 
 
-  const coursesFocus = useMemo(() => deriveFreelancerCoursesFocus(summary), [summary]);
-
-
-
-  const accountReadinessState = useMemo(
-
-    () => resolveFreelancerAccountReadiness(summary),
-
-    [summary],
-
-  );
-
-
-
-  const coursesSection =
-
-    summary?.courses?.loadState === "ok" ? summary.courses : null;
-
-
-
-  const tip = useMemo(
-
-    () =>
-
-      buildWelcomeTip(
-
-        insightsForWelcomeTip(
-
-          filterInsightsForAccountReadiness(insights, accountReadinessState).map((item) =>
-            enrichFreelancerDashboardItem(item, summary, locale, t),
-          ),
-
-          coursesFocus.show &&
-
-            accountReadinessState !== "courses_incomplete" &&
-
-            accountReadinessState !== "courses_complete_pending_approval",
-
-        ),
-
-        t,
-
-        locale,
-
-      ),
-
-    [insights, coursesFocus.show, accountReadinessState, t, locale, summary],
-
-  );
-
-
-
-  const displayPendingActions = useMemo(() => {
-    const withCourses = buildCoursesActivationBannerActions(summary, pendingActions, t, locale);
-    return filterPendingActionsForAccountReadiness(withCourses, accountReadinessState).map((item) =>
-      enrichFreelancerDashboardItem(item, summary, locale, t),
-    );
-  }, [summary, pendingActions, accountReadinessState, t, locale]);
-
   const displayInsights = useMemo(
-    () =>
-      prioritizeCoursesInsights(
-        filterInsightsForAccountReadiness(insights, accountReadinessState).map((item) =>
-          enrichFreelancerDashboardItem(item, summary, locale, t),
-        ),
-        coursesFocus.show &&
-          accountReadinessState !== "courses_incomplete" &&
-          accountReadinessState !== "courses_complete_pending_approval",
-        t,
-      ),
-    [insights, coursesFocus.show, accountReadinessState, summary, locale, t],
+    () => insights.map((item) => enrichFreelancerDashboardItem(item, summary, locale, t)),
+    [insights, summary, locale, t],
   );
 
+  const tip = useMemo(() => buildWelcomeTip(displayInsights, t, locale), [displayInsights, t, locale]);
 
-
-  const showAccountReadinessNotice =
-
-    accountReadinessState === "courses_incomplete" ||
-
-    accountReadinessState === "courses_complete_pending_approval";
-
-
+  const displayPendingActions = useMemo(
+    () => pendingActions.map((item) => enrichFreelancerDashboardItem(item, summary, locale, t)),
+    [summary, pendingActions, t, locale],
+  );
 
   if (loading || isLanguageSwitching) {
 
@@ -607,7 +507,12 @@ export default function FreelancerDashboardHome({ user }) {
   if (readiness?.phase === "journey") {
     return (
       <DashboardHubPage>
-        <FreelancerGuidedOverview onReload={reloadReadiness} readiness={readiness} welcomeName={welcomeName} />
+        <FreelancerGuidedOverview
+          activeWorkload={activeWorkload}
+          onReload={reloadReadiness}
+          readiness={readiness}
+          welcomeName={welcomeName}
+        />
       </DashboardHubPage>
     );
   }
@@ -620,24 +525,11 @@ export default function FreelancerDashboardHome({ user }) {
         welcomeName={welcomeName}
         metrics={metrics}
         tip={tip}
-        showCoursesStartCard={!readiness}
       />
 
       {readiness ? <FreelancerOperationalStrip onReload={reloadReadiness} readiness={readiness} /> : null}
 
       {onboarding?.showPanel && !readiness ? <FreelancerOnboardingPanel payload={onboarding} /> : null}
-
-      {showAccountReadinessNotice && !readiness && !onboarding?.showPanel ? (
-
-        <FreelancerAccountReadinessNotice
-
-          readinessState={accountReadinessState}
-
-          coursesSection={coursesSection}
-
-        />
-
-      ) : null}
 
       <DashboardActionBanner actions={displayPendingActions} />
 

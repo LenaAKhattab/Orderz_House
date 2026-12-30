@@ -251,21 +251,12 @@ void main() {
       );
     });
 
-    test('freelancer courses deep link and unsupported profile', () {
-      final course = resolveNotificationAction(
-        _notification(actionUrl: '/dashboard/freelancer/courses/1'),
-        currentUserRole: 'freelancer',
-      );
-      expect(course, isNotNull);
-      expect(course!.route, AppRoutes.courseDetailsPath('1'));
-      expect(course.buttonLabel, 'فتح الدورة');
-
-      final coursesList = resolveNotificationAction(
-        _notification(actionUrl: '/dashboard/freelancer/courses'),
-        currentUserRole: 'freelancer',
-      );
-      expect(coursesList, isNotNull);
-      expect(coursesList!.route, AppRoutes.courses);
+    test('retired course links open training, and unsupported profile', () {
+      for (final link in ['/dashboard/freelancer/courses', '/dashboard/freelancer/courses/1']) {
+        final target = resolveNotificationAction(_notification(actionUrl: link), currentUserRole: 'freelancer');
+        expect(target?.route, AppRoutes.freelancerTraining);
+        expect(target?.buttonLabel, 'فتح التدريب المهني');
+      }
 
       expect(
         resolveNotificationAction(

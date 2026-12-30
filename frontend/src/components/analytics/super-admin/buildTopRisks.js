@@ -5,14 +5,13 @@ const SEVERITY = { urgent: 3, medium: 2, info: 1 };
 /**
  * Operational risks from intelligence (no fabricated counts).
  */
-export function buildTopRisks({ intelligence, attention }) {
+export function buildTopRisks({ intelligence }) {
   const risks = [];
   const orders = intelligence?.orders?.data;
   const subscriptions = intelligence?.subscriptions?.data;
   const freelancers = intelligence?.freelancers?.data;
   const financial = intelligence?.financial?.data;
   const categories = intelligence?.categories?.data;
-  const courses = intelligence?.courses?.data;
 
   const staleOrders = Number(orders?.totals?.ordersWaitingTooLong) || 0;
   if (staleOrders > 0) {
@@ -80,35 +79,6 @@ export function buildTopRisks({ intelligence, attention }) {
       textParams: { name: shortage.name },
       descriptionKey: "analysis.risks.catShortage.description",
     });
-  }
-
-  const lowCourses = attention?.lowPerformingCourses || [];
-  if (lowCourses.length > 0) {
-    const title = lowCourses[0]?.title;
-    risks.push({
-      id: "low-courses",
-      severity: SEVERITY.info,
-      icon: "🔵",
-      labelKey: "analysis.severity.info",
-      textKey: title ? "analysis.risks.lowCourse.text" : "analysis.risks.lowCourses.text",
-      textParams: title ? { title } : { count: lowCourses.length },
-      descriptionKey: title ? "analysis.risks.lowCourse.description" : "analysis.risks.lowCourses.description",
-      to: SA_ROUTES.courses,
-    });
-  } else {
-    const stuck = Number(courses?.totals?.stuckAbove80Percent) || 0;
-    if (stuck > 0) {
-      risks.push({
-        id: "courses-stuck",
-        severity: SEVERITY.info,
-        icon: "🔵",
-        labelKey: "analysis.severity.info",
-        textKey: "analysis.risks.coursesStuck.text",
-        textParams: { count: stuck },
-        descriptionKey: "analysis.risks.coursesStuck.description",
-        to: SA_ROUTES.courses,
-      });
-    }
   }
 
   const pendingClaims = Number(financial?.totals?.pendingClaims) || 0;

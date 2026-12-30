@@ -2,7 +2,7 @@ import { useTranslation } from "../../../../i18n/LanguageProvider";
 import { getLocalizedField } from "../../../../lib/i18n/getLocalizedField";
 import { formatLocaleDate, formatLocaleDateTime } from "../../../../i18n/formatLocale";
 import { IconBookOpen, IconTrendingUp, IconUserCheck } from "../icons/DashboardIcons";
-import { daysUntil, progressPercent } from "./guidedOverviewModel";
+import { daysUntil, isTrainingExempt, progressPercent } from "./guidedOverviewModel";
 
 const K = "freelancerDashboard.guided";
 
@@ -20,7 +20,7 @@ function Card({ id, icon: Icon, title, children }) {
   );
 }
 
-function StatusPill({ status, children }) {
+export function StatusPill({ status, children }) {
   return <span className={`fgo-pill fgo-pill--${status}`}>{children}</span>;
 }
 
@@ -103,6 +103,7 @@ export function TrainingCard({ training, children }) {
           {t(`${K}.training.qualified`, { date: formatLocaleDate(training.qualifiedAt, locale) })}
         </p>
       ) : null}
+      {isTrainingExempt(training) ? <p className="fgo-note">{t(`${K}.training.protected`)}</p> : null}
       {progress && stateText ? <p className="fgo-card__text">{stateText}</p> : null}
       {progress ? (
         <>

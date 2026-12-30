@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../training/training_readiness.dart';
+import '../../training/training_required_cta.dart';
 import '../../../../core/constants/web_constants.dart';
 import '../../../../core/router/routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -213,6 +215,9 @@ class _MiniArticleDetailScreenState extends ConsumerState<MiniArticleDetailScree
                     onPressed: _openBildazoWeb,
                   ),
                 ],
+                TrainingRequiredCta(
+                  forced: isTrainingRequiredCode(eligibility?.reason) || ui.applyError == trainingRequiredMessage,
+                ),
                 if (showPlanCta) ...[
                   const SizedBox(height: 10),
                   PlanUpgradeRequiredCta(

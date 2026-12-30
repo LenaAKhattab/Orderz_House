@@ -7,7 +7,6 @@ import '../../core/router/super_admin_access.dart';
 import '../ads/presentation/popup_ads_host.dart';
 import '../auth/presentation/auth_controller.dart';
 import '../../core/i18n/i18n.dart';
-import '../freelancer/training/training_readiness.dart';
 
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
@@ -19,10 +18,7 @@ class MainShell extends ConsumerWidget {
     final auth = ref.watch(authControllerProvider);
     final isSuperAdmin = auth.user?.usesSuperAdminExperience == true;
     final isFreelancer = auth.user?.usesFreelancerExperience == true;
-    final destinations = _destinationsFor(
-      isClient: !isFreelancer,
-      retired: isFreelancer && coursesRetired(ref.watch(trainingReadinessProvider)),
-    );
+    final destinations = _destinationsFor(isClient: !isFreelancer);
     final showAds = auth.isAuthenticated && shouldShowPopupAdsForRole(auth.user?.effectiveRole);
 
     return Scaffold(
@@ -43,7 +39,7 @@ class MainShell extends ConsumerWidget {
     );
   }
 
-  static List<_ShellDestination> _destinationsFor({required bool isClient, required bool retired}) {
+  static List<_ShellDestination> _destinationsFor({required bool isClient}) {
     return [
       _ShellDestination(
         label: tr('الرئيسية'),
@@ -71,7 +67,7 @@ class MainShell extends ConsumerWidget {
               wellShape: _NavWellShape.rounded,
             )
           : _ShellDestination(
-              label: retired ? tr('التدريب') : tr('الدورات'),
+              label: tr('التدريب'),
               icon: Icons.school_outlined,
               selectedIcon: Icons.school_rounded,
               wellShape: _NavWellShape.rounded,

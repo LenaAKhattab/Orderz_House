@@ -225,13 +225,6 @@ export const SUPER_ADMIN_NAV_ITEM_DEFS = {
     icon: "subscription-activation",
     permission: ADMIN_PAGE_PERMISSIONS.subscriptionActivation,
   },
-  courses: {
-    key: "courses",
-    to: "/dashboard/super-admin/courses",
-    labelKey: "dashboard.nav.superAdmin.courses",
-    icon: "courses",
-    permission: ADMIN_PAGE_PERMISSIONS.courses,
-  },
   ads: {
     key: "ads",
     to: "/dashboard/super-admin/ads",
@@ -327,7 +320,7 @@ export const SUPER_ADMIN_NAV_SECTION_DEFS = [
   {
     id: "contentTraining",
     labelKey: "dashboard.nav.sections.contentTraining",
-    itemKeys: ["courses", "ads"],
+    itemKeys: ["ads"],
   },
   {
     id: "websiteSettings",
@@ -414,7 +407,6 @@ export function superAdminBreadcrumbKeys(pathname) {
     return [...base, "dashboard.breadcrumbs.managePlans"];
   }
   if (pathname.includes("/plans")) return [...base, "dashboard.breadcrumbs.plans"];
-  if (pathname.includes("/courses")) return [...base, "dashboard.breadcrumbs.courses"];
   if (pathname.includes("/super-admin/ads")) return [...base, "dashboard.breadcrumbs.ads"];
   if (pathname.includes("/subscriptions")) return [...base, "dashboard.breadcrumbs.freelancerSubscriptions"];
   if (pathname.includes("/orders/create")) {

@@ -23,14 +23,9 @@
   "noPlan": "لا يوجد",
   "assignedPlan": "باقة مسندة",
   "planOption": "باقة #{{id}}",
-  "courseOption": "دورة #{{id}}",
-  "requiredMark": "متطلب",
-  "progressLine": "التقدّم: {{percent}}%",
   "byActor": "بواسطة: {{name}}",
   "onDate": "التاريخ: {{date}}",
   "rejectionReason": "سبب الرفض: {{reason}}",
-  "courseSummary": "الحالة الإجمالية: {{status}} · مكتمل {{completed}}/{{total}}",
-  "pendingExams": "اختبارات معلّقة: {{count}}",
   "bulkAria": "إجراءات جماعية",
   "selectedCount": "محدّد: {{count}}",
   "bulkApply": "سيتم تطبيق الإجراء على {{count}} مستخدم.",
@@ -58,11 +53,9 @@
     "clients": "العملاء",
     "pendingActivation": "تفعيل معلّق",
     "identityReview": "هوية قيد المراجعة",
-    "finalTest": "اختبار نهائي",
     "overview": "نظرة عامة",
     "identity": "الهوية",
     "plan": "الباقة",
-    "courses": "الدورات",
     "activity": "النشاط",
     "audit": "سجل الإدارة"
   },
@@ -72,12 +65,9 @@
     "account": "الحساب",
     "identity": "الهوية",
     "plan": "الباقة",
-    "courses": "الدورات",
     "lastSeen": "آخر نشاط",
     "created": "تاريخ الإنشاء",
-    "actions": "إجراءات",
-    "course": "الدورة",
-    "progress": "التقدم"
+    "actions": "إجراءات"
   },
   "actions": {
     "edit": "تعديل",
@@ -168,13 +158,6 @@
     "company_docs": "مستندات الشركة",
     "other": "أخرى"
   },
-  "courseReasons": {
-    "external_training": "تم التدريب خارج المنصة",
-    "manual_verification": "تم التحقق من الإكمال يدويًا",
-    "company_record": "سجل قديم لدى الشركة",
-    "admin_decision": "قرار إداري",
-    "other": "أخرى"
-  },
   "plan": {
     "activateTitle": "تفعيل الباقة الآن",
     "activateDescription": "ستُعتمد الباقة لاستقبال الطلبات الآن، بدون دفع. يبدأ العدّ عند أول طلب حقيقي، ولن يُحسب تاريخ بداية أو انتهاء قبل ذلك.",
@@ -186,31 +169,6 @@
     "cancelTitle": "إلغاء الباقة",
     "cancelDescription": "سيُلغى الاشتراك الحالي ويُحفظ في السجل.",
     "cancel": "إلغاء الباقة"
-  },
-  "courses": {
-    "emptyTitle": "لا توجد دورات",
-    "emptyDescription": "لا توجد دورات مرتبطة بهذا المستخدم.",
-    "completed": "مكتملة",
-    "adminAssigned": "اعتماد إداري",
-    "incomplete": "غير مكتملة",
-    "examNotApproved": "الاختبار النهائي لم يُعتمد",
-    "revokeTitle": "إلغاء الاعتماد الإداري",
-    "revokeDescription": "سيُزال الاعتماد الإداري لهذه الدورة مع الإبقاء على تقدّم التعلّم وسجل الاختبار الحقيقي.",
-    "revokeConfirm": "إلغاء الاعتماد",
-    "revokeCheck": "أؤكد إلغاء الاعتماد الإداري لهذه الدورة.",
-    "revoke": "إلغاء الاعتماد الإداري",
-    "completeTitle": "اعتماد إكمال الدورة",
-    "completeDescription": "سيتم اعتبار متطلب هذه الدورة مكتملًا لهذا المستخدم بقرار إداري.",
-    "completeConfirm": "اعتماد الإكمال",
-    "reasonLabel": "سبب الاعتماد",
-    "completeCheck": "أؤكد اعتماد إكمال هذه الدورة لهذا المستخدم.",
-    "complete": "اعتماد إكمال الدورة",
-    "resetProgressTitle": "إعادة ضبط تقدم الدورة",
-    "resetProgressDescription": "يحذف تقدّم الدروس الفعلي ويعيد فتح الدورة. هذا إجراء صيانة وليس اعتمادًا إداريًا.",
-    "resetProgress": "إعادة التقدم",
-    "resetExamTitle": "إعادة ضبط الاختبار النهائي",
-    "resetExamDescription": "يعيد الاختبار الفعلي فقط. لا ينشئ درجة وهمية.",
-    "resetExam": "إعادة الاختبار"
   },
   "activity": {
     "asClient": "طلبات كعميل",
@@ -227,7 +185,6 @@
     "eligible": "مؤهل لاستقبال الطلبات",
     "ineligible": "غير مؤهل لاستقبال الطلبات",
     "notEnabled": "غير مُفعّل",
-    "examSeparate": "منفصل عن بوابة الطلبات ولم يُمرَّر تلقائيًا",
     "blockers": "عوائق"
   },
   "gates": {
@@ -273,13 +230,6 @@
     "pending_review": "بانتظار المراجعة",
     "approved": "معتمدة",
     "rejected": "مرفوض"
-  },
-  "courseStatus": {
-    "none": "لا يوجد",
-    "assigned": "مُسند",
-    "in_progress": "قيد التقدم",
-    "pending_final_test": "اختبار نهائي",
-    "completed": "مكتمل"
   },
   "subscriptionStatus": {
     "assigned_not_started": "تم إسناد الباقة — لم يبدأ الاشتراك",
@@ -376,7 +326,7 @@
     },
     "overview": {
       "activity": "ملخص النشاط",
-      "training": "الدورات المكتملة"
+      "training": "تدريب StudyzHouse"
     },
     "personal": {
       "identityCard": "الهوية والحساب",
@@ -704,6 +654,34 @@
         "completed": "مكتمل",
         "cancelled": "ملغى"
       }
+    }
+  },
+  "training": {
+    "none": "لا توجد بيانات تدريب لهذا المستخدم.",
+    "required": "التدريب إلزامي لهذا المستقل.",
+    "protected": "معفى بحق مكتسب، والتدريب غير إلزامي له.",
+    "optional": "التدريب اختياري لهذا المستقل.",
+    "progress": "الدروس {{lessons}}/{{lessonsTotal}} · المهام العملية {{tasks}}/{{tasksTotal}}",
+    "status": {
+      "unavailable": "غير متاح",
+      "not_entitled": "غير مستحق للتدريب",
+      "not_linked": "لم يُربط الحساب",
+      "link_pending": "الربط غير مكتمل",
+      "link_confirm": "بانتظار رمز التأكيد",
+      "link_expired": "انتهت محاولة الربط",
+      "link_ending": "يجري إنهاء الربط",
+      "linked": "مرتبط ولم يبدأ",
+      "track_unavailable": "المسار غير جاهز",
+      "lessons_in_progress": "يكمل الدروس",
+      "tasks_in_progress": "ينجز المهام العملية",
+      "tasks_revision": "مطلوب تعديل المهام",
+      "assessment_ready": "جاهز للتقييم النهائي",
+      "assessment_in_progress": "التقييم النهائي قيد التنفيذ",
+      "assessment_failed": "لم يجتز التقييم النهائي",
+      "assessment_cooldown": "بانتظار موعد إعادة التقييم",
+      "result_processing": "بانتظار النتيجة",
+      "revoked": "أُلغي التأهيل",
+      "qualified": "مؤهل"
     }
   }
 }

@@ -76,7 +76,6 @@ function buildUnifiedAttention(attentionSection, summaryAttention, paidSubscript
 
   return {
     alerts,
-    lowPerformingCourses: attentionSection?.data?.lowPerformingCourses || [],
     totalAttentionItems: alerts.reduce((sum, a) => sum + toInt(a.count), 0),
   };
 }
@@ -197,7 +196,6 @@ async function getDashboardHomeIntelligence({ range: rangeIn } = {}) {
         clientsIntel,
         freelancersIntel,
         subscriptionsIntel,
-        coursesIntel,
         categoriesIntel,
         financialIntel,
       ] = await Promise.all([
@@ -216,9 +214,6 @@ async function getDashboardHomeIntelligence({ range: rangeIn } = {}) {
         timedDashboardSection(ENDPOINT_INTELLIGENCE, "subscriptionsIntelligence", () =>
           intelligence.getSubscriptionsIntelligence(),
         ),
-        timedDashboardSection(ENDPOINT_INTELLIGENCE, "coursesIntelligence", () =>
-          intelligence.getCoursesIntelligence(),
-        ),
         timedDashboardSection(ENDPOINT_INTELLIGENCE, "categoriesIntelligence", () =>
           intelligence.getCategoriesIntelligence(),
         ),
@@ -233,7 +228,6 @@ async function getDashboardHomeIntelligence({ range: rangeIn } = {}) {
         clients: clientsIntel,
         freelancers: freelancersIntel,
         subscriptions: subscriptionsIntel,
-        courses: coursesIntel,
         categories: categoriesIntel,
         financial: financialIntel,
       };
@@ -244,7 +238,6 @@ async function getDashboardHomeIntelligence({ range: rangeIn } = {}) {
         clientsIntel,
         freelancersIntel,
         subscriptionsIntel,
-        coursesIntel,
         categoriesIntel,
         financialIntel,
       );

@@ -21,7 +21,6 @@ export function buildPlatformInsights({ intelligence, posthog, meta }) {
   const executive = intelligence?.executiveKpis?.data;
   const subscriptions = intelligence?.subscriptions?.data;
   const categories = intelligence?.categories?.data;
-  const courses = intelligence?.courses?.data;
 
   const revTrend = executive?.find((m) => m.key === "monthlyRevenue" && m.comparable);
   const revIns = trendInsight("analysis.platformInsights.monthlyRevenue", revTrend?.changePct, revTrend?.trend, 55);
@@ -48,17 +47,6 @@ export function buildPlatformInsights({ intelligence, posthog, meta }) {
       impact: 65 + Number(shortage.demandOrders),
       textKey: "analysis.platformInsights.catShortage",
       textParams: { name: shortage.name },
-    });
-  }
-
-  const stuck = Number(courses?.totals?.stuckAbove80Percent) || 0;
-  if (stuck > 0) {
-    candidates.push({
-      id: "courses-stuck",
-      topic: "courses",
-      impact: 30 + stuck,
-      textKey: "analysis.platformInsights.coursesStuck",
-      textParams: { count: stuck },
     });
   }
 

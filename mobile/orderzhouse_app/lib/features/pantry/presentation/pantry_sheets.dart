@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/errors/api_error_message.dart';
 import '../../../core/theme/app_colors.dart';
@@ -8,6 +9,9 @@ import '../../../core/widgets/oh_widgets.dart';
 import '../../currency/presentation/jod_money_display.dart';
 import '../data/pantry_repository.dart';
 import '../../../core/i18n/i18n.dart';
+import '../../../core/router/routes.dart';
+import '../../freelancer/training/training_readiness.dart';
+import '../../freelancer/training/training_required_cta.dart';
 
 String pantryBidErrorMessage(Object error) {
   if (error is DioException) {
@@ -28,6 +32,8 @@ String pantryBidErrorMessage(Object error) {
 }
 
 Future<bool> showPantryBidSheet(BuildContext context, WidgetRef ref, {required String requestId}) async {
+  final router = GoRouter.maybeOf(context);
+  var trainingRequired = false;
   final amountController = TextEditingController();
   final daysController = TextEditingController();
   final messageController = TextEditingController();
@@ -80,6 +86,7 @@ Future<bool> showPantryBidSheet(BuildContext context, WidgetRef ref, {required S
                 setSheetState(() {
                   submitting = false;
                   error = pantryBidErrorMessage(e);
+                  trainingRequired = isTrainingRequiredError(e);
                 });
               }
             }
@@ -98,6 +105,16 @@ Future<bool> showPantryBidSheet(BuildContext context, WidgetRef ref, {required S
                   if (error != null) ...[
                     OhErrorBanner(message: error!),
                     const SizedBox(height: 12),
+                    if (trainingRequired) ...[
+                      OhButton(
+                        label: openTrainingLabel,
+                        onPressed: () {
+                          Navigator.of(ctx).pop();
+                          router?.push(AppRoutes.freelancerTraining);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                   ],
                   TextField(
                     controller: amountController,

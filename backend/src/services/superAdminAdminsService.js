@@ -38,9 +38,12 @@ async function generateUniqueAccountId() {
   throw createPublicApiError("تعذّر إكمال العملية مؤقتاً. حاول لاحقاً.", 503, "SERVICE_UNAVAILABLE");
 }
 
+/** Still stored for some admins. Its page is gone, so it is dropped on the next save instead of refused. */
+const RETIRED_PERMISSIONS = new Set(["dashboard.admin.courses"]);
+
 function normalizePermissionKeys(raw) {
   const allowed = new Set(ASSIGNABLE_ADMIN_PERMISSIONS);
-  const keys = Array.isArray(raw) ? raw.map((k) => String(k).trim()).filter(Boolean) : [];
+  const keys = (Array.isArray(raw) ? raw : []).map((k) => String(k).trim()).filter((k) => k && !RETIRED_PERMISSIONS.has(k));
   const invalid = keys.filter((k) => !allowed.has(k));
   if (invalid.length) {
     throw createPublicApiError("صلاحيات غير صالحة.", 400, "VALIDATION_ERROR");

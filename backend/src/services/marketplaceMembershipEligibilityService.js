@@ -80,60 +80,18 @@ async function assertMarketplaceVerificationComplete(client, freelancerUserId) {
 }
 
 /**
- * Paid activation training gate — FAIL CLOSED when course id unset.
- * Config: marketplace_economy_settings.marketplace_membership_required_course_id
+ * Training gate before a paid activation. StudyzHouse is the only source; a protected cohort is exempt.
+ * Closed while the rule is off, so nobody is activated without a decision about training.
  */
 async function assertPaidTrainingComplete(client, freelancerUserId) {
-  const runner = client || pool;
-  // StudyzHouse replaces the internal course for people inside the enforced cohort (off by default).
   const external = await assertExternalTraining(freelancerUserId, client);
-  if (external.applies) {
-    return { courseId: null, completedAt: external.qualifiedAt, configured: true, source: "studyzhouse" };
-  }
-  let courseId = null;
-  try {
-    const { rows } = await runner.query(
-      `SELECT marketplace_membership_required_course_id AS course_id
-         FROM marketplace_economy_settings WHERE id = 1`,
-    );
-    courseId = rows[0]?.course_id != null ? Number(rows[0].course_id) : null;
-  } catch (err) {
-    if (err && err.code === "42703") {
-      throw createAppError(
-        "Paid membership training course is not configured (migration 153 column missing).",
-        503,
-        { exposeToClient: true, publicCode: "MEMBERSHIP_TRAINING_CONFIG_MISSING" },
-      );
-    }
-    throw err;
-  }
-
-  if (!Number.isInteger(courseId) || courseId < 1) {
-    throw createAppError(
-      "Paid membership requires a configured training course before activation can be requested.",
-      409,
-      {
-        exposeToClient: true,
-        publicCode: "MEMBERSHIP_TRAINING_NOT_CONFIGURED",
-        meta: { configKey: "marketplace_membership_required_course_id" },
-      },
-    );
-  }
-
-  const { rows: done } = await runner.query(
-    `SELECT completed_at FROM course_assignments
-      WHERE freelancer_id = $1 AND course_id = $2 AND completed_at IS NOT NULL
-      LIMIT 1`,
-    [Number(freelancerUserId), courseId],
-  );
-  if (!done[0]) {
-    throw createAppError("Required training must be completed before requesting membership activation.", 403, {
+  if (!external.applies && !String(external.reason).startsWith("cohort_")) {
+    throw createAppError("Paid membership activation needs the professional training to be available.", 409, {
       exposeToClient: true,
-      publicCode: "MEMBERSHIP_TRAINING_REQUIRED",
-      meta: { courseId },
+      publicCode: "MEMBERSHIP_TRAINING_NOT_CONFIGURED",
     });
   }
-  return { courseId, completedAt: done[0].completed_at, configured: true };
+  return { completedAt: external.qualifiedAt || null, source: external.applies ? "studyzhouse" : external.reason };
 }
 
 function evaluateProjectValueEligibility(plan, projectValueJod) {
@@ -213,62 +171,11 @@ async function assertStarterNotAlreadyConsumed(client, freelancerUserId) {
   }
 }
 
-/**
- * Read configured membership training course id (null = feature not configured).
- * Migration 153: training is required only *when set*.
- */
-async function getMarketplaceMembershipRequiredCourseId(client) {
-  const runner = client || pool;
-  try {
-    const { rows } = await runner.query(
-      `SELECT marketplace_membership_required_course_id AS course_id
-         FROM marketplace_economy_settings WHERE id = 1`,
-    );
-    const courseId = rows[0]?.course_id != null ? Number(rows[0].course_id) : null;
-    return Number.isInteger(courseId) && courseId > 0 ? courseId : null;
-  } catch (err) {
-    if (err && err.code === "42703") return null;
-    throw err;
-  }
-}
-
-/**
- * Gates for applying/bidding/pool-claim with Marketplace Membership entitlement.
- * purchased_pending_start + paid tiers require identity + training *when a course is configured*.
- * When marketplace_membership_required_course_id is unset, training gate is inactive
- * (migration 153 "when set"; staging QA skips when unset). Activation requests still
- * call assertPaidTrainingComplete directly and remain fail-closed until configured.
- * Active STARTER keeps verification-only (existing product path).
- */
-async function assertMarketplaceApplyGates(client, freelancerUserId, { membership = null } = {}) {
+/** Gates for applying, bidding and claiming: verified account, and StudyzHouse training where it applies. */
+async function assertMarketplaceApplyGates(client, freelancerUserId) {
   await assertMarketplaceVerificationComplete(client, freelancerUserId);
   const external = await assertExternalTraining(freelancerUserId, client);
-  if (external.applies) return { verificationOk: true, trainingRequired: true, trainingOk: true };
-  if (!membership) return { verificationOk: true, trainingRequired: false, trainingOk: true };
-
-  const status = String(membership.status || "");
-  const tierCode =
-    membership.plan?.tierCode || membership.tierCode || membership.plan_tier_code || null;
-  const needsTraining =
-    isPurchasedPendingStartStatus(status) || isPaidMarketplaceMembershipTier(tierCode);
-
-  if (!needsTraining) {
-    return { verificationOk: true, trainingRequired: false, trainingOk: true };
-  }
-
-  const configuredCourseId = await getMarketplaceMembershipRequiredCourseId(client);
-  if (!configuredCourseId) {
-    // Official unset setting = training feature not active for apply/claim gates.
-    return {
-      verificationOk: true,
-      trainingRequired: false,
-      trainingOk: true,
-      trainingSkippedUnconfigured: true,
-    };
-  }
-
-  await assertPaidTrainingComplete(client, freelancerUserId);
-  return { verificationOk: true, trainingRequired: true, trainingOk: true };
+  return { verificationOk: true, trainingRequired: external.applies, trainingOk: true };
 }
 
 /**
@@ -314,7 +221,6 @@ function evaluatePendingStartApplyCapability({
 module.exports = {
   assertMarketplaceVerificationComplete,
   assertPaidTrainingComplete,
-  getMarketplaceMembershipRequiredCourseId,
   assertMarketplaceApplyGates,
   membershipStatusAllowsApplication,
   evaluatePendingStartApplyCapability,

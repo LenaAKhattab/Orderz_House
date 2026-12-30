@@ -9,11 +9,11 @@ const {
 } = require("../src/services/onboardingConditionResolver");
 
 describe("onboarding condition resolver", () => {
-  it("marks training incomplete from course aggregates", () => {
+  it("marks training incomplete from the training requirement", () => {
     const facts = buildFreelancerFacts({
       userRow: { first_name: "أ", family_name: "ب", email_verified: true },
       subscription: { activationStatus: "company_pending" },
-      coursesAgg: { total: 2, completed: 1, pendingFinalTest: 0 },
+      trainingComplete: false,
     });
     assert.equal(facts.trainingIncomplete, true);
     assert.equal(conditionMatches("training_incomplete", facts), false);
@@ -24,7 +24,7 @@ describe("onboarding condition resolver", () => {
     const facts = buildFreelancerFacts({
       userRow: { first_name: "", family_name: "", email_verified: false },
       subscription: { activationStatus: "" },
-      coursesAgg: { total: 1, completed: 0, pendingFinalTest: 0 },
+      trainingComplete: false,
       welcomeCompleted: true,
     });
     assert.equal(conditionMatches("profile_incomplete", facts), true);
@@ -35,7 +35,7 @@ describe("onboarding condition resolver", () => {
     const facts = buildFreelancerFacts({
       userRow: { first_name: "أ", family_name: "ب", email_verified: true },
       subscription: { activationStatus: "" },
-      coursesAgg: { total: 1, completed: 0, pendingFinalTest: 1 },
+      trainingComplete: false,
       welcomeCompleted: true,
     });
     const items = [
@@ -50,7 +50,7 @@ describe("onboarding condition resolver", () => {
     const facts = buildFreelancerFacts({
       userRow: { first_name: "أ", family_name: "ب", email_verified: true },
       subscription: { activationStatus: "company_approved" },
-      coursesAgg: { total: 1, completed: 1, pendingFinalTest: 0 },
+      trainingComplete: true,
       welcomeCompleted: true,
     });
     assert.equal(resolveAccountStatusKey(facts), "activated");
@@ -65,7 +65,7 @@ describe("onboarding condition resolver", () => {
     const facts = buildFreelancerFacts({
       userRow: { first_name: "أ", family_name: "ب", email_verified: true },
       subscription: {},
-      coursesAgg: { total: 0, completed: 0, pendingFinalTest: 0 },
+      trainingComplete: true,
     });
     assert.equal(conditionMatches("process.exit", facts), false);
     assert.equal(conditionMatches("mini_bid_intro", facts), true);

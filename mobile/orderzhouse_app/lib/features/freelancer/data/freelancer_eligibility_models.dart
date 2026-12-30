@@ -1,5 +1,6 @@
 import '../../../core/network/json_helpers.dart';
 import '../../../core/i18n/i18n.dart';
+import '../training/training_readiness.dart';
 
 class FreelancerEligibility {
   const FreelancerEligibility({
@@ -38,6 +39,9 @@ bool freelancerEligibilityNeedsAccountActivation(FreelancerEligibility eligibili
   }
 }
 
+bool freelancerEligibilityNeedsTraining(FreelancerEligibility eligibility) =>
+    !eligibility.eligible && isTrainingRequiredCode(eligibility.reason);
+
 bool freelancerEligibilityLooksRejected(FreelancerEligibility eligibility) {
   return !eligibility.eligible && eligibility.reason == 'company_rejected';
 }
@@ -52,6 +56,10 @@ String freelancerEligibilityMessageAr(FreelancerEligibility eligibility) {
       return tr('بانتظار موافقة الإدارة قبل بدء استلام الطلبات.');
     case 'company_rejected':
       return tr('تم رفض طلب التفعيل. يرجى مراجعة السبب وإعادة إرسال الطلب.');
+    case 'TRAINING_REQUIRED':
+    case 'training_required':
+    case 'MEMBERSHIP_TRAINING_REQUIRED':
+      return trainingRequiredMessage;
     case 'no_subscription':
     case 'status_inactive':
     case 'status_cancelled':
@@ -97,7 +105,7 @@ String freelancerIneligibleReasonAr(String? reason) {
     case 'TRAINING_REQUIRED':
     case 'training_required':
     case 'MEMBERSHIP_TRAINING_REQUIRED':
-      return tr('أكمل التدريب المطلوب قبل استلام الطلبات.');
+      return trainingRequiredMessage;
     case 'assigned_not_started':
       return tr('باقتك جاهزة، وستبدأ عند استلام أول طلب مؤهل.');
     default:

@@ -11,12 +11,6 @@
     "browseOrders": "Verfügbare Aufträge durchsuchen",
     "myOrders": "Meine Aufträge ansehen",
     "metricsAria": "Kurzübersicht",
-    "coursesStart": {
-      "ariaLabel": "Mit Kursen beginnen",
-      "title": "Mit Kursen beginnen",
-      "body": "Kurse sind Ihr erster Schritt, um den Arbeitsablauf zu verstehen und Aufträge zu erhalten.",
-      "cta": "Kurse ansehen"
-    },
     "welcomeName": "Hallo, {{name}}",
     "controlCenterTitle": "Kontrollzentrum",
     "controlCenterSubtitle": "Ein vollständiger Überblick über Ihre Arbeit, Ihr Abonnement und Ihre Aufträge."
@@ -54,15 +48,6 @@
       "paidClaims": "Ausgezahlt (Anträge)",
       "completedLast30": "{{count}} Auftrag in den letzten 30 Tagen abgeschlossen.",
       "completedLast30_plural": "{{count}} Aufträge in den letzten 30 Tagen abgeschlossen."
-    },
-    "courses": {
-      "assigned": "Zugewiesen",
-      "inProgress": "In Bearbeitung",
-      "completed": "Abgeschlossen",
-      "finalTest": "Abschlusstest",
-      "totalCourses": "Kurse gesamt",
-      "inProgressLabel": "Laufend",
-      "avgProgress": "Durchschnittlicher Fortschritt"
     },
     "earnings": {
       "paid": "Ausgezahlt",
@@ -104,77 +89,7 @@
     "noUrgentSubtitle": "Sie sind bei Ihren Aufträgen und Benachrichtigungen auf dem neuesten Stand.",
     "moreCount": "(+{{count}} weitere)",
     "moreCount_plural": "(+{{count}} weitere)",
-    "continue": "Weiter",
-    "viewCourse": "Kurs ansehen"
-  },
-  "training": {
-    "coursesTitle": "Kurse & Training",
-    "allCourses": "Alle Kurse",
-    "eligibilityNote": "Abgeschlossene Kurse ändern die Marktplatz-Berechtigung nicht automatisch – sie dienen nur der beruflichen Weiterentwicklung.",
-    "pendingFinalTest": "Sie haben {{count}} Kurs, der auf den Abschlusstest wartet.",
-    "pendingFinalTest_plural": "Sie haben {{count}} Kurse, die auf den Abschlusstest warten.",
-    "continueCourse": "Fortsetzen: {{title}}",
-    "defaultCourseTitle": "Kurs",
-    "noAssignedCourses": "Noch keine Kurse zugewiesen.",
-    "pageTitle": "Fähigkeiten ausbauen, Zukunft gestalten",
-    "pageSubtitle": "Entdecken Sie Ihre zugewiesenen Kurse, verfolgen Sie Ihren Fortschritt und schließen Sie Lektionen und Abschlusstests in einer mit Ihrem Dashboard verbundenen Lernumgebung ab.",
-    "searchPlaceholder": "Nach einem Kurs oder einer Fähigkeit suchen...",
-    "searchAria": "Kurse durchsuchen",
-    "coursesSummaryAria": "Kursübersicht",
-    "filterAria": "Kurse filtern",
-    "sortPrefix": "Sortieren:",
-    "sortAria": "Kurse sortieren",
-    "yourCourses": "Ihre Kurse",
-    "courseCount": "{{count}} Kurs",
-    "courseCount_plural": "{{count}} Kurse",
-    "tabs": {
-      "all": "Alle",
-      "inProgress": "Laufend",
-      "completed": "Abgeschlossen",
-      "notStarted": "Nicht begonnen",
-      "favorites": "Favoriten"
-    },
-    "sort": {
-      "newest": "Neueste",
-      "oldest": "Älteste",
-      "progressHigh": "Größter Fortschritt",
-      "progressLow": "Geringster Fortschritt",
-      "title": "Name (A–Z)"
-    },
-    "card": {
-      "untitled": "Kurs ohne Titel",
-      "defaultDescription": "Folgen Sie den Videolektionen und erfüllen Sie die Kursanforderungen Schritt für Schritt.",
-      "lessonCount": "{{count}} Lektion",
-      "lessonCount_plural": "{{count}} Lektionen",
-      "noLessons": "Keine Lektionen",
-      "levelIntermediate": "Mittelstufe",
-      "lastUpdated": "Zuletzt aktualisiert am {{date}}",
-      "progressAria": "Fortschritt {{pct}} %",
-      "lessonsCompleted": "{{completed}}/{{total}} Lektion abgeschlossen",
-      "lessonsCompleted_plural": "{{completed}}/{{total}} Lektionen abgeschlossen",
-      "lessonsShort": "{{completed}}/{{total}} Lektionen",
-      "reviewCourse": "Kurs wiederholen",
-      "startCourse": "Kurs starten",
-      "continueLearning": "Weiterlernen",
-      "review": "Wiederholen",
-      "start": "Starten",
-      "continue": "Fortsetzen",
-      "addFavorite": "Zu Favoriten hinzufügen",
-      "removeFavorite": "Aus Favoriten entfernen",
-      "statusCompleted": "Abgeschlossen",
-      "statusInProgress": "Laufend",
-      "statusNotStarted": "Noch nicht begonnen",
-      "testCompleted": "Abschlusstest bestanden",
-      "testPending": "Abschlusstest ausstehend",
-      "testIncluded": "Mit Abschlusstest",
-      "lockedByPlan": "Dieser Kurs ist in höheren Paketen verfügbar",
-      "upgradePlan": "Paket upgraden",
-      "tierFromSilver": "Verfügbar ab Silver",
-      "tierFromPro": "Verfügbar ab Pro",
-      "tierFromElite": "Verfügbar mit Elite",
-      "activateOrUpgrade": "Aktivieren oder upgraden Sie Ihr Paket, um auf diesen Kurs zuzugreifen"
-    },
-    "loadError": "Kurse konnten nicht geladen werden."
+    "continue": "Weiter"
   },
   "orders": {
     "backToList": "Zurück zur Liste",
@@ -533,216 +448,7 @@
       "title": "Benachrichtigungseinstellungen",
       "orders": "Auftragsbenachrichtigungen",
       "claims": "Benachrichtigungen zu Abrechnungsanträgen",
-      "courses": "Kursbenachrichtigungen",
       "save": "Benachrichtigungseinstellungen speichern"
-    }
-  },
-  "courseDetails": {
-    "finalTestTitle": "Abschlusstest nach dem Kurs",
-    "examMarkMaxError": "Die Punktzahl darf das Maximum für diese Frage nicht überschreiten",
-    "examMarkNegativeError": "Die Punktzahl darf nicht negativ sein.",
-    "stepStatus": {
-      "done": "Abgeschlossen",
-      "available": "Jetzt verfügbar",
-      "locked": "Gesperrt",
-      "waitingUpload": "Wartet auf Datei-Upload",
-      "waitingChatgpt": "Wartet auf ChatGPT-Ergebnis",
-      "waitingMarks": "Wartet auf Eingabe der Punktzahlen"
-    },
-    "fileLegacy": "Diese Datei muss vom Administrator erneut hochgeladen werden.",
-    "fileOpenFailed": "Die Datei konnte nicht geöffnet werden. Bitten Sie den Administrator, sie erneut hochzuladen.",
-    "progress": {
-      "fullyCompleted": "Kurs vollständig abgeschlossen",
-      "readyForTest": "Bereit für den Abschlusstest",
-      "lessonsCompleted": "Alle Lektionen abgeschlossen",
-      "lessonsProgress": "{{done}} von {{total}} Lektion abgeschlossen",
-      "lessonsProgress_plural": "{{done}} von {{total}} Lektionen abgeschlossen",
-      "notStarted": "Noch kein Fortschritt",
-      "ringCaption": "Gesamtfortschritt",
-      "completed": "Abgeschlossen",
-      "ready": "Bereit",
-      "lessons": "Lektionen"
-    },
-    "loadError": "Kurs konnte nicht geladen werden.",
-    "completeLessonsFirst": "Schließen Sie zuerst alle Videolektionen ab, um den Abschlusstest freizuschalten.",
-    "saveProgressInfo": "Ihr Fortschritt wird gespeichert und Sie gelangen zur nächsten Lektion...",
-    "lessonCompleteSuccess": "Abschluss der Lektion erfasst.",
-    "testUnlocked": "Abschlusstest freigeschaltet – schließen Sie jetzt die Einreichung ab.",
-    "saveProgressError": "Fortschritt konnte nicht gespeichert werden, bitte versuchen Sie es erneut.",
-    "mustCompleteLessons": "Sie müssen alle Videolektionen abschließen, bevor Sie einreichen.",
-    "chatgptRequired": "Bitte fügen Sie das Bewertungsergebnis von ChatGPT ein oder laden Sie die Datei mit dem Bewertungsbericht hoch.",
-    "completeAllMarks": "Geben Sie vor dem Einreichen die Punktzahlen aller Fragen ein.",
-    "uploadCompletedFirst": "Sie müssen die bearbeitete Datei hochladen, bevor Sie einreichen.",
-    "courseFinishedSuccess": "Kurs erfolgreich abgeschlossen.",
-    "courseFinishError": "Kurs konnte nicht abgeschlossen werden.",
-    "uploadError": "Datei konnte nicht hochgeladen werden. Stellen Sie sicher, dass es eine PDF-Datei ist, und versuchen Sie es erneut.",
-    "uploadSuccess": "Bearbeitete Datei erfolgreich hochgeladen",
-    "uploadCompletedError": "Bearbeitete Datei konnte nicht hochgeladen werden.",
-    "duration": {
-      "minute": "{{count}} Minute",
-      "minute_plural": "{{count}} Minuten",
-      "hour": "{{count}} Stunde",
-      "hour_plural": "{{count}} Stunden",
-      "hoursAndMinutes": "{{hours}} Std. {{minutes}} Min.",
-      "hoursOnly": "{{count}} Stunde",
-      "hoursOnly_plural": "{{count}} Stunden"
-    },
-    "activity": {
-      "now": "Gerade eben",
-      "minutesAgo": "vor {{count}} Min.",
-      "minutesAgo_plural": "vor {{count}} Min.",
-      "hoursAgo": "vor {{count}} Std.",
-      "hoursAgo_plural": "vor {{count}} Std.",
-      "daysAgo": "vor {{count}} Tag",
-      "daysAgo_plural": "vor {{count}} Tagen"
-    },
-    "fileSize": {
-      "bytes": "{{count}} B",
-      "kb": "{{size}} kB",
-      "mb": "{{size}} MB"
-    },
-    "file": {
-      "viewFile": "Datei ansehen",
-      "downloadFile": "Datei herunterladen",
-      "copyInstructions": "Anleitung kopieren",
-      "needsReuploadShort": "Erneuter Upload nötig",
-      "available": "Verfügbar",
-      "unavailable": "Nicht verfügbar",
-      "needsReuploadBadge": "Datei muss erneut hochgeladen werden",
-      "notAttachedByAdmin": "Diese Datei wurde vom Administrator noch nicht angehängt.",
-      "openFailedTryDownload": "Die Datei konnte nicht geöffnet werden. Versuchen Sie stattdessen, sie herunterzuladen.",
-      "completedWorkFile": "Bearbeitete Datei",
-      "completedWorkFileDefault": "Bearbeitete Prüfungsdatei hochgeladen",
-      "uploadedSuccessfully": "Erfolgreich hochgeladen",
-      "replaceFile": "Datei ersetzen",
-      "removeFile": "Datei entfernen",
-      "removeFileAria": "Datei entfernen",
-      "chooseFile": "Datei auswählen",
-      "replace": "Ersetzen",
-      "remove": "Entfernen",
-      "defaultCompletedPdf": "bearbeitete-datei.pdf"
-    },
-    "flow": {
-      "phaseTag": "Phase {{num}}",
-      "trackAria": "Ablauf der Schritte 1 bis 5"
-    },
-    "completed": {
-      "congratsTitle": "Gut gemacht! Kurs erfolgreich abgeschlossen",
-      "congratsSub": "Ihre Antwort zum Abschlusstest wurde erfasst und der Kurs ist abgeschlossen. Sie können die Test- und Einreichungsdateien jederzeit ansehen.",
-      "finalGrade": "Endnote: {{grade}} %",
-      "submittedAt": " — Eingereicht: {{date}}",
-      "questionGrades": "Punktzahlen der Fragen",
-      "questionCount": " (Fragen: {{count}})",
-      "questionLabel": "Frage {{num}}",
-      "filesAndSubmission": "Testdateien & Einreichung",
-      "downloadTestFile": "Testdatei herunterladen",
-      "downloadInstructionsFile": "Anleitungsdatei herunterladen",
-      "downloadModelAnswer": "Musterlösung herunterladen",
-      "viewAnswerFile": "Hochgeladene Antwortdatei ansehen",
-      "downloadAnswerFile": "Hochgeladene Antwortdatei herunterladen",
-      "submissionSummary": "Zusammenfassung der Einreichung",
-      "viewAnswerText": "Antworttext ansehen",
-      "answerText": "Antworttext",
-      "hideText": "Text ausblenden",
-      "answerFileOnlyNote": "Die Antwortdatei wurde eingereicht. Verwenden Sie die Schaltflächen oben, um sie anzusehen oder herunterzuladen."
-    },
-    "sidebar": {
-      "finalStepBadge": "Letzter Schritt",
-      "statusCompleted": "Abgeschlossen",
-      "statusLocked": "Schließen Sie alle Lektionen ab, um den Abschlusstest freizuschalten",
-      "statusReady": "Bereit zum Einreichen",
-      "contentAria": "Kursinhalt",
-      "contentTitle": "Kursinhalt",
-      "completedWithDuration": "{{duration}} • Abgeschlossen",
-      "completed": "Abgeschlossen",
-      "watchingWithDuration": "{{duration}} • Wird angesehen",
-      "watching": "Wird angesehen",
-      "noDuration": "Keine Dauer",
-      "showAllLessons": "Alle Lektionen anzeigen ({{count}})"
-    },
-    "header": {
-      "trainingChip": "Trainingskurs",
-      "backToCourses": "Zurück zu den Kursen",
-      "summaryAria": "Kursübersicht",
-      "lessonsCompleted": "Abgeschlossene Lektionen: {{completed}} von {{total}}",
-      "totalDuration": "Gesamtdauer: {{duration}}",
-      "lastActivity": "Letzte Aktivität: {{activity}}",
-      "durationUnknown": "Nicht angegeben",
-      "noActivity": "Keine",
-      "courseFinishedBanner": "Dieser Kurs wurde erfolgreich abgeschlossen.",
-      "completionRecorded": "Das Abschlussdatum ist im System erfasst."
-    },
-    "lesson": {
-      "noVideo": "Für diese Lektion ist kein Video verfügbar.",
-      "untitled": "Lektion ohne Titel",
-      "videoChip": "Video",
-      "lessonOf": "Lektion {{current}} von {{total}}",
-      "finalTestReadyHint": "Sie haben alle Videos abgeschlossen – der Abschlusstest steht in der Seitenleiste bereit.",
-      "prevLesson": "Vorherige Lektion",
-      "nextLesson": "Nächste Lektion",
-      "finalTestNav": "Abschlusstest",
-      "markComplete": "Lektion als abgeschlossen markieren",
-      "savingProgress": "Fortschritt wird gespeichert…",
-      "summaryTitle": "Zusammenfassung der Lektion / Ihre Notizen",
-      "summaryPlaceholder": "Schreiben Sie hier Ihre Zusammenfassung…",
-      "summaryAria": "Zusammenfassung der Lektion"
-    },
-    "finish": {
-      "allLessonsDone": "Sie haben alle Lektionen abgeschlossen. Falls der Abschluss nicht automatisch erfasst wurde, klicken Sie unten.",
-      "submitting": "Wird erfasst…",
-      "finishCourse": "Kurs abschließen"
-    },
-    "empty": {
-      "loadFailed": "Der Kurs konnte nicht angezeigt werden. Kehren Sie zur Kursliste zurück und versuchen Sie es erneut.",
-      "backToCourses": "Trainingskurse"
-    },
-    "planLocked": {
-      "title": "Kurs gesperrt",
-      "message": "Dieser Kurs ist in höheren Paketen verfügbar.",
-      "upgrade": "Paket upgraden",
-      "activateOrUpgrade": "Aktivieren oder upgraden Sie Ihr Paket, um auf diesen Kurs zuzugreifen"
-    },
-    "exam": {
-      "lockedTitle": "Abschlusstest gesperrt",
-      "lockedSub": "Schließen Sie alle Videolektionen ab ({{completed}}/{{total}}), um diesen letzten Schritt freizuschalten und den Kurs abzuschließen.",
-      "lessonsDoneBanner": "🎉 Glückwunsch! Sie haben alle Lektionen abgeschlossen.",
-      "lessonsDoneBannerSub": "Führen Sie die drei Schritte der Reihe nach aus, um den Abschlusstest abzuschließen.",
-      "lessonsCompletedCount": "({{completed}}/{{total}} Lektionen abgeschlossen)",
-      "introSub": "Laden Sie die Testdatei herunter und bearbeiten Sie die Aufgabe, laden Sie die bearbeitete Datei hoch, nutzen Sie ChatGPT mit den Bewertungsdateien und geben Sie vor dem endgültigen Einreichen die Punktzahlen der Fragen ein.",
-      "step1Title": "Schritt 1: Testdatei herunterladen und bearbeitete Datei hochladen",
-      "testFileTitle": "Testdatei",
-      "testFileDesc": "Laden Sie die Testdatei herunter und erstellen Sie Ihre Antwort außerhalb der Plattform.",
-      "downloadTestFile": "Testdatei herunterladen",
-      "uploadCompletedTitle": "Laden Sie nach dem Test Ihre bearbeitete Datei hoch",
-      "uploadCompletedHint": "Nur PDF – bis zu 5 MB",
-      "uploadCompletedBtn": "Bearbeitete Datei hochladen",
-      "uploading": "Wird hochgeladen…",
-      "uploadCompletedSuccess": "Bearbeitete Datei erfolgreich hochgeladen",
-      "step1Required": "Sie müssen die bearbeitete Datei hochladen, bevor Sie zum nächsten Schritt gehen.",
-      "step2Title": "Schritt 2: Prompt-Datei und Musterlösung herunterladen",
-      "step2Note": "Geben Sie ChatGPT diese Dateien: die bearbeitete Datei, die Prompt-Datei und die Musterlösung – fügen Sie dann das ChatGPT-Ergebnis hier ein oder laden Sie es als Datei hoch.",
-      "promptFileTitle": "Bewertungsanleitung / Prompt-Datei",
-      "promptFileDesc": "Laden Sie die Prompt-Datei zur Verwendung mit ChatGPT herunter.",
-      "downloadPromptFile": "Prompt-Datei herunterladen",
-      "modelAnswerTitle": "Musterlösung",
-      "modelAnswerDesc": "Laden Sie die Musterlösung zur Verwendung mit ChatGPT herunter.",
-      "downloadModelAnswer": "Musterlösung herunterladen",
-      "chatgptFileSelected": "ChatGPT-Ergebnisdatei ausgewählt",
-      "uploadChatgptTitle": "ChatGPT-Ergebnis als Datei hochladen",
-      "pasteChatgptLabel": "Oder ChatGPT-Ergebnis einfügen",
-      "pasteChatgptPlaceholder": "Fügen Sie hier das Bewertungsergebnis von ChatGPT ein…",
-      "step3Title": "Schritt 3: Punktzahlen der Fragen eingeben",
-      "step3Note": "Geben Sie die Punktzahl jeder Frage anhand des ChatGPT-Ergebnisses ein. Die Endnote ergibt sich aus der Summe der Punktzahlen ÷ Summe der Höchstpunktzahlen.",
-      "questionWithText": "Frage {{num}}: {{text}}",
-      "questionNumber": "Frage {{num}}",
-      "markLabel": "Punktzahl",
-      "noGradedQuestions": "Dieser Kurs hat keine bewerteten Fragen. Schließen Sie die beiden vorherigen Schritte ab und reichen Sie dann ein.",
-      "submitting": "Wird eingereicht…",
-      "submitFinale": "Ergebnisse einreichen und Kurs abschließen",
-      "hintUploadFirst": "Laden Sie zuerst die bearbeitete Datei hoch.",
-      "hintChatgptRequired": "Fügen Sie den ChatGPT-Ergebnistext hinzu oder laden Sie die Ergebnisdatei hoch.",
-      "hintCompleteMarks": "Geben Sie alle Punktzahlen der Fragen ein.",
-      "hintCompleteAllSteps": "Schließen Sie vor dem Einreichen alle Schritte ab."
     }
   },
   "apiInsights": {
@@ -756,17 +462,6 @@
       "description": "Sie haben {{count}} Auftrag, der eine Überarbeitung oder eine aktualisierte Lieferung erfordert.",
       "description_plural": "Sie haben {{count}} Aufträge, die eine Überarbeitung oder eine aktualisierte Lieferung erfordern.",
       "actionLabel": "Überarbeitungen ansehen"
-    },
-    "courseProgress": {
-      "title": "Sie haben den Kurs fast abgeschlossen",
-      "description": "Sie haben {{percent}} % von {{course}} abgeschlossen.",
-      "actionLabel": "Kurs fortsetzen"
-    },
-    "finalTest": {
-      "title": "Ein Abschlusstest wartet auf Sie",
-      "description": "{{count}} Kurs wartet auf den Abschlusstest.",
-      "description_plural": "{{count}} Kurse warten auf den Abschlusstest.",
-      "actionLabel": "Test abschließen"
     },
     "deliveryExcellent": {
       "title": "Ihre Pünktlichkeitsquote ist hervorragend",
@@ -805,9 +500,7 @@
     }
   },
   "recommendations": {
-    "title": "Einblicke & Empfehlungen",
-    "finalTestPending": "Ein Abschlusstest wartet auf Sie",
-    "completeTest": "Test abschließen"
+    "title": "Einblicke & Empfehlungen"
   },
   "status": {
     "subscription": {
@@ -895,23 +588,6 @@
       "filterSub": "Wählen Sie einen anderen Filter oder „Alle“, um die vollständige Liste zu sehen.",
       "showAll": "Alle anzeigen"
     },
-    "courses": {
-      "noneTitle": "Keine zugewiesenen Kurse",
-      "noneSub": "Sobald Ihrem Konto ein Kurs zugewiesen wird, erscheint er hier mit Fortschritt und einem eventuellen Abschlusstest.",
-      "searchTitle": "Keine Suchergebnisse",
-      "searchSub": "Versuchen Sie andere Suchbegriffe oder löschen Sie die Suche, um die vollständige Liste zu sehen.",
-      "clearSearch": "Suche löschen",
-      "favoritesTitle": "Keine Lieblingskurse",
-      "favoritesSub": "Tippen Sie bei einem Kurs auf den Stern, um ihn zu Ihren Favoriten hinzuzufügen.",
-      "completedTitle": "Noch keine abgeschlossenen Kurse",
-      "completedSub": "Schließen Sie die Kurslektionen und, falls erforderlich, den Abschlusstest ab, damit sie hier erscheinen.",
-      "inProgressTitle": "Keine laufenden Kurse",
-      "inProgressSub": "Starten Sie eine Lektion in einem Ihrer Kurse, damit er in diesem Tab erscheint.",
-      "notStartedTitle": "Keine nicht begonnenen Kurse",
-      "notStartedSub": "Alle zugewiesenen Kurse wurden begonnen oder abgeschlossen.",
-      "genericTitle": "Keine Ergebnisse",
-      "genericSub": "Versuchen Sie einen anderen Tab oder Filter."
-    },
     "performance": {
       "noHistory": "Noch kein Auftragsverlauf – starten Sie Ihr erstes Projekt, um Kennzahlen zu sehen."
     },
@@ -923,7 +599,7 @@
       "empty": "Schließen Sie Aufträge ab und vervollständigen Sie Ihr Profil, um Ihre Vertrauensstufe zu erhöhen."
     },
     "achievements": {
-      "empty": "Schließen Sie Aufträge und Kurse ab, um berufliche Erfolge zu sammeln."
+      "empty": "Schließen Sie Aufträge ab, um berufliche Erfolge zu sammeln."
     },
     "profile": {
       "complete": "Ihr Profil ist vollständig – gut gemacht!",
@@ -936,12 +612,6 @@
     "empty": "Keine aktuellen Nachrichten.",
     "defaultTitle": "Benachrichtigung",
     "loadError": "Nachrichten konnten nicht geladen werden."
-  },
-  "sidebar": {
-    "badges": {
-      "required": "Erforderlich",
-      "startHere": "Hier starten"
-    }
   },
   "controlCenter": {
     "reputation": {
@@ -964,9 +634,6 @@
     },
     "earnings": {
       "loadError": "Einnahmen konnten nicht geladen werden. Wir zeigen keine möglicherweise irreführenden Zahlen an."
-    },
-    "courses": {
-      "loadError": "Kurse konnten nicht geladen werden."
     },
     "performance": {
       "loadError": "Leistungskennzahlen konnten nicht geladen werden."
@@ -1005,22 +672,6 @@
       "descriptionWithOrder": "Auftrag #{{code}} muss geprüft und als aktualisierte Lieferung eingereicht werden.",
       "descriptionGeneric": "Sie haben Aufträge, die überarbeitet werden müssen – prüfen Sie sie unter „Meine Aufträge“.",
       "cta": "Überarbeitung fortsetzen"
-    },
-    "finalTest": {
-      "title": "Abschlusstest ausstehend ({{count}})",
-      "title_plural": "Abschlusstests ausstehend ({{count}})",
-      "descriptionWithCourse": "Schließen Sie den Abschlusstest für den Kurs „{{course}}“ ab.",
-      "descriptionGeneric": "Schließen Sie den Abschlusstest ab, um den Kurs zu beenden.",
-      "descriptionActivation": "Schließen Sie den Abschlusstest für {{course}} ab, um die Aktivierungsvoraussetzungen zu erfüllen.",
-      "descriptionActivationGeneric": "Schließen Sie den Abschlusstest für Ihren aktuellen Kurs ab, um die Aktivierungsvoraussetzungen zu erfüllen.",
-      "cta": "Test abschließen",
-      "viewCourse": "Kurs ansehen"
-    },
-    "coursesPending": {
-      "title": "Pflichtkurs ausstehend ({{count}})",
-      "title_plural": "Pflichtkurse ausstehend ({{count}})",
-      "description": "Schließen Sie die Pflichtkurse ab, um zum Abschlusstest zu gelangen.",
-      "cta": "Kurse fortsetzen"
     },
     "claimsReview": {
       "title": "Antrag in Prüfung ({{count}})",
@@ -1130,7 +781,6 @@
     "emDash": "—",
     "currencyJod": "JOD",
     "currencyJodLabel": "JOD",
-    "defaultCourse": "Kurs",
     "client": "Kunde",
     "cancel": "Abbrechen",
     "submit": "Senden",
@@ -1436,7 +1086,8 @@
       "waiting": "In Prüfung",
       "blocked": "Angehalten",
       "locked": "Noch nicht freigeschaltet",
-      "not_available": "Derzeit nicht verfügbar"
+      "not_available": "Derzeit nicht verfügbar",
+      "exempt": "Nicht erforderlich, Ihr Recht bleibt bestehen"
     },
     "actions": {
       "complete_profile": {
@@ -1471,7 +1122,7 @@
       },
       "confirm_training_account": {
         "title": "Schließen Sie die Verknüpfung auf StudyzHouse ab",
-        "body": "Melden Sie sich dort an, stimmen Sie zu und kehren Sie mit dem Bestätigungscode hierher zurück.",
+        "body": "Melden Sie sich dort an, stimmen Sie zu und geben Sie dann den Verknüpfungscode hier ein.",
         "cta": "StudyzHouse öffnen"
       },
       "continue_training": {
@@ -1586,7 +1237,7 @@
         "PASSED": "Bestanden"
       },
       "state": {
-        "not_entitled": "Die Schulung ist für Ihr Konto derzeit nicht verfügbar.",
+        "not_entitled": "Die Schulung wird freigeschaltet, sobald die vorherigen Schritte abgeschlossen sind.",
         "link_pending": "Die Verknüpfung ist noch nicht abgeschlossen. Stimmen Sie ihr auf StudyzHouse zu.",
         "link_confirm": "Sie haben auf StudyzHouse zugestimmt. Geben Sie hier den Code ein.",
         "link_expired": "Der Verknüpfungsversuch ist abgelaufen. Bitte neu starten.",
@@ -1596,7 +1247,8 @@
         "assessment_cooldown": "Ihre Versuche sind aufgebraucht. StudyzHouse zeigt, wann ein neuer möglich ist.",
         "result_processing": "Wir warten auf das endgültige Ergebnis von StudyzHouse.",
         "revoked": "Ihre Qualifikation wurde zurückgezogen. Kontaktieren Sie den Support."
-      }
+      },
+      "protected": "Ihr Recht, Aufträge anzunehmen, bleibt bestehen. Die Schulung ist für Sie keine Bedingung."
     },
     "membership": {
       "title": "Laufzeit der Mitgliedschaft",
@@ -1609,26 +1261,46 @@
       "notStarted": "Nicht begonnen"
     },
     "consent": {
-      "submit": "Weiter zu StudyzHouse",
+      "submit": "StudyzHouse öffnen",
       "title": "Konto mit StudyzHouse verknüpfen",
-      "body": "Wir leiten Sie zu StudyzHouse weiter, wo Sie sich anmelden und die Verknüpfung bestätigen. Wir geben nur eine eigens dafür erstellte Kennung weiter, niemals Ihre E-Mail-Adresse, Dokumente oder Zahlungsdaten.",
+      "body": "Wir geben nur eine eigens dafür erstellte Kennung an StudyzHouse weiter, niemals Ihre E-Mail-Adresse, Dokumente oder Zahlungsdaten.",
       "agree": "Ich stimme der Verknüpfung zu",
       "cancel": "Abbrechen",
       "sending": "Wird vorbereitet…",
-      "error": "Die Schulung konnte nicht gestartet werden. Bitte versuchen Sie es erneut."
+      "error": "Die Schulung konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
+      "separate": "StudyzHouse ist eine eigenständige Plattform mit eigenem Konto. Ihre OrderzHouse-Zugangsdaten funktionieren dort nicht automatisch.",
+      "account": "Wenn Sie bereits ein StudyzHouse-Konto haben, melden Sie sich damit an. Andernfalls erstellen Sie dort ein neues.",
+      "code": "Nach Ihrer Zustimmung dort erhalten Sie einen Verknüpfungscode, den Sie hier eingeben. Er ist kein Aktivierungscode für Kurse."
     },
     "linking": {
-      "title": "StudyzHouse-Code eingeben",
-      "body": "Mit dem Code bestätigen Sie, dass das verwendete StudyzHouse-Konto Ihres ist.",
-      "code": "Bestätigungscode",
+      "title": "Verknüpfung mit StudyzHouse abschließen",
+      "code": "Verknüpfungscode von StudyzHouse",
       "password": "Ihr OrderzHouse-Passwort",
       "agree": "Das ist mein Konto und ich stimme der Verknüpfung zu",
       "submit": "Verknüpfung bestätigen",
       "sending": "Wird bestätigt…",
       "restart": "Nicht mein Konto, neu starten",
-      "check": "Ich habe dort zugestimmt, jetzt prüfen",
+      "check": "Jetzt prüfen",
       "checking": "Wird geprüft…",
-      "error": "Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen."
-    }
+      "error": "Die Anfrage konnte nicht abgeschlossen werden. Bitte erneut versuchen.",
+      "step1": "Melden Sie sich auf der StudyzHouse-Seite mit Ihrem dortigen Konto an oder erstellen Sie eines.",
+      "step2": "Stimmen Sie der Verknüpfung zu. Danach erscheint ein Code.",
+      "step3": "Kehren Sie auf diese Seite zurück und geben Sie den Code ein.",
+      "waiting": "Wir warten auf Ihre Zustimmung auf StudyzHouse. Diese Seite aktualisiert sich von selbst.",
+      "ready": "Ihre Zustimmung ist eingegangen. Geben Sie den auf StudyzHouse angezeigten Code ein; er gilt nur wenige Minuten.",
+      "paused": "Die automatische Prüfung ist angehalten. Stimmen Sie auf StudyzHouse zu und klicken Sie dann auf „Jetzt prüfen“.",
+      "blocked": "Ihr Browser hat die Seite blockiert. Klicken Sie auf „StudyzHouse öffnen“.",
+      "openAgain": "StudyzHouse öffnen",
+      "opening": "StudyzHouse wird geöffnet…",
+      "newTab": "Wird in einem neuen Tab geöffnet. Diese Seite bleibt unverändert.",
+      "codeHint": "Der Verknüpfungscode ist nicht dasselbe wie ein Aktivierungscode für Kurse."
+    },
+    "stepsTitle": "Schritte der beruflichen Schulung",
+    "steps": {
+      "link": "StudyzHouse-Konto verknüpfen",
+      "lessons_tasks": "Lektionen und praktische Aufgaben",
+      "assessment": "Abschlussbewertung und Qualifikation"
+    },
+    "activeOrders": "Sie haben laufende Aufträge ({{count}}). Sie können sie wie gewohnt bearbeiten und abliefern."
   }
 }

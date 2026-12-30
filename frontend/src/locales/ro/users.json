@@ -23,14 +23,9 @@
   "noPlan": "Niciunul",
   "assignedPlan": "Pachet atribuit",
   "planOption": "Pachetul #{{id}}",
-  "courseOption": "Cursul #{{id}}",
-  "requiredMark": "Obligatoriu",
-  "progressLine": "Progres: {{percent}}%",
   "byActor": "Efectuat de: {{name}}",
   "onDate": "Data: {{date}}",
   "rejectionReason": "Motivul respingerii: {{reason}}",
-  "courseSummary": "Stare generală: {{status}} · Finalizate {{completed}}/{{total}}",
-  "pendingExams": "Examene în așteptare: {{count}}",
   "bulkAria": "Acțiuni în masă",
   "selectedCount": "Utilizatori selectați: {{count}}",
   "bulkApply": "Utilizatori afectați de această acțiune: {{count}}.",
@@ -58,11 +53,9 @@
     "clients": "Clienți",
     "pendingActivation": "Activare în așteptare",
     "identityReview": "Identitate în curs de verificare",
-    "finalTest": "Examen final",
     "overview": "Prezentare generală",
     "identity": "Identitate",
     "plan": "Pachet",
-    "courses": "Cursuri",
     "activity": "Activitate",
     "audit": "Jurnal de administrare"
   },
@@ -72,12 +65,9 @@
     "account": "Cont",
     "identity": "Identitate",
     "plan": "Pachet",
-    "courses": "Cursuri",
     "lastSeen": "Ultima activitate",
     "created": "Creat",
-    "actions": "Acțiuni",
-    "course": "Curs",
-    "progress": "Progres"
+    "actions": "Acțiuni"
   },
   "actions": {
     "edit": "Editați",
@@ -168,13 +158,6 @@
     "company_docs": "Documentele companiei",
     "other": "Altă metodă"
   },
-  "courseReasons": {
-    "external_training": "Formarea a fost finalizată în afara platformei",
-    "manual_verification": "Finalizarea a fost verificată manual",
-    "company_record": "Înregistrare mai veche a companiei",
-    "admin_decision": "Decizia administratorului",
-    "other": "Alt motiv"
-  },
   "plan": {
     "activateTitle": "Activați pachetul acum",
     "activateDescription": "Pachetul devine valabil de acum pentru primirea comenzilor, fără plată. Numărătoarea inversă începe la prima comandă reală și, până atunci, nu se stabilește nicio dată de început sau de expirare.",
@@ -186,31 +169,6 @@
     "cancelTitle": "Anulați pachetul",
     "cancelDescription": "Abonamentul de membru curent va fi anulat și păstrat în jurnal.",
     "cancel": "Anulați pachetul"
-  },
-  "courses": {
-    "emptyTitle": "Niciun curs",
-    "emptyDescription": "Niciun curs nu este asociat acestui utilizator.",
-    "completed": "Finalizat",
-    "adminAssigned": "Aprobare de către administrator",
-    "incomplete": "Nefinalizat",
-    "examNotApproved": "Examenul final nu a fost aprobat",
-    "revokeTitle": "Revocați aprobarea administratorului",
-    "revokeDescription": "Aprobarea administratorului pentru acest curs va fi eliminată. Progresul învățării și înregistrarea reală a examenului rămân neschimbate.",
-    "revokeConfirm": "Revocați aprobarea",
-    "revokeCheck": "Confirm revocarea aprobării administratorului pentru acest curs.",
-    "revoke": "Revocați aprobarea administratorului",
-    "completeTitle": "Aprobați finalizarea cursului",
-    "completeDescription": "Cerința acestui curs va fi considerată îndeplinită pentru acest utilizator, prin decizia administratorului.",
-    "completeConfirm": "Aprobați finalizarea",
-    "reasonLabel": "Motivul aprobării",
-    "completeCheck": "Confirm aprobarea finalizării acestui curs pentru acest utilizator.",
-    "complete": "Aprobați finalizarea cursului",
-    "resetProgressTitle": "Resetați progresul la curs",
-    "resetProgressDescription": "Șterge progresul real la lecții și redeschide cursul. Aceasta este o operațiune de mentenanță, nu o aprobare a administratorului.",
-    "resetProgress": "Resetați progresul",
-    "resetExamTitle": "Resetați examenul final",
-    "resetExamDescription": "Resetează doar examenul real. Nu creează o notă fictivă.",
-    "resetExam": "Resetați examenul"
   },
   "activity": {
     "asClient": "Comenzi în calitate de client",
@@ -227,7 +185,6 @@
     "eligible": "Eligibil pentru comenzi",
     "ineligible": "Neeligibil pentru comenzi",
     "notEnabled": "Neactivat",
-    "examSeparate": "Separat de condițiile de acces la comenzi și nepromovat automat",
     "blockers": "Blocaje"
   },
   "gates": {
@@ -273,13 +230,6 @@
     "pending_review": "În așteptarea verificării",
     "approved": "Aprobată",
     "rejected": "Respinsă"
-  },
-  "courseStatus": {
-    "none": "Niciuna",
-    "assigned": "Atribuit",
-    "in_progress": "În desfășurare",
-    "pending_final_test": "Examen final",
-    "completed": "Finalizat"
   },
   "subscriptionStatus": {
     "assigned_not_started": "Pachet atribuit — abonamentul de membru nu a început",
@@ -376,7 +326,7 @@
     },
     "overview": {
       "activity": "Rezumatul activității",
-      "training": "Cursuri finalizate"
+      "training": "Instruire StudyzHouse"
     },
     "personal": {
       "identityCard": "Identitate și cont",
@@ -704,6 +654,34 @@
         "completed": "Finalizată",
         "cancelled": "Anulată"
       }
+    }
+  },
+  "training": {
+    "none": "Nu există date de instruire pentru acest utilizator.",
+    "required": "Instruirea este obligatorie pentru acest freelancer.",
+    "protected": "Scutit printr-un drept dobândit; instruirea nu este obligatorie.",
+    "optional": "Instruirea este opțională pentru acest freelancer.",
+    "progress": "Lecții {{lessons}}/{{lessonsTotal}} · Sarcini practice {{tasks}}/{{tasksTotal}}",
+    "status": {
+      "unavailable": "Indisponibil",
+      "not_entitled": "Fără drept la instruire",
+      "not_linked": "Cont neasociat",
+      "link_pending": "Asociere nefinalizată",
+      "link_confirm": "Așteaptă codul de confirmare",
+      "link_expired": "Încercarea de asociere a expirat",
+      "link_ending": "Asocierea se încheie",
+      "linked": "Asociat, neînceput",
+      "track_unavailable": "Parcursul nu este pregătit",
+      "lessons_in_progress": "Parcurge lecțiile",
+      "tasks_in_progress": "Lucrează la sarcinile practice",
+      "tasks_revision": "Sarcinile necesită modificări",
+      "assessment_ready": "Pregătit pentru evaluarea finală",
+      "assessment_in_progress": "Evaluarea finală este în curs",
+      "assessment_failed": "Evaluarea finală nu a fost promovată",
+      "assessment_cooldown": "Așteaptă următoarea încercare de evaluare",
+      "result_processing": "Așteaptă rezultatul",
+      "revoked": "Calificare revocată",
+      "qualified": "Calificat"
     }
   }
 }

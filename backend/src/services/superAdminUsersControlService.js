@@ -6,10 +6,11 @@
 const { pool } = require("../config/db");
 const { createAppError } = require("../utils/AppError");
 const { ROLES } = require("../constants/roles");
-const { aggregateCoursesForAdmin } = require("../utils/superAdminUsersCourseHelpers");
+const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
+const externalTraining = require("./externalTrainingRequirementService");
+const { resolveTrainingEntitlement } = require("./trainingEntitlementService");
 const {
   composeOrderReadiness,
-  evaluateTrainingRequirements,
   isIdentityGateApproved,
 } = require("../utils/adminEligibilityGates");
 const subscriptionsService = require("./subscriptionsService");
@@ -19,7 +20,6 @@ const workspaceService = require("./superAdminUserWorkspaceService");
 const { replaceUserRole } = require("./rbacService");
 const {
   MANUAL_IDENTITY_METHODS,
-  COURSE_COMPLETION_REASON_CODES,
   loadManualIdentityVerification,
   isManualIdentityApproved,
 } = require("./freelancerIdentityGate");
@@ -55,14 +55,6 @@ const MEMBERSHIP_ACTIONS = Object.freeze([
   "change_plan",
   "activate_plan",
   "cancel_plan",
-]);
-const TRAINING_ACTIONS = Object.freeze([
-  "mark_course_completed",
-  "mark_final_test_passed",
-  "reset_course_progress",
-  "reset_final_test",
-  "admin_course_completed",
-  "admin_course_completion_revoked",
 ]);
 const BULK_ACTIONS = Object.freeze([
   "set_account_status",
@@ -436,131 +428,28 @@ function identityAuditSnapshot(identity) {
   };
 }
 
-function mapCourseRow(r) {
-  const total = Number(r.total_lessons || 0);
-  const completed = Number(r.completed_lessons || 0);
+/** The StudyzHouse state of one freelancer, for staff. Read-only: nobody can mark training as done here. */
+async function loadStudyzhouseTraining(freelancerUserId) {
+  const records = await externalTraining.loadExternalTrainingRecords(freelancerUserId).catch((err) => {
+    if (err?.code === "42P01") return { link: null, snapshot: null, cohort: null };
+    throw err;
+  });
+  const config = getStudyzhouseConfig();
+  const entitlement = records.link ? null : await resolveTrainingEntitlement(freelancerUserId, { config });
+  const { training, requirement } = externalTraining.evaluateRecords(records, config, { entitlement });
   return {
-    id: String(r.id),
-    title: r.title,
-    isTestingEnabled: Boolean(r.is_testing_enabled),
-    courseCompletedAt: r.course_completed_at || null,
-    auditConfirmed: Boolean(r.audit_confirmed),
-    auditNotes: r.audit_notes || null,
-    auditSubmittedAt: r.audit_submitted_at || null,
-    examFinalGrade: r.exam_final_grade != null ? Number(r.exam_final_grade) : null,
-    hasAssignment: r.assignment_id != null,
-    completionSource: r.completion_source || null,
-    completedByAdminId: r.completed_by_admin_id != null ? String(r.completed_by_admin_id) : null,
-    completedByAdminName: r.completed_by_admin_name || null,
-    adminCompletionReason: r.admin_completion_reason || null,
-    adminCompletionNote: r.admin_completion_note || null,
-    progress: {
-      totalLessons: total,
-      completedLessons: completed,
-      percentage: total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0,
-    },
+    status: training.status,
+    required: requirement.applies,
+    satisfied: requirement.satisfied,
+    requirementReason: requirement.reason,
+    qualified: training.qualified,
+    qualifiedAt: training.qualifiedAt,
+    progress: training.progress,
   };
 }
 
-async function loadCoursesForUser(freelancerUserId) {
-  const uid = Number(freelancerUserId);
-  const baseSelect = `
-    SELECT DISTINCT ON (c.id)
-           c.id,
-           c.title,
-           c.is_testing_enabled,
-           a.id AS assignment_id,
-           a.completed_at AS course_completed_at,
-           a.audit_confirmed,
-           a.audit_notes,
-           a.audit_submitted_at,
-           a.exam_final_grade,`;
-  const overrideSelect = `
-           a.completion_source,
-           a.completed_by_admin_id,
-           a.admin_completion_reason,
-           a.admin_completion_note,
-           NULLIF(TRIM(CONCAT_WS(' ', au.first_name, au.father_name, au.family_name)), '') AS completed_by_admin_name,`;
-  const fromSql = `
-           COALESCE(lc.total_lessons, 0)::int AS total_lessons,
-           COALESCE(lp.completed_lessons, 0)::int AS completed_lessons
-      FROM courses c
-      LEFT JOIN course_assignments a
-        ON a.course_id = c.id AND a.freelancer_id = $1
-      LEFT JOIN users au ON au.id = a.completed_by_admin_id
-      LEFT JOIN LATERAL (
-        SELECT COUNT(*)::int AS total_lessons
-          FROM course_lessons l
-         WHERE l.course_id = c.id AND l.is_active = TRUE
-      ) lc ON TRUE
-      LEFT JOIN LATERAL (
-        SELECT COUNT(*)::int AS completed_lessons
-          FROM course_lesson_progress p
-         WHERE p.course_id = c.id AND p.freelancer_id = $1
-      ) lp ON TRUE
-     WHERE c.is_active = TRUE
-       AND (c.is_visible_to_all_freelancers = TRUE OR a.id IS NOT NULL)
-     ORDER BY c.id DESC
-     LIMIT 100`;
-  try {
-    const { rows } = await pool.query(`${baseSelect}${overrideSelect}${fromSql}`, [uid]);
-    return rows.map(mapCourseRow);
-  } catch (err) {
-    if (err?.code === "42703") {
-      const { rows } = await pool.query(
-        `${baseSelect}
-           NULL::text AS completion_source,
-           NULL::bigint AS completed_by_admin_id,
-           NULL::text AS admin_completion_reason,
-           NULL::text AS admin_completion_note,
-           NULL::text AS completed_by_admin_name,
-           COALESCE(lc.total_lessons, 0)::int AS total_lessons,
-           COALESCE(lp.completed_lessons, 0)::int AS completed_lessons
-      FROM courses c
-      LEFT JOIN course_assignments a
-        ON a.course_id = c.id AND a.freelancer_id = $1
-      LEFT JOIN LATERAL (
-        SELECT COUNT(*)::int AS total_lessons
-          FROM course_lessons l
-         WHERE l.course_id = c.id AND l.is_active = TRUE
-      ) lc ON TRUE
-      LEFT JOIN LATERAL (
-        SELECT COUNT(*)::int AS completed_lessons
-          FROM course_lesson_progress p
-         WHERE p.course_id = c.id AND p.freelancer_id = $1
-      ) lp ON TRUE
-     WHERE c.is_active = TRUE
-       AND (c.is_visible_to_all_freelancers = TRUE OR a.id IS NOT NULL)
-     ORDER BY c.id DESC
-     LIMIT 100`,
-        [uid],
-      );
-      return rows.map(mapCourseRow);
-    }
-    if (err?.code === "42P01") return [];
-    throw err;
-  }
-}
-
-async function loadRequiredTrainingCourseId() {
-  try {
-    const { rows } = await pool.query(
-      `SELECT marketplace_membership_required_course_id AS course_id
-         FROM marketplace_economy_settings
-        WHERE id = 1`,
-    );
-    const id = rows[0]?.course_id != null ? Number(rows[0].course_id) : null;
-    return Number.isInteger(id) && id > 0 ? id : null;
-  } catch (err) {
-    if (err?.code === "42P01" || err?.code === "42703") return null;
-    throw err;
-  }
-}
-
-function buildOrderReadiness({ user, eligibility, identity, courses, requiredCourseId }) {
+function buildOrderReadiness({ user, eligibility, identity, training }) {
   if (!user || user.role !== ROLES.FREELANCER) return null;
-  const requiredIds = requiredCourseId ? [requiredCourseId] : [];
-  const training = evaluateTrainingRequirements(courses, requiredIds);
   return composeOrderReadiness({
     accountActive: user.is_active === true,
     identityApproved: isIdentityGateApproved({
@@ -569,7 +458,7 @@ function buildOrderReadiness({ user, eligibility, identity, courses, requiredCou
     }),
     packageEligible: eligibility?.eligible === true,
     packageReason: eligibility?.reason || null,
-    training,
+    training: { configured: training?.required === true, allComplete: training?.satisfied === true },
   });
 }
 
@@ -700,39 +589,12 @@ async function getStats() {
     if (err?.code !== "42P01") throw err;
   }
 
-  let pendingFinalTests = 0;
-  try {
-    const { rows } = await pool.query(
-      `SELECT COUNT(*)::int AS c
-         FROM course_assignments a
-         JOIN courses c ON c.id = a.course_id
-        WHERE a.completed_at IS NULL
-          AND c.is_testing_enabled = TRUE
-          AND c.is_active = TRUE
-          AND (
-            SELECT COUNT(*)::int FROM course_lessons l
-             WHERE l.course_id = c.id AND l.is_active = TRUE
-          ) > 0
-          AND (
-            SELECT COUNT(*)::int FROM course_lesson_progress p
-             WHERE p.course_id = a.course_id AND p.freelancer_id = a.freelancer_id
-          ) >= (
-            SELECT COUNT(*)::int FROM course_lessons l
-             WHERE l.course_id = c.id AND l.is_active = TRUE
-          )`,
-    );
-    pendingFinalTests = Number(rows[0]?.c || 0);
-  } catch (err) {
-    if (err?.code !== "42P01") throw err;
-  }
-
   return {
     totals: Number(base.totals || 0),
     freelancers: Number(base.freelancers || 0),
     clients: Number(base.clients || 0),
     pendingActivation,
     identityPendingReview,
-    pendingFinalTests,
   };
 }
 
@@ -751,13 +613,9 @@ async function listUsers(query = {}) {
   const membershipStatus = query.membershipStatus
     ? String(query.membershipStatus).trim().toLowerCase()
     : "";
-  const courseStatus = query.courseStatus ? String(query.courseStatus).trim().toLowerCase() : "";
   const activationStatus = query.activationStatus
     ? String(query.activationStatus).trim().toLowerCase()
     : "";
-  const hasPendingFinalTest =
-    query.hasPendingFinalTest === true ||
-    String(query.hasPendingFinalTest || "").toLowerCase() === "true";
   const createdFrom = query.createdFrom ? new Date(query.createdFrom) : null;
   const createdTo = query.createdTo ? new Date(query.createdTo) : null;
   const sortRaw = String(query.sort || "created_at_desc").trim().toLowerCase();
@@ -857,36 +715,6 @@ async function listUsers(query = {}) {
     )`);
   }
 
-  if (hasPendingFinalTest) {
-    where.push(`EXISTS (
-      SELECT 1
-        FROM course_assignments a
-        JOIN courses c ON c.id = a.course_id
-       WHERE a.freelancer_id = u.id
-         AND a.completed_at IS NULL
-         AND c.is_testing_enabled = TRUE
-         AND c.is_active = TRUE
-         AND (
-           SELECT COUNT(*)::int FROM course_lessons l
-            WHERE l.course_id = c.id AND l.is_active = TRUE
-         ) > 0
-         AND (
-           SELECT COUNT(*)::int FROM course_lesson_progress p
-            WHERE p.course_id = a.course_id AND p.freelancer_id = a.freelancer_id
-         ) >= (
-           SELECT COUNT(*)::int FROM course_lessons l
-            WHERE l.course_id = c.id AND l.is_active = TRUE
-         )
-    )`);
-  }
-
-  // courseStatus post-filter is applied after enrichment when set (except none handled lightly)
-  if (courseStatus === "none") {
-    where.push(`NOT EXISTS (
-      SELECT 1 FROM course_assignments ca WHERE ca.freelancer_id = u.id
-    )`);
-  }
-
   let orderSql = `u.created_at DESC, u.id DESC`;
   if (sortRaw === "created_at_asc") orderSql = `u.created_at ASC, u.id ASC`;
   else if (sortRaw === "name_asc") {
@@ -983,14 +811,8 @@ async function listUsers(query = {}) {
   let items = [];
   for (const row of rows) {
     const uid = Number(row.id);
-    const courses = row.role === ROLES.FREELANCER ? await loadCoursesForUser(uid) : [];
-    const training = aggregateCoursesForAdmin(courses);
     const sub = subByUser.get(uid) || null;
     const identityStatusValue = identityStatusByUser.get(uid) || "none";
-
-    if (courseStatus && courseStatus !== "none" && training.status !== courseStatus) {
-      continue;
-    }
 
     items.push(
       mapSafeUserSummary(row, {
@@ -999,25 +821,15 @@ async function listUsers(query = {}) {
         membershipPlanId: sub?.planId || null,
         membershipStatus: sub?.status || null,
         activationStatus: sub?.activationStatus || null,
-        courseStatus: training.status,
-        coursesCompleted: training.completed,
-        coursesTotal: training.total,
-        pendingFinalTests: training.pendingFinalTest,
         lastSeenAt: lastSeenByUser.get(uid) || null,
         isOnline: notificationRealtimeHub.isUserOnline(uid),
         flags: {
           emailUnverified: !row.email_verified,
           identityPending: identityStatusValue === "pending_review",
           activationPending: String(sub?.activationStatus || "").toLowerCase() === "company_pending",
-          hasPendingFinalTest: training.pendingFinalTest > 0,
         },
       }),
     );
-  }
-
-  // When courseStatus filters in-memory, adjust total approx to page length semantics
-  if (courseStatus && courseStatus !== "none") {
-    total = items.length < limit && page === 1 ? items.length : total;
   }
 
   return {
@@ -1050,8 +862,7 @@ async function getUserDetail(userId) {
     eligibility,
     kycRow,
     manualIdentity,
-    courses,
-    requiredCourseId,
+    studyzhouseTraining,
     activity,
     auditEvents,
     workspace,
@@ -1061,17 +872,15 @@ async function getUserDetail(userId) {
     isFreelancer ? getEligibilitySafe(uid) : none(null),
     isFreelancer ? loadLatestKycRequest(uid) : none(null),
     isFreelancer ? loadManualIdentityVerification(uid) : none(null),
-    isFreelancer ? loadCoursesForUser(uid) : none([]),
-    isFreelancer ? loadRequiredTrainingCourseId() : none(null),
+    isFreelancer ? loadStudyzhouseTraining(uid) : none(null),
     loadActivityCounts(uid),
     loadAuditEvents(uid, 10),
     workspaceService.getWorkspaceExtras(row),
   ]);
   const subscription = isFreelancer ? sanitizeSubscription(rawSubscription) : null;
   const identity = mapIdentityForAdmin(kycRow, manualIdentity);
-  const training = aggregateCoursesForAdmin(courses);
   const orderReadiness = isFreelancer
-    ? buildOrderReadiness({ user: row, eligibility, identity, courses, requiredCourseId })
+    ? buildOrderReadiness({ user: row, eligibility, identity, training: studyzhouseTraining })
     : null;
   const blockers = buildBlockers({
     user: row,
@@ -1107,25 +916,7 @@ async function getUserDetail(userId) {
         }
       : null,
     identity,
-    training: {
-      ...training,
-      courses: training.courses.map((c) => ({
-        id: c.id,
-        title: c.title,
-        isTestingEnabled: c.isTestingEnabled,
-        courseCompletedAt: c.courseCompletedAt,
-        auditConfirmed: c.auditConfirmed,
-        auditNotes: c.auditNotes,
-        examFinalGrade: c.examFinalGrade,
-        progress: c.progress,
-        completionSource: c.completionSource || null,
-        completedByAdminId: c.completedByAdminId || null,
-        completedByAdminName: c.completedByAdminName || null,
-        adminCompletionReason: c.adminCompletionReason || null,
-        adminCompletionNote: c.adminCompletionNote || null,
-        required: requiredCourseId != null && Number(c.id) === Number(requiredCourseId),
-      })),
-    },
+    studyzhouseTraining,
     orderReadiness,
     activity,
     blockers,
@@ -1771,285 +1562,6 @@ async function patchMembership({
   };
 }
 
-function adminOverrideNote(actorAdminId, action, reason, previous = null) {
-  const stamp = new Date().toISOString();
-  const line = `[ADMIN_OVERRIDE ${action}] by=${actorAdminId} at=${stamp}; reason=${String(reason).slice(0, 800)}`;
-  return [previous, line].filter(Boolean).join("\n").slice(0, 8000);
-}
-
-async function ensureAssignmentRow(client, { courseId, freelancerId, actorAdminId }) {
-  const { rows } = await client.query(
-    `SELECT id FROM course_assignments WHERE course_id = $1 AND freelancer_id = $2 LIMIT 1`,
-    [courseId, freelancerId],
-  );
-  if (rows[0]) return rows[0].id;
-  const { rows: inserted } = await client.query(
-    `INSERT INTO course_assignments (course_id, freelancer_id, assigned_by, assigned_at)
-     VALUES ($1, $2, $3, NOW())
-     ON CONFLICT (course_id, freelancer_id) DO UPDATE
-       SET assigned_by = COALESCE(course_assignments.assigned_by, EXCLUDED.assigned_by)
-     RETURNING id`,
-    [courseId, freelancerId, actorAdminId],
-  );
-  return inserted[0]?.id;
-}
-
-async function patchTraining({
-  actorAdminId,
-  userId,
-  action,
-  courseId,
-  reason,
-  completionReasonCode = null,
-  adminNote = null,
-  requestId = null,
-} = {}) {
-  const actor = toUserId(actorAdminId);
-  const uid = toUserId(userId);
-  const safeReason = requireReason(reason);
-  const act = String(action || "").trim();
-  if (!TRAINING_ACTIONS.includes(act)) {
-    throw createAppError("إجراء التدريب غير مدعوم.", 400, {
-      exposeToClient: true,
-      publicCode: "INVALID_TRAINING_ACTION",
-    });
-  }
-  const cid = Number(courseId);
-  if (!Number.isInteger(cid) || cid < 1) {
-    throw createAppError("معرّف الدورة مطلوب.", 400, {
-      exposeToClient: true,
-      publicCode: "COURSE_ID_REQUIRED",
-    });
-  }
-
-  const user = await loadUserRow(uid);
-  if (!user) {
-    throw createAppError("المستخدم غير موجود.", 404, {
-      exposeToClient: true,
-      publicCode: "USER_NOT_FOUND",
-    });
-  }
-  if (user.role !== ROLES.FREELANCER) {
-    throw createAppError("إجراءات التدريب متاحة للمستقلين فقط.", 400, {
-      exposeToClient: true,
-      publicCode: "NOT_FREELANCER",
-    });
-  }
-
-  const beforeCourses = await loadCoursesForUser(uid);
-  let trainingIdempotent = false;
-
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const { rows: courseRows } = await client.query(
-      `SELECT id, title, is_testing_enabled, is_active FROM courses WHERE id = $1 LIMIT 1 FOR UPDATE`,
-      [cid],
-    );
-    const course = courseRows[0];
-    if (!course || !course.is_active) {
-      throw createAppError("الدورة غير موجودة.", 404, {
-        exposeToClient: true,
-        publicCode: "COURSE_NOT_FOUND",
-      });
-    }
-
-    await ensureAssignmentRow(client, { courseId: cid, freelancerId: uid, actorAdminId: actor });
-    const { rows: assignRows } = await client.query(
-      `SELECT * FROM course_assignments
-        WHERE course_id = $1 AND freelancer_id = $2
-        LIMIT 1 FOR UPDATE`,
-      [cid, uid],
-    );
-    const assignment = assignRows[0];
-    if (!assignment) {
-      throw createAppError("تعذّر تحميل إسناد الدورة.", 500, {
-        exposeToClient: true,
-        publicCode: "ASSIGNMENT_MISSING",
-      });
-    }
-
-    if (act === "admin_course_completed" || act === "admin_course_completion_revoked") {
-      trainingIdempotent = await applyAdminCourseCompletion({
-        client,
-        assignment,
-        act,
-        actor,
-        safeReason,
-        completionReasonCode,
-        adminNote,
-      });
-    } else if (act === "mark_course_completed" || act === "mark_final_test_passed") {
-      await client.query(
-        `INSERT INTO course_lesson_progress (course_id, lesson_id, freelancer_id, completed_at)
-         SELECT $1, l.id, $2, NOW()
-           FROM course_lessons l
-          WHERE l.course_id = $1 AND l.is_active = TRUE
-         ON CONFLICT (freelancer_id, course_id, lesson_id) DO NOTHING`,
-        [cid, uid],
-      );
-      const notes = adminOverrideNote(actor, act, safeReason, assignment.audit_notes);
-      await client.query(
-        `UPDATE course_assignments
-            SET completed_at = COALESCE(completed_at, NOW()),
-                audit_confirmed = TRUE,
-                audit_notes = $2,
-                audit_submitted_at = COALESCE(audit_submitted_at, NOW()),
-                exam_final_grade = COALESCE(exam_final_grade, 100)
-          WHERE id = $1`,
-        [assignment.id, notes],
-      );
-    } else if (act === "reset_course_progress") {
-      await client.query(
-        `DELETE FROM course_lesson_progress WHERE course_id = $1 AND freelancer_id = $2`,
-        [cid, uid],
-      );
-      const notes = adminOverrideNote(actor, act, safeReason, assignment.audit_notes);
-      await client.query(
-        `UPDATE course_assignments
-            SET completed_at = NULL,
-                audit_confirmed = FALSE,
-                audit_notes = $2,
-                audit_submitted_at = NULL,
-                exam_question_marks = NULL,
-                exam_final_grade = NULL,
-                completed_exam_file_url = NULL
-          WHERE id = $1`,
-        [assignment.id, notes],
-      );
-    } else if (act === "reset_final_test") {
-      const notes = adminOverrideNote(actor, act, safeReason, assignment.audit_notes);
-      await client.query(
-        `UPDATE course_assignments
-            SET completed_at = NULL,
-                audit_confirmed = FALSE,
-                audit_notes = $2,
-                audit_submitted_at = NULL,
-                exam_question_marks = NULL,
-                exam_final_grade = NULL,
-                completed_exam_file_url = NULL,
-                audit_response_text = NULL,
-                audit_response_file_url = NULL
-          WHERE id = $1`,
-        [assignment.id, notes],
-      );
-    }
-
-    await client.query("COMMIT");
-  } catch (err) {
-    try {
-      await client.query("ROLLBACK");
-    } catch {
-      /* ignore */
-    }
-    if (err?.code === "42703") {
-      throw createAppError("أعمدة اعتماد الدورة الإداري غير جاهزة. طبّق الترحيل 198.", 503, {
-        exposeToClient: true,
-        publicCode: "ADMIN_COURSE_SCHEMA_NOT_READY",
-      });
-    }
-    throw err;
-  } finally {
-    client.release();
-  }
-
-  const afterCourses = await loadCoursesForUser(uid);
-  const afterAgg = aggregateCoursesForAdmin(afterCourses);
-  const beforeCourse = beforeCourses.find((c) => Number(c.id) === cid) || null;
-  const afterCourse = afterCourses.find((c) => Number(c.id) === cid) || null;
-  if (!trainingIdempotent) {
-    await writeAudit({
-      actorAdminId: actor,
-      targetUserId: uid,
-      action: act,
-      reason: safeReason,
-      beforeSnapshot: {
-        courseId: String(cid),
-        completionSource: beforeCourse?.completionSource || null,
-        courseCompletedAt: beforeCourse?.courseCompletedAt || null,
-        examFinalGrade: beforeCourse?.examFinalGrade ?? null,
-        progressPercentage: beforeCourse?.progress?.percentage ?? 0,
-      },
-      afterSnapshot: {
-        courseId: String(cid),
-        completionSource: afterCourse?.completionSource || null,
-        courseCompletedAt: afterCourse?.courseCompletedAt || null,
-        examFinalGrade: afterCourse?.examFinalGrade ?? null,
-        progressPercentage: afterCourse?.progress?.percentage ?? 0,
-      },
-      requestId,
-      metadata: {
-        courseId: String(cid),
-        completionReasonCode: completionReasonCode != null ? String(completionReasonCode).slice(0, 64) : null,
-        previousStatus: beforeCourse?.courseCompletedAt ? "completed" : "incomplete",
-        newStatus: afterCourse?.courseCompletedAt ? "completed" : "incomplete",
-      },
-    });
-  }
-
-  return { training: afterAgg, idempotent: Boolean(trainingIdempotent) };
-}
-
-async function applyAdminCourseCompletion({
-  client,
-  assignment,
-  act,
-  actor,
-  safeReason,
-  completionReasonCode,
-  adminNote,
-}) {
-  const note = adminNote != null ? String(adminNote).trim().slice(0, 2000) : null;
-  if (act === "admin_course_completed") {
-    const code = String(completionReasonCode || "").trim();
-    if (!COURSE_COMPLETION_REASON_CODES.includes(code)) {
-      throw createAppError("سبب اعتماد إكمال الدورة مطلوب.", 400, {
-        exposeToClient: true,
-        publicCode: "INVALID_COMPLETION_REASON",
-      });
-    }
-    if (assignment.completed_at && assignment.completion_source === "admin_override") {
-      return true;
-    }
-    if (assignment.completed_at && assignment.completion_source !== "admin_override") {
-      return true;
-    }
-    const updated = await client.query(
-      `UPDATE course_assignments
-          SET completed_at = NOW(),
-              completion_source = 'admin_override',
-              completed_by_admin_id = $2,
-              admin_completion_reason = $3,
-              admin_completion_note = $4
-        WHERE id = $1
-          AND completed_at IS NULL`,
-      [assignment.id, actor, code, note || safeReason.slice(0, 2000)],
-    );
-    if (updated.rowCount === 0) return true;
-    return false;
-  }
-
-  if (assignment.completion_source !== "admin_override") {
-    if (!assignment.completed_at) return true;
-    throw createAppError("لا يمكن إلغاء إكمال تم عبر مسار التعلّم. استخدم إعادة التقدم إن لزم.", 409, {
-      exposeToClient: true,
-      publicCode: "CANNOT_REVOKE_LEARNER_COMPLETION",
-    });
-  }
-  const updated = await client.query(
-    `UPDATE course_assignments
-        SET completed_at = NULL,
-            completion_source = NULL,
-            completed_by_admin_id = NULL,
-            admin_completion_reason = NULL,
-            admin_completion_note = NULL
-      WHERE id = $1
-        AND completion_source = 'admin_override'`,
-    [assignment.id],
-  );
-  return updated.rowCount === 0;
-}
-
 function escapeCsv(value) {
   const s = value == null ? "" : String(value);
   if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
@@ -2232,7 +1744,6 @@ module.exports = {
   patchAccount,
   patchIdentity,
   patchMembership,
-  patchTraining,
   bulkActions,
   requireReason,
   writeAudit,

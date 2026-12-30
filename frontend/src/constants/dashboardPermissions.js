@@ -14,7 +14,6 @@ export const ADMIN_PAGE_PERMISSIONS = {
   /** S6: employee reward periods/weights · approve/close/pay. */
   rewardManage: "dashboard.admin.reward_manage",
   payoutApprove: "dashboard.admin.payout_approve",
-  courses: "dashboard.admin.courses",
   ads: "dashboard.admin.ads",
   subscriptionActivation: "dashboard.admin.subscription_activation",
 };
@@ -51,7 +50,6 @@ export const LEGACY_FREELANCERS_MANAGE_PERMISSION = "legacy_freelancers.manage";
 export const ASSIGNABLE_DASHBOARD_PERMISSIONS = [
   SUPER_ADMIN_PAGE_PERMISSIONS.overview,
   SUPER_ADMIN_PAGE_PERMISSIONS.plans,
-  ADMIN_PAGE_PERMISSIONS.courses,
   ADMIN_PAGE_PERMISSIONS.ads,
   SUPER_ADMIN_PAGE_PERMISSIONS.subscriptions,
   ADMIN_PAGE_PERMISSIONS.subscriptionActivation,
@@ -107,7 +105,6 @@ const SUPER_ADMIN_ROUTE_RULES = [
   { prefix: "/dashboard/super-admin/training-packages", permission: SUPER_ADMIN_PAGE_PERMISSIONS.plans },
   { prefix: "/dashboard/super-admin/special-offer-package", permission: SUPER_ADMIN_PAGE_PERMISSIONS.plans },
   { prefix: "/dashboard/super-admin/plans", permission: SUPER_ADMIN_PAGE_PERMISSIONS.plans },
-  { prefix: "/dashboard/super-admin/courses", permission: ADMIN_PAGE_PERMISSIONS.courses },
   { prefix: "/dashboard/super-admin/ads", permission: ADMIN_PAGE_PERMISSIONS.ads },
   { prefix: "/dashboard/super-admin/service-catalog", permission: ADMIN_PAGE_PERMISSIONS.serviceCatalog },
   { exact: "/dashboard/super-admin/finance", permission: ADMIN_PAGE_PERMISSIONS.financeView },
@@ -119,7 +116,6 @@ const SUPER_ADMIN_ROUTE_RULES = [
 /** Login redirect order — mirrors adminNav + superAdminNav without importing them (avoids circular deps). */
 const ADMIN_SHELL_NAV_ORDER = [
   { to: "/dashboard/admin/orders", permission: ADMIN_PAGE_PERMISSIONS.orders },
-  { to: "/dashboard/admin/courses", permission: ADMIN_PAGE_PERMISSIONS.courses },
   { to: "/dashboard/admin/ads", permission: ADMIN_PAGE_PERMISSIONS.ads },
   { to: "/dashboard/admin/orders/create", permission: ADMIN_PAGE_PERMISSIONS.createOrder },
   { to: "/dashboard/admin/service-catalog", permission: ADMIN_PAGE_PERMISSIONS.serviceCatalog },
@@ -133,7 +129,6 @@ const SUPER_ADMIN_SHELL_NAV_ORDER = [
   { to: "/dashboard/super-admin/training-packages", permission: SUPER_ADMIN_PAGE_PERMISSIONS.plans },
   { to: "/dashboard/super-admin/special-offer-package", permission: SUPER_ADMIN_PAGE_PERMISSIONS.plans },
   { to: "/dashboard/super-admin/marketplace-economy", permission: SUPER_ADMIN_PAGE_PERMISSIONS.plans },
-  { to: "/dashboard/super-admin/courses", permission: ADMIN_PAGE_PERMISSIONS.courses },
   { to: "/dashboard/super-admin/ads", permission: ADMIN_PAGE_PERMISSIONS.ads },
   { to: "/dashboard/super-admin/subscriptions", permission: SUPER_ADMIN_PAGE_PERMISSIONS.subscriptions },
   { to: "/dashboard/super-admin/financial-center", permission: SUPER_ADMIN_PAGE_PERMISSIONS.financialCenter },
@@ -156,7 +151,6 @@ export const ADMIN_ROUTE_PERMISSIONS = {
   "/dashboard/admin/orders": ADMIN_PAGE_PERMISSIONS.orders,
   "/dashboard/admin/orders/create": ADMIN_PAGE_PERMISSIONS.createOrder,
   "/dashboard/admin/service-catalog": ADMIN_PAGE_PERMISSIONS.serviceCatalog,
-  "/dashboard/admin/courses": ADMIN_PAGE_PERMISSIONS.courses,
   "/dashboard/admin/ads": ADMIN_PAGE_PERMISSIONS.ads,
   "/dashboard/admin/subscriptions": ADMIN_PAGE_PERMISSIONS.subscriptionActivation,
   "/dashboard/admin/pantry": SUPER_ADMIN_PAGE_PERMISSIONS.pantry,
@@ -199,7 +193,6 @@ export function getAdminRoutePermission(pathname) {
   const p = String(pathname || "");
   if (ADMIN_ROUTE_PERMISSIONS[p]) return ADMIN_ROUTE_PERMISSIONS[p];
   if (p.startsWith("/dashboard/admin/orders/")) return ADMIN_PAGE_PERMISSIONS.orders;
-  if (p.startsWith("/dashboard/admin/courses/")) return ADMIN_PAGE_PERMISSIONS.courses;
   if (p.startsWith("/dashboard/admin/ads/")) return ADMIN_PAGE_PERMISSIONS.ads;
   return null;
 }

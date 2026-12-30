@@ -285,50 +285,13 @@ async function loadActivationApproved(runner, freelancerUserId) {
 }
 
 async function loadTrainingFacts(runner, freelancerUserId) {
-  let requiredCourseId = null;
-  try {
-    const { rows } = await runner.query(
-      `SELECT marketplace_membership_required_course_id AS course_id
-         FROM marketplace_economy_settings WHERE id = 1`,
-    );
-    requiredCourseId = rows[0]?.course_id != null ? Number(rows[0].course_id) : null;
-  } catch (err) {
-    if (!isMissingSchema(err)) throw err;
-  }
-
-  if (Number.isInteger(requiredCourseId) && requiredCourseId >= 1) {
-    try {
-      const { rows } = await runner.query(
-        `SELECT completed_at
-           FROM course_assignments
-          WHERE freelancer_id = $1 AND course_id = $2 AND completed_at IS NOT NULL
-          LIMIT 1`,
-        [freelancerUserId, requiredCourseId],
-      );
-      return { trainingConfigured: true, trainingCompleted: Boolean(rows[0]) };
-    } catch (err) {
-      if (isMissingSchema(err)) return { trainingConfigured: false, trainingCompleted: false };
-      throw err;
-    }
-  }
-
-  try {
-    const { rows } = await runner.query(
-      `SELECT
-         COUNT(*)::int AS total,
-         COUNT(*) FILTER (WHERE completed_at IS NOT NULL)::int AS completed
-         FROM course_assignments
-        WHERE freelancer_id = $1`,
-      [freelancerUserId],
-    );
-    const total = Number(rows[0]?.total) || 0;
-    const completed = Number(rows[0]?.completed) || 0;
-    if (total < 1) return { trainingConfigured: false, trainingCompleted: false };
-    return { trainingConfigured: true, trainingCompleted: completed === total };
-  } catch (err) {
-    if (isMissingSchema(err)) return { trainingConfigured: false, trainingCompleted: false };
-    throw err;
-  }
+  const { getExternalTrainingRequirement } = require("./externalTrainingRequirementService");
+  const requirement = await getExternalTrainingRequirement(freelancerUserId, runner);
+  const exempt = String(requirement.reason).startsWith("cohort_");
+  return {
+    trainingConfigured: requirement.applies,
+    trainingCompleted: requirement.applies ? requirement.satisfied : exempt,
+  };
 }
 
 async function loadPaidMembership(runner, freelancerUserId) {

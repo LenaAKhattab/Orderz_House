@@ -180,21 +180,12 @@ NotificationActionTarget? _resolveFromDashboardLink(
     );
   }
 
-  if (path == '/dashboard/freelancer/courses') {
+  // Notifications about the retired internal courses: training is on StudyzHouse now.
+  if (path == '/dashboard/freelancer/courses' || path.startsWith('/dashboard/freelancer/courses/')) {
     if (role != 'freelancer') return null;
     return NotificationActionTarget(
-      route: AppRoutes.courses,
-      buttonLabel: tr('فتح الدورات'),
-    );
-  }
-
-  final courseMatch = RegExp(r'^/dashboard/freelancer/courses/(\d+)$').firstMatch(path);
-  if (courseMatch != null) {
-    if (role != 'freelancer') return null;
-    final id = courseMatch.group(1)!;
-    return NotificationActionTarget(
-      route: AppRoutes.courseDetailsPath(id),
-      buttonLabel: tr('فتح الدورة'),
+      route: AppRoutes.freelancerTraining,
+      buttonLabel: tr('فتح التدريب المهني'),
     );
   }
 

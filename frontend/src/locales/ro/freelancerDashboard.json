@@ -11,12 +11,6 @@
     "browseOrders": "Răsfoiți comenzile disponibile",
     "myOrders": "Vedeți comenzile mele",
     "metricsAria": "Rezumat rapid",
-    "coursesStart": {
-      "ariaLabel": "Începeți cu cursurile",
-      "title": "Începeți cu cursurile",
-      "body": "Cursurile sunt primul pas pentru a înțelege modul de lucru și a primi comenzi.",
-      "cta": "Vedeți cursurile"
-    },
     "welcomeName": "Bună ziua, {{name}}",
     "controlCenterTitle": "Centru de control",
     "controlCenterSubtitle": "O imagine completă asupra activității, abonamentului și comenzilor dumneavoastră."
@@ -57,15 +51,6 @@
       "completedLast30": "{{count}} comandă finalizată în ultimele 30 de zile.",
       "completedLast30_plural": "{{count}} comenzi finalizate în ultimele 30 de zile.",
       "completedLast30_plural_other": "{{count}} de comenzi finalizate în ultimele 30 de zile."
-    },
-    "courses": {
-      "assigned": "Atribuite",
-      "inProgress": "În desfășurare",
-      "completed": "Finalizate",
-      "finalTest": "Test final",
-      "totalCourses": "Total cursuri",
-      "inProgressLabel": "În desfășurare",
-      "avgProgress": "Progres mediu"
     },
     "earnings": {
       "paid": "Plătit",
@@ -110,81 +95,7 @@
     "moreCount": "(încă {{count}})",
     "moreCount_plural": "(încă {{count}})",
     "moreCount_plural_other": "(încă {{count}})",
-    "continue": "Continuați",
-    "viewCourse": "Vedeți cursul"
-  },
-  "training": {
-    "coursesTitle": "Cursuri și formare",
-    "allCourses": "Toate cursurile",
-    "eligibilityNote": "Finalizarea cursurilor nu modifică automat eligibilitatea pentru piață — servește doar dezvoltării profesionale.",
-    "pendingFinalTest": "Aveți {{count}} curs care așteaptă testul final.",
-    "pendingFinalTest_plural": "Aveți {{count}} cursuri care așteaptă testul final.",
-    "pendingFinalTest_plural_other": "Aveți {{count}} de cursuri care așteaptă testul final.",
-    "continueCourse": "Continuați: {{title}}",
-    "defaultCourseTitle": "Curs",
-    "noAssignedCourses": "Niciun curs atribuit încă.",
-    "pageTitle": "Dezvoltați-vă competențele, construiți-vă viitorul",
-    "pageSubtitle": "Explorați cursurile atribuite, urmăriți-vă progresul și finalizați lecțiile și testele finale într-o experiență de învățare conectată la panoul de control.",
-    "searchPlaceholder": "Căutați un curs sau o competență...",
-    "searchAria": "Căutați cursuri",
-    "coursesSummaryAria": "Rezumatul cursurilor",
-    "filterAria": "Filtrați cursurile",
-    "sortPrefix": "Sortare:",
-    "sortAria": "Sortați cursurile",
-    "yourCourses": "Cursurile dumneavoastră",
-    "courseCount": "{{count}} curs",
-    "courseCount_plural": "{{count}} cursuri",
-    "courseCount_plural_other": "{{count}} de cursuri",
-    "tabs": {
-      "all": "Toate",
-      "inProgress": "În desfășurare",
-      "completed": "Finalizate",
-      "notStarted": "Neîncepute",
-      "favorites": "Favorite"
-    },
-    "sort": {
-      "newest": "Cele mai noi",
-      "oldest": "Cele mai vechi",
-      "progressHigh": "Cel mai mare progres",
-      "progressLow": "Cel mai mic progres",
-      "title": "Nume (A–Z)"
-    },
-    "card": {
-      "untitled": "Curs fără titlu",
-      "defaultDescription": "Urmăriți lecțiile video și îndepliniți pas cu pas cerințele cursului.",
-      "lessonCount": "{{count}} lecție",
-      "lessonCount_plural": "{{count}} lecții",
-      "lessonCount_plural_other": "{{count}} de lecții",
-      "noLessons": "Fără lecții",
-      "levelIntermediate": "Intermediar",
-      "lastUpdated": "Ultima actualizare: {{date}}",
-      "progressAria": "Progres {{pct}}%",
-      "lessonsCompleted": "Lecții finalizate: {{completed}}/{{total}}",
-      "lessonsCompleted_plural": "Lecții finalizate: {{completed}}/{{total}}",
-      "lessonsCompleted_plural_other": "Lecții finalizate: {{completed}}/{{total}}",
-      "lessonsShort": "Lecții: {{completed}}/{{total}}",
-      "reviewCourse": "Revedeți cursul",
-      "startCourse": "Începeți cursul",
-      "continueLearning": "Continuați învățarea",
-      "review": "Revedeți",
-      "start": "Începeți",
-      "continue": "Continuați",
-      "addFavorite": "Adăugați la favorite",
-      "removeFavorite": "Eliminați din favorite",
-      "statusCompleted": "Finalizat",
-      "statusInProgress": "În desfășurare",
-      "statusNotStarted": "Neînceput încă",
-      "testCompleted": "Test final finalizat",
-      "testPending": "Test final în așteptare",
-      "testIncluded": "Include test final",
-      "lockedByPlan": "Acest curs este disponibil în pachetele superioare",
-      "upgradePlan": "Treceți la un pachet superior",
-      "tierFromSilver": "Disponibil de la pachetul Silver în sus",
-      "tierFromPro": "Disponibil de la pachetul Pro în sus",
-      "tierFromElite": "Disponibil cu pachetul Elite",
-      "activateOrUpgrade": "Activați pachetul sau treceți la unul superior pentru a accesa acest curs"
-    },
-    "loadError": "Cursurile nu au putut fi încărcate."
+    "continue": "Continuați"
   },
   "orders": {
     "backToList": "Înapoi la listă",
@@ -543,223 +454,7 @@
       "title": "Setări de notificare",
       "orders": "Notificări despre comenzi",
       "claims": "Notificări despre cererile de plată",
-      "courses": "Notificări despre cursuri",
       "save": "Salvați preferințele de notificare"
-    }
-  },
-  "courseDetails": {
-    "finalTestTitle": "Test final după curs",
-    "examMarkMaxError": "Punctajul nu poate depăși maximul pentru această întrebare",
-    "examMarkNegativeError": "Punctajul nu poate fi negativ.",
-    "stepStatus": {
-      "done": "Finalizat",
-      "available": "Disponibil acum",
-      "locked": "Blocat",
-      "waitingUpload": "Se așteaptă încărcarea fișierului",
-      "waitingChatgpt": "Se așteaptă rezultatul ChatGPT",
-      "waitingMarks": "Se așteaptă introducerea punctajelor"
-    },
-    "fileLegacy": "Acest fișier trebuie reîncărcat de administrator.",
-    "fileOpenFailed": "Fișierul nu a putut fi deschis. Anunțați administratorul pentru a-l reîncărca.",
-    "progress": {
-      "fullyCompleted": "Curs finalizat integral",
-      "readyForTest": "Pregătit pentru testul final",
-      "lessonsCompleted": "Toate lecțiile au fost finalizate",
-      "lessonsProgress": "Lecții finalizate: {{done}} din {{total}}",
-      "lessonsProgress_plural": "Lecții finalizate: {{done}} din {{total}}",
-      "lessonsProgress_plural_other": "Lecții finalizate: {{done}} din {{total}}",
-      "notStarted": "Progresul nu a început încă",
-      "ringCaption": "Progres general",
-      "completed": "Finalizat",
-      "ready": "Pregătit",
-      "lessons": "Lecții"
-    },
-    "loadError": "Cursul nu a putut fi încărcat.",
-    "completeLessonsFirst": "Finalizați mai întâi toate lecțiile video pentru a debloca testul final.",
-    "saveProgressInfo": "Se salvează progresul și se trece la lecția următoare...",
-    "lessonCompleteSuccess": "Vizionarea a fost înregistrată ca finalizată.",
-    "testUnlocked": "Testul final a fost deblocat — finalizați trimiterea acum.",
-    "saveProgressError": "Progresul nu a putut fi salvat, încercați din nou.",
-    "mustCompleteLessons": "Trebuie să finalizați toate lecțiile video înainte de trimitere.",
-    "chatgptRequired": "Lipiți rezultatul evaluării ChatGPT sau încărcați fișierul cu raportul de evaluare.",
-    "completeAllMarks": "Completați punctajele tuturor întrebărilor înainte de trimitere.",
-    "uploadCompletedFirst": "Trebuie să încărcați fișierul completat înainte de trimitere.",
-    "courseFinishedSuccess": "Cursul a fost finalizat cu succes.",
-    "courseFinishError": "Cursul nu a putut fi finalizat.",
-    "uploadError": "Fișierul nu a putut fi încărcat. Asigurați-vă că este în format PDF și încercați din nou.",
-    "uploadSuccess": "Fișierul completat a fost încărcat cu succes",
-    "uploadCompletedError": "Fișierul completat nu a putut fi încărcat.",
-    "duration": {
-      "minute": "{{count}} minut",
-      "minute_plural": "{{count}} minute",
-      "minute_plural_other": "{{count}} de minute",
-      "hour": "{{count}} oră",
-      "hour_plural": "{{count}} ore",
-      "hour_plural_other": "{{count}} de ore",
-      "hoursAndMinutes": "{{hours}} h {{minutes}} min",
-      "hoursOnly": "{{count}} oră",
-      "hoursOnly_plural": "{{count}} ore",
-      "hoursOnly_plural_other": "{{count}} de ore"
-    },
-    "activity": {
-      "now": "Chiar acum",
-      "minutesAgo": "acum {{count}} min",
-      "minutesAgo_plural": "acum {{count}} min",
-      "minutesAgo_plural_other": "acum {{count}} min",
-      "hoursAgo": "acum {{count}} h",
-      "hoursAgo_plural": "acum {{count}} h",
-      "hoursAgo_plural_other": "acum {{count}} h",
-      "daysAgo": "acum {{count}} zi",
-      "daysAgo_plural": "acum {{count}} zile",
-      "daysAgo_plural_other": "acum {{count}} de zile"
-    },
-    "fileSize": {
-      "bytes": "{{count}} B",
-      "kb": "{{size}} KB",
-      "mb": "{{size}} MB"
-    },
-    "file": {
-      "viewFile": "Vizualizați fișierul",
-      "downloadFile": "Descărcați fișierul",
-      "copyInstructions": "Copiați instrucțiunile",
-      "needsReuploadShort": "Necesită reîncărcare",
-      "available": "Disponibil",
-      "unavailable": "Indisponibil",
-      "needsReuploadBadge": "Fișierul trebuie reîncărcat",
-      "notAttachedByAdmin": "Acest fișier nu a fost încă atașat de administrator.",
-      "openFailedTryDownload": "Fișierul nu a putut fi deschis. Încercați să-l descărcați.",
-      "completedWorkFile": "Fișier completat",
-      "completedWorkFileDefault": "Fișierul de examen completat a fost încărcat",
-      "uploadedSuccessfully": "Încărcat cu succes",
-      "replaceFile": "Înlocuiți fișierul",
-      "removeFile": "Eliminați fișierul",
-      "removeFileAria": "Eliminați fișierul",
-      "chooseFile": "Alegeți fișierul",
-      "replace": "Înlocuiți",
-      "remove": "Eliminați",
-      "defaultCompletedPdf": "fisier-completat.pdf"
-    },
-    "flow": {
-      "phaseTag": "Etapa {{num}}",
-      "trackAria": "Parcursul pașilor 1–5"
-    },
-    "completed": {
-      "congratsTitle": "Felicitări! Cursul a fost finalizat cu succes",
-      "congratsSub": "Răspunsul dumneavoastră la testul final a fost înregistrat, iar cursul este finalizat. Puteți revedea oricând fișierele testului și ale trimiterii.",
-      "finalGrade": "Nota finală: {{grade}}%",
-      "submittedAt": " — Trimis: {{date}}",
-      "questionGrades": "Punctajele întrebărilor",
-      "questionCount": " (întrebări: {{count}})",
-      "questionLabel": "Întrebarea {{num}}",
-      "filesAndSubmission": "Fișierele testului și trimiterea",
-      "downloadTestFile": "Descărcați fișierul testului",
-      "downloadInstructionsFile": "Descărcați fișierul cu instrucțiuni",
-      "downloadModelAnswer": "Descărcați fișierul cu răspunsul model",
-      "viewAnswerFile": "Vizualizați fișierul de răspuns încărcat",
-      "downloadAnswerFile": "Descărcați fișierul de răspuns încărcat",
-      "submissionSummary": "Rezumatul trimiterii",
-      "viewAnswerText": "Vizualizați textul răspunsului",
-      "answerText": "Textul răspunsului",
-      "hideText": "Ascundeți textul",
-      "answerFileOnlyNote": "Fișierul de răspuns a fost trimis. Folosiți butoanele de mai sus pentru a-l vizualiza sau descărca."
-    },
-    "sidebar": {
-      "finalStepBadge": "Ultimul pas",
-      "statusCompleted": "Finalizat",
-      "statusLocked": "Finalizați toate lecțiile pentru a debloca testul final",
-      "statusReady": "Gata de trimitere",
-      "contentAria": "Conținutul cursului",
-      "contentTitle": "Conținutul cursului",
-      "completedWithDuration": "{{duration}} • Finalizată",
-      "completed": "Finalizată",
-      "watchingWithDuration": "{{duration}} • În curs de vizionare",
-      "watching": "În curs de vizionare",
-      "noDuration": "Fără durată",
-      "showAllLessons": "Afișați toate lecțiile ({{count}})"
-    },
-    "header": {
-      "trainingChip": "Curs de formare",
-      "backToCourses": "Înapoi la cursuri",
-      "summaryAria": "Rezumatul cursului",
-      "lessonsCompleted": "Lecții finalizate: {{completed}} din {{total}}",
-      "totalDuration": "Durată totală: {{duration}}",
-      "lastActivity": "Ultima activitate: {{activity}}",
-      "durationUnknown": "Nespecificată",
-      "noActivity": "Niciuna",
-      "courseFinishedBanner": "Acest curs a fost finalizat cu succes.",
-      "completionRecorded": "Data finalizării este înregistrată în sistem."
-    },
-    "lesson": {
-      "noVideo": "Nu există niciun videoclip disponibil pentru această lecție.",
-      "untitled": "Lecție fără titlu",
-      "videoChip": "Videoclip",
-      "lessonOf": "Lecția {{current}} din {{total}}",
-      "finalTestReadyHint": "Ați terminat toate videoclipurile — testul final vă așteaptă în bara laterală.",
-      "prevLesson": "Lecția anterioară",
-      "nextLesson": "Lecția următoare",
-      "finalTestNav": "Test final",
-      "markComplete": "Marcați lecția ca finalizată",
-      "savingProgress": "Se salvează progresul…",
-      "summaryTitle": "Rezumatul lecției / notițele dumneavoastră",
-      "summaryPlaceholder": "Scrieți rezumatul aici…",
-      "summaryAria": "Rezumatul lecției"
-    },
-    "finish": {
-      "allLessonsDone": "Ați finalizat toate lecțiile. Dacă finalizarea nu a fost înregistrată automat, faceți clic mai jos.",
-      "submitting": "Se înregistrează…",
-      "finishCourse": "Finalizați cursul"
-    },
-    "empty": {
-      "loadFailed": "Cursul nu a putut fi afișat. Reveniți la lista de cursuri și încercați din nou.",
-      "backToCourses": "Cursuri de formare"
-    },
-    "planLocked": {
-      "title": "Curs blocat",
-      "message": "Acest curs este disponibil în pachetele superioare.",
-      "upgrade": "Treceți la un pachet superior",
-      "activateOrUpgrade": "Activați pachetul sau treceți la unul superior pentru a accesa acest curs"
-    },
-    "exam": {
-      "lockedTitle": "Test final blocat",
-      "lockedSub": "Finalizați toate lecțiile video ({{completed}}/{{total}}) pentru a debloca acest pas final și a încheia cursul.",
-      "lessonsDoneBanner": "🎉 Felicitări! Ați terminat toate lecțiile.",
-      "lessonsDoneBannerSub": "Parcurgeți în ordine cei trei pași pentru a finaliza testul final.",
-      "lessonsCompletedCount": "(lecții finalizate: {{completed}}/{{total}})",
-      "introSub": "Descărcați fișierul testului și realizați lucrarea, încărcați fișierul completat, folosiți ChatGPT cu fișierele de evaluare și introduceți punctajele întrebărilor înainte de trimiterea finală.",
-      "step1Title": "Pasul 1: Descărcați fișierul testului și încărcați fișierul completat",
-      "testFileTitle": "Fișierul testului",
-      "testFileDesc": "Descărcați fișierul testului și redactați răspunsul în afara platformei.",
-      "downloadTestFile": "Descărcați fișierul testului",
-      "uploadCompletedTitle": "Încărcați fișierul completat după terminarea testului",
-      "uploadCompletedHint": "Doar PDF — până la 5 MB",
-      "uploadCompletedBtn": "Încărcați fișierul completat",
-      "uploading": "Se încarcă…",
-      "uploadCompletedSuccess": "Fișierul completat a fost încărcat cu succes",
-      "step1Required": "Trebuie să încărcați fișierul completat înainte de a trece la pasul următor.",
-      "step2Title": "Pasul 2: Descărcați fișierele cu promptul și cu răspunsul model",
-      "step2Note": "Furnizați-i lui ChatGPT aceste fișiere: fișierul completat, fișierul cu promptul și răspunsul model — apoi lipiți aici rezultatul ChatGPT sau încărcați-l ca fișier.",
-      "promptFileTitle": "Instrucțiuni de evaluare / fișierul cu promptul",
-      "promptFileDesc": "Descărcați fișierul cu promptul pentru a-l folosi cu ChatGPT.",
-      "downloadPromptFile": "Descărcați fișierul cu promptul",
-      "modelAnswerTitle": "Fișierul cu răspunsul model",
-      "modelAnswerDesc": "Descărcați răspunsul model pentru a-l folosi cu ChatGPT.",
-      "downloadModelAnswer": "Descărcați răspunsul model",
-      "chatgptFileSelected": "Fișierul cu rezultatul ChatGPT a fost selectat",
-      "uploadChatgptTitle": "Încărcați rezultatul ChatGPT ca fișier",
-      "pasteChatgptLabel": "Sau lipiți rezultatul ChatGPT",
-      "pasteChatgptPlaceholder": "Lipiți aici rezultatul evaluării ChatGPT…",
-      "step3Title": "Pasul 3: Introduceți punctajele întrebărilor",
-      "step3Note": "Introduceți punctajul fiecărei întrebări pe baza rezultatului ChatGPT. Nota finală este suma punctajelor ÷ suma punctajelor maxime.",
-      "questionWithText": "Întrebarea {{num}}: {{text}}",
-      "questionNumber": "Întrebarea {{num}}",
-      "markLabel": "Punctaj",
-      "noGradedQuestions": "Acest curs nu are întrebări punctate. Finalizați cei doi pași anteriori, apoi trimiteți.",
-      "submitting": "Se trimite…",
-      "submitFinale": "Trimiteți rezultatele și finalizați cursul",
-      "hintUploadFirst": "Încărcați mai întâi fișierul completat.",
-      "hintChatgptRequired": "Adăugați textul rezultatului ChatGPT sau încărcați fișierul cu rezultatul.",
-      "hintCompleteMarks": "Completați punctajele tuturor întrebărilor.",
-      "hintCompleteAllSteps": "Finalizați toți pașii înainte de trimitere."
     }
   },
   "apiInsights": {
@@ -774,18 +469,6 @@
       "description_plural": "Aveți {{count}} comenzi care necesită o revizie sau o livrare actualizată.",
       "description_plural_other": "Aveți {{count}} de comenzi care necesită o revizie sau o livrare actualizată.",
       "actionLabel": "Vedeți reviziile"
-    },
-    "courseProgress": {
-      "title": "Sunteți aproape de finalizarea cursului",
-      "description": "Ați finalizat {{percent}}% din {{course}}.",
-      "actionLabel": "Continuați cursul"
-    },
-    "finalTest": {
-      "title": "Testul final vă așteaptă",
-      "description": "{{count}} curs așteaptă testul final.",
-      "description_plural": "{{count}} cursuri așteaptă testul final.",
-      "description_plural_other": "{{count}} de cursuri așteaptă testul final.",
-      "actionLabel": "Finalizați testul"
     },
     "deliveryExcellent": {
       "title": "Rata dumneavoastră de livrare la timp este excelentă",
@@ -825,9 +508,7 @@
     }
   },
   "recommendations": {
-    "title": "Informații și recomandări",
-    "finalTestPending": "Testul final vă așteaptă",
-    "completeTest": "Finalizați testul"
+    "title": "Informații și recomandări"
   },
   "status": {
     "subscription": {
@@ -918,23 +599,6 @@
       "filterSub": "Alegeți alt filtru sau selectați Toate pentru a vedea lista completă.",
       "showAll": "Afișați tot"
     },
-    "courses": {
-      "noneTitle": "Niciun curs atribuit",
-      "noneSub": "Când un curs este atribuit contului dumneavoastră, va apărea aici împreună cu progresul și eventualul test final.",
-      "searchTitle": "Niciun rezultat al căutării",
-      "searchSub": "Încercați alte cuvinte cheie sau ștergeți căutarea pentru a vedea lista completă.",
-      "clearSearch": "Ștergeți căutarea",
-      "favoritesTitle": "Niciun curs favorit",
-      "favoritesSub": "Atingeți steaua oricărui curs pentru a-l adăuga la favorite.",
-      "completedTitle": "Niciun curs finalizat încă",
-      "completedSub": "Finalizați lecțiile cursului și, dacă este necesar, testul final pentru a-l vedea aici.",
-      "inProgressTitle": "Niciun curs în desfășurare",
-      "inProgressSub": "Începeți o lecție dintr-unul dintre cursuri pentru a-l vedea în această filă.",
-      "notStartedTitle": "Niciun curs neînceput",
-      "notStartedSub": "Toate cursurile atribuite au fost începute sau finalizate.",
-      "genericTitle": "Niciun rezultat",
-      "genericSub": "Încercați altă filă sau alt filtru."
-    },
     "performance": {
       "noHistory": "Încă nu există istoric de comenzi — începeți primul proiect pentru a vedea indicatorii."
     },
@@ -946,7 +610,7 @@
       "empty": "Finalizați comenzi și completați-vă profilul pentru a vă crește nivelul de încredere."
     },
     "achievements": {
-      "empty": "Finalizați comenzi și cursuri pentru a obține realizări profesionale."
+      "empty": "Finalizați comenzi pentru a obține realizări profesionale."
     },
     "profile": {
       "complete": "Profilul dumneavoastră este complet — felicitări!",
@@ -959,12 +623,6 @@
     "empty": "Nu există mesaje recente.",
     "defaultTitle": "Notificare",
     "loadError": "Mesajele nu au putut fi încărcate."
-  },
-  "sidebar": {
-    "badges": {
-      "required": "Obligatoriu",
-      "startHere": "Începeți aici"
-    }
   },
   "controlCenter": {
     "reputation": {
@@ -987,9 +645,6 @@
     },
     "earnings": {
       "loadError": "Câștigurile nu au putut fi încărcate. Nu afișăm cifre care ar putea induce în eroare."
-    },
-    "courses": {
-      "loadError": "Cursurile nu au putut fi încărcate."
     },
     "performance": {
       "loadError": "Indicatorii de performanță nu au putut fi încărcați."
@@ -1029,24 +684,6 @@
       "descriptionWithOrder": "Comanda #{{code}} necesită verificare și o livrare actualizată.",
       "descriptionGeneric": "Aveți comenzi care necesită revizie — verificați-le în Comenzile mele.",
       "cta": "Continuați revizia"
-    },
-    "finalTest": {
-      "title": "Test final în așteptare ({{count}})",
-      "title_plural": "Teste finale în așteptare ({{count}})",
-      "title_plural_other": "Teste finale în așteptare ({{count}})",
-      "descriptionWithCourse": "Finalizați testul final al cursului „{{course}}”.",
-      "descriptionGeneric": "Finalizați testul final pentru a încheia cursul.",
-      "descriptionActivation": "Finalizați testul final al cursului {{course}} pentru a îndeplini cerințele de activare.",
-      "descriptionActivationGeneric": "Finalizați testul final al cursului actual pentru a îndeplini cerințele de activare.",
-      "cta": "Finalizați testul",
-      "viewCourse": "Vedeți cursul"
-    },
-    "coursesPending": {
-      "title": "Cursuri obligatorii în așteptare ({{count}})",
-      "title_plural": "Cursuri obligatorii în așteptare ({{count}})",
-      "title_plural_other": "Cursuri obligatorii în așteptare ({{count}})",
-      "description": "Finalizați cursurile obligatorii pentru a trece la testul final.",
-      "cta": "Continuați cursurile"
     },
     "claimsReview": {
       "title": "Cereri de plată în curs de verificare ({{count}})",
@@ -1163,7 +800,6 @@
     "emDash": "—",
     "currencyJod": "JOD",
     "currencyJodLabel": "JOD",
-    "defaultCourse": "Curs",
     "client": "Client",
     "cancel": "Anulați",
     "submit": "Trimiteți",
@@ -1469,7 +1105,8 @@
       "waiting": "În verificare",
       "blocked": "Suspendat",
       "locked": "Încă nu este deschis",
-      "not_available": "Indisponibil momentan"
+      "not_available": "Indisponibil momentan",
+      "exempt": "Nu este necesar, dreptul dvs. este păstrat"
     },
     "actions": {
       "complete_profile": {
@@ -1504,7 +1141,7 @@
       },
       "confirm_training_account": {
         "title": "Finalizați asocierea pe StudyzHouse",
-        "body": "Autentificați-vă acolo, acceptați, apoi reveniți aici cu codul de confirmare.",
+        "body": "Autentificați-vă acolo, acceptați, apoi introduceți aici codul de asociere.",
         "cta": "Deschide StudyzHouse"
       },
       "continue_training": {
@@ -1619,7 +1256,7 @@
         "PASSED": "Promovată"
       },
       "state": {
-        "not_entitled": "Instruirea nu este disponibilă acum pentru contul dvs.",
+        "not_entitled": "Instruirea se deschide după finalizarea pașilor anteriori.",
         "link_pending": "Asocierea nu este finalizată. Acceptați-o pe StudyzHouse.",
         "link_confirm": "Ați acceptat pe StudyzHouse. Introduceți codul aici.",
         "link_expired": "Încercarea de asociere a expirat. Reîncepeți.",
@@ -1629,7 +1266,8 @@
         "assessment_cooldown": "Ați epuizat încercările. StudyzHouse arată când puteți încerca din nou.",
         "result_processing": "Așteptăm rezultatul final de la StudyzHouse.",
         "revoked": "Calificarea a fost retrasă. Contactați asistența."
-      }
+      },
+      "protected": "Dreptul dvs. de a prelua comenzi este păstrat. Instruirea nu este o condiție pentru dvs."
     },
     "membership": {
       "title": "Durata abonamentului",
@@ -1642,26 +1280,46 @@
       "notStarted": "Neîncepută"
     },
     "consent": {
-      "submit": "Continuați la StudyzHouse",
+      "submit": "Deschideți StudyzHouse",
       "title": "Asociați contul cu StudyzHouse",
-      "body": "Vă vom duce pe StudyzHouse pentru a vă autentifica și a confirma asocierea. Transmitem doar un identificator creat pentru această asociere, niciodată e-mailul, documentele sau datele de plată.",
+      "body": "Transmitem către StudyzHouse doar un identificator creat pentru această asociere, niciodată e-mailul, documentele sau datele de plată.",
       "agree": "Sunt de acord cu asocierea conturilor",
       "cancel": "Anulați",
       "sending": "Se pregătește…",
-      "error": "Instruirea nu a putut fi pornită. Încercați din nou."
+      "error": "Instruirea nu a putut fi pornită. Încercați din nou.",
+      "separate": "StudyzHouse este o platformă separată, cu cont propriu. Datele de autentificare OrderzHouse nu funcționează automat acolo.",
+      "account": "Dacă aveți deja un cont StudyzHouse, autentificați-vă cu el. Altfel, creați unul nou acolo.",
+      "code": "După ce acceptați acolo, primiți un cod de asociere pe care îl introduceți aici. Nu este un cod de activare a unui curs."
     },
     "linking": {
-      "title": "Introduceți codul StudyzHouse",
-      "body": "Prin cod confirmați că acest cont StudyzHouse vă aparține.",
-      "code": "Cod de confirmare",
+      "title": "Finalizați asocierea contului StudyzHouse",
+      "code": "Cod de asociere de la StudyzHouse",
       "password": "Parola dvs. OrderzHouse",
       "agree": "Este contul meu și accept asocierea",
       "submit": "Confirmați asocierea",
       "sending": "Se confirmă…",
       "restart": "Nu este contul meu, reîncep",
-      "check": "Am acceptat acolo, verificați acum",
+      "check": "Verificați acum",
       "checking": "Se verifică…",
-      "error": "Solicitarea nu a putut fi finalizată. Încercați din nou."
-    }
+      "error": "Solicitarea nu a putut fi finalizată. Încercați din nou.",
+      "step1": "Pe pagina StudyzHouse, autentificați-vă cu contul de acolo sau creați unul.",
+      "step2": "Acceptați asocierea. Va apărea un cod.",
+      "step3": "Reveniți la această pagină și introduceți codul.",
+      "waiting": "Așteptăm acceptul dvs. pe StudyzHouse. Această pagină se actualizează singură.",
+      "ready": "Am primit acceptul dvs. Introduceți codul afișat pe StudyzHouse; este valabil câteva minute.",
+      "paused": "Verificarea automată este în pauză. Acceptați pe StudyzHouse, apoi apăsați „Verificați acum”.",
+      "blocked": "Browserul a blocat pagina. Apăsați „Deschideți StudyzHouse”.",
+      "openAgain": "Deschideți StudyzHouse",
+      "opening": "Se deschide StudyzHouse…",
+      "newTab": "Se deschide într-o filă nouă. Această pagină rămâne neschimbată.",
+      "codeHint": "Codul de asociere este diferit de codul de activare a unui curs."
+    },
+    "stepsTitle": "Etapele instruirii profesionale",
+    "steps": {
+      "link": "Asocierea contului StudyzHouse",
+      "lessons_tasks": "Lecții și sarcini practice",
+      "assessment": "Evaluarea finală și calificarea"
+    },
+    "activeOrders": "Aveți lucrări în desfășurare ({{count}}). Le puteți continua și preda ca de obicei."
   }
 }

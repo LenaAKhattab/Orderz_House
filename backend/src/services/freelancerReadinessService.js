@@ -97,8 +97,16 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
   return {
     ...projection,
     generatedAt: now.toISOString(),
-    features: { training: config.trainingOpen || Boolean(records.link), legacyCoursesRetired: config.legacyCoursesRetired },
+    features: { training: config.trainingOpen || Boolean(records.link), legacyCoursesRetired: true },
   };
 }
 
-module.exports = { getFreelancerReadiness, evaluateLiveOrderGate };
+/** Just the training status, so a waiting page can tell in one query whether anything changed. */
+async function getTrainingStatus(freelancerUserId) {
+  const config = getStudyzhouseConfig();
+  const records = await loadRecordsIfPresent(freelancerUserId);
+  const entitlement = records.link ? null : await resolveTrainingEntitlement(freelancerUserId, { config });
+  return externalTraining.evaluateRecords(records, config, { entitlement }).training.status;
+}
+
+module.exports = { getFreelancerReadiness, getTrainingStatus, evaluateLiveOrderGate };
