@@ -6,7 +6,7 @@
  */
 import crypto from "node:crypto";
 
-const { ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT, NOTES_AR, NOTES_EN } = process.env;
+const { ASC_KEY_P8_B64, ASC_KEY_ID, ASC_ISSUER_ID, VERSION, BUILD, SUBMIT, NOTES_AR, NOTES_EN, AGE_ANSWERS_NO } = process.env;
 const BUNDLE_ID = "com.orderzhouse.app";
 const EDITABLE = ["PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"];
 
@@ -51,9 +51,13 @@ const open = (await api("GET", `reviewSubmissions?filter[app]=${app.id}&filter[p
 console.log(`version ${VERSION}: ${version.attributes.appStoreState}, release ${version.attributes.releaseType}`);
 console.log(`build ${BUILD}: ${build.attributes.processingState}, expired ${build.attributes.expired}, non-exempt encryption ${build.attributes.usesNonExemptEncryption}`);
 console.log(`release notes: ${texts.map((l) => `${l.attributes.locale}=${l.attributes.whatsNew || "MISSING"}`).join(" | ")}`);
-// The content answers are declarations of the company: read here, never changed here.
+// The content answers are declarations of the company. Existing ones are never changed. AGE_ANSWERS_NO names unanswered
+// questions that the owner approved answering with "no"; it is used only with SUBMIT.
+const answerNo = (AGE_ANSWERS_NO || "").split(",").map((k) => k.trim()).filter(Boolean);
+let editableRating = null;
 for (const info of (await api("GET", `apps/${app.id}/appInfos`)).data) {
   const rating = (await api("GET", `appInfos/${info.id}/ageRatingDeclaration`)).data;
+  if ((info.attributes.state || info.attributes.appStoreState) === "PREPARE_FOR_SUBMISSION") editableRating = rating;
   console.log(`age answers (${info.attributes.state || info.attributes.appStoreState}): ${JSON.stringify(rating.attributes)}`);
 }
 console.log(`open review submissions: ${open.map((s) => s.attributes.state).join(", ") || "none"}`);
@@ -66,6 +70,15 @@ if (SUBMIT === "true") {
   need(open.every((s) => s.attributes.state === "READY_FOR_REVIEW"), "Another submission is already open");
   need(build.attributes.usesNonExemptEncryption !== true, "The build declares non-exempt encryption");
 
+  const missing = answerNo.filter((k) => editableRating?.attributes[k] === null);
+  if (missing.length) {
+    await api("PATCH", `ageRatingDeclarations/${editableRating.id}`, {
+      type: "ageRatingDeclarations",
+      id: editableRating.id,
+      attributes: Object.fromEntries(missing.map((k) => [k, false])),
+    });
+    console.log(`age answers set to no: ${missing.join(", ")}`);
+  }
   for (const l of texts) {
     const whatsNew = l.attributes.locale.startsWith("ar") ? NOTES_AR : NOTES_EN;
     if (whatsNew) {

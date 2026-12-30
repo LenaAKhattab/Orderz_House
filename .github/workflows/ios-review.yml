@@ -14,6 +14,8 @@ on:
         type: choice
         options: [status, submit]
         default: status
+      age_answers_no:
+        description: "Unanswered age rating questions the owner approved answering with no, comma separated."
       notes_ar:
         description: "Arabic release notes, used with submit. Empty keeps the current text."
       notes_en:
@@ -46,3 +48,4 @@ jobs:
           SUBMIT: ${{ inputs.action == 'submit' }}
           NOTES_AR: ${{ inputs.notes_ar }}
           NOTES_EN: ${{ inputs.notes_en }}
+          AGE_ANSWERS_NO: ${{ inputs.age_answers_no }}
