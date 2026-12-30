@@ -51,6 +51,11 @@ const open = (await api("GET", `reviewSubmissions?filter[app]=${app.id}&filter[p
 console.log(`version ${VERSION}: ${version.attributes.appStoreState}, release ${version.attributes.releaseType}`);
 console.log(`build ${BUILD}: ${build.attributes.processingState}, expired ${build.attributes.expired}, non-exempt encryption ${build.attributes.usesNonExemptEncryption}`);
 console.log(`release notes: ${texts.map((l) => `${l.attributes.locale}=${l.attributes.whatsNew || "MISSING"}`).join(" | ")}`);
+// The content answers are declarations of the company: read here, never changed here.
+for (const info of (await api("GET", `apps/${app.id}/appInfos`)).data) {
+  const rating = (await api("GET", `appInfos/${info.id}/ageRatingDeclaration`)).data;
+  console.log(`age answers (${info.attributes.state || info.attributes.appStoreState}): ${JSON.stringify(rating.attributes)}`);
+}
 console.log(`open review submissions: ${open.map((s) => s.attributes.state).join(", ") || "none"}`);
 
 if (SUBMIT === "true") {
