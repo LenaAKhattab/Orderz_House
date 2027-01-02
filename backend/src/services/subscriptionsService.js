@@ -1085,7 +1085,11 @@ async function activateCompanyApprovalForSubscription({
          company_activated_at = COALESCE(company_activated_at, NOW()),
          company_activated_by_user_id = COALESCE($2, company_activated_by_user_id),
          notes = COALESCE($3, notes),
-         status = CASE WHEN has_first_order THEN status ELSE 'assigned_not_started' END,
+         -- A row with dates keeps its status: approval neither starts nor resets a term.
+         status = CASE
+           WHEN has_first_order OR actual_start_date IS NOT NULL OR expiry_date IS NOT NULL THEN status
+           ELSE 'assigned_not_started'
+         END,
          updated_at = NOW()
      WHERE id = $1
      RETURNING *`,

@@ -295,7 +295,8 @@
       "financial": "Financiar",
       "training": "Instruire",
       "restrictions": "Restricții și activitate",
-      "audit": "Jurnal administrativ"
+      "audit": "Jurnal administrativ",
+      "journey": "Parcursul freelancerului"
     },
     "quick": {
       "title": "Acțiuni rapide",
@@ -304,7 +305,8 @@
       "identity": "Gestionează identitatea",
       "recapture": "Fișier identitate / refotografiere",
       "restrictions": "Restricții",
-      "training": "Instruire"
+      "training": "Instruire",
+      "journey": "Parcursul freelancerului"
     },
     "exec": {
       "title": "Rezumat executiv al contului",
@@ -552,7 +554,15 @@
       "kyc_identity_image_downloaded": "Imaginea actului descărcată",
       "kyc_identity_print_initiated": "Actul de identitate tipărit",
       "kyc_approved_identities_exported": "Inclus în exportul identităților aprobate",
-      "kyc_approved_export_reauth_failed": "Reautentificarea pentru export a eșuat"
+      "kyc_approved_export_reauth_failed": "Reautentificarea pentru export a eșuat",
+      "readiness_approve_training": "Aprobați instruirea externă",
+      "readiness_revoke_training": "Revocați aprobarea instruirii",
+      "readiness_approve_email": "Aprobați e-mailul pentru lucru",
+      "readiness_revoke_email": "Revocați aprobarea e-mailului",
+      "readiness_resend_email_code": "Trimiteți codul de confirmare",
+      "readiness_approve_company": "Activați contul",
+      "readiness_revoke_company": "Revocați activarea",
+      "readiness_clear_payment_hold": "Ridicați suspendarea plății"
     },
     "status": {
       "order": {
@@ -682,6 +692,91 @@
       "result_processing": "Așteaptă rezultatul",
       "revoked": "Calificare revocată",
       "qualified": "Calificat"
+    },
+    "approved": "Aprobat administrativ pentru instruire în afara StudyzHouse."
+  },
+  "journey": {
+    "title": "Parcursul freelancerului",
+    "intro": "Aceiași pași pe care îi vede freelancerul, cu acțiunea potrivită pentru fiecare.",
+    "progress": "{{done}} din {{total}} pași ({{percent}}%)",
+    "eligible": "Eligibil pentru lucrări noi",
+    "notEligible": "Încă neeligibil pentru lucrări noi",
+    "remaining": "Rămas de făcut",
+    "approvedBy": "Aprobat de {{name}} la {{date}}",
+    "reason": "Motiv: {{reason}}",
+    "history": "Istoricul acțiunilor",
+    "trainingHistory": "Istoricul aprobării instruirii",
+    "historyEmpty": "Nicio acțiune înregistrată încă.",
+    "trainingApproval": "Aprobarea administrativă a instruirii",
+    "trainingApprovalNote": "Pentru instruirea finalizată în afara StudyzHouse. Se păstrează separat de rezultatul StudyzHouse și nu creează lecții sau note.",
+    "trainingNotApproved": "În prezent nu există o aprobare administrativă.",
+    "confirmCheck": "Confirm că îmi asum răspunderea pentru această decizie",
+    "stages": {
+      "account": "Profil și e-mail",
+      "identity": "Verificarea identității",
+      "package": "Pachet și abonament",
+      "company_activation": "Activarea de către companie",
+      "training": "Instruire și calificare",
+      "orders": "Eligibilitatea pentru lucru"
+    },
+    "state": {
+      "completed": "Finalizat",
+      "admin_approved": "Aprobat administrativ",
+      "pending": "În așteptare",
+      "in_progress": "În desfășurare",
+      "incomplete": "Nefinalizat",
+      "rejected": "Respins",
+      "blocked": "Blocat",
+      "exempt": "Scutit prin drept dobândit",
+      "not_available": "Indisponibil"
+    },
+    "blockers": {
+      "account_inactive": "Contul este dezactivat",
+      "profile_incomplete": "Numele este incomplet",
+      "email_not_verified": "E-mailul nu este confirmat",
+      "identity_not_verified": "Identitatea nu este verificată",
+      "identity_rejected": "Cererea de verificare a identității a fost respinsă",
+      "identity_recapture_required": "Este necesară o nouă fotografie a actului; finalizați în centrul de identitate",
+      "identity_under_review": "Identitatea așteaptă verificarea",
+      "company_approval_pending": "Așteaptă activarea de către companie",
+      "company_approval_rejected": "Activarea a fost respinsă",
+      "package_missing": "Nu există un pachet curent",
+      "package_expired": "Pachetul a expirat sau a fost anulat",
+      "payment_incomplete": "Plata pachetului nu este finalizată",
+      "payment_hold": "Suspendat după o plată de reînnoire eșuată",
+      "activation_fee_unpaid": "Taxa de activare nu este plătită",
+      "training_required": "Instruirea obligatorie nu este finalizată",
+      "training_verification_stale": "Rezultatul instruirii trebuie actualizat de StudyzHouse",
+      "training_status_unavailable": "Instruirea nu poate fi verificată acum",
+      "account_restricted": "Contul are restricții active",
+      "not_eligible": "Contul nu este eligibil acum"
+    },
+    "links": {
+      "personal": "Editați datele",
+      "identity": "Verificați identitatea",
+      "subscriptions": "Gestionați pachetul",
+      "training": "Detalii instruire",
+      "restrictions": "Gestionați restricțiile"
+    },
+    "actions": {
+      "approve_training": "Aprobați instruirea externă",
+      "revoke_training": "Revocați aprobarea instruirii",
+      "approve_email": "Aprobați e-mailul pentru lucru",
+      "revoke_email": "Revocați aprobarea e-mailului",
+      "resend_email_code": "Trimiteți codul de confirmare",
+      "approve_company": "Activați contul",
+      "revoke_company": "Revocați activarea",
+      "clear_payment_hold": "Ridicați suspendarea plății"
+    },
+    "descriptions": {
+      "approve_training": "Cerința de instruire este îndeplinită imediat pentru toate lucrările noi, fără cont StudyzHouse. Durata abonamentului nu se schimbă.",
+      "revoke_training": "Instruirea redevine o condiție pentru lucrări noi. Lucrările curente și câștigurile nu sunt afectate.",
+      "approve_email": "Îndeplinește condiția de e-mail doar pentru lucru. E-mailul rămâne neconfirmat, iar autentificarea necesită în continuare codul de confirmare.",
+      "revoke_email": "Confirmarea e-mailului redevine o condiție pentru lucrări noi.",
+      "resend_email_code": "Freelancerul primește un cod nou și confirmă singur adresa.",
+      "approve_company": "Aprobă pachetul curent. Nu pornește nicio perioadă de abonament și nu se înregistrează nicio plată.",
+      "revoke_company": "Contul așteaptă din nou activarea și nu primește lucrări noi. Pachetul și datele rămân neschimbate.",
+      "clear_payment_hold": "Ridică suspendarea pentru lucrări noi fără a marca factura ca plătită."
     }
   }
 }

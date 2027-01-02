@@ -62,7 +62,8 @@ function ActionButton({ action, readiness, flow, variant = "primary" }) {
 }
 
 /** Optional training that has not started is only "optional", never "required from you". */
-function stageText({ key, status, required }, t) {
+function stageText({ key, status, required, source }, t) {
+  if (key === "training" && source === "admin") return t(`${K}.status.admin_approved`);
   if (key !== "training") return t(`${K}.status.${status}`);
   const text = t(`${K}.status.${status === "waiting" ? "waiting_training" : status}`);
   if (required || status === "exempt") return text;

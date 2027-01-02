@@ -5,9 +5,10 @@ const { pool } = require("../config/db");
 const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
 const { buildReadinessProjection } = require("../utils/freelancerReadinessModel");
 const externalTraining = require("./externalTrainingRequirementService");
+const { emailAcceptedForWorkSql } = require("./freelancerAdminApprovalService");
 const { resolveTrainingEntitlement } = require("./trainingEntitlementService");
 
-const NO_RECORDS = Object.freeze({ link: null, snapshot: null, cohort: null });
+const NO_RECORDS = Object.freeze({ link: null, snapshot: null, cohort: null, adminApproval: null });
 
 /** The projection must keep working where migration 224 is not applied yet. */
 async function loadRecordsIfPresent(freelancerUserId) {
@@ -20,7 +21,7 @@ async function loadRecordsIfPresent(freelancerUserId) {
 }
 
 /** Same checks, in the same order, as orderAuthorizationService before an order is chosen. */
-async function evaluateLiveOrderGate(freelancerUserId, membership) {
+async function evaluateLiveOrderGate(freelancerUserId, membership, { recordAcceptance = true } = {}) {
   const { canFreelancerTakeOrders } = require("./subscriptionsService");
   const { assertMarketplaceApplyGates } = require("./marketplaceMembershipEligibilityService");
   const base = await canFreelancerTakeOrders(String(freelancerUserId));
@@ -32,11 +33,11 @@ async function evaluateLiveOrderGate(freelancerUserId, membership) {
     if (!err.publicCode) throw err;
     return { eligible: false, reason: err.publicCode };
   }
-  await externalTraining.noteWorkAccepted(freelancerUserId);
+  if (recordAcceptance) await externalTraining.noteWorkAccepted(freelancerUserId);
   return { eligible: true, reason: null };
 }
 
-async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {}) {
+async function getFreelancerReadiness(freelancerUserId, { now = new Date(), recordAcceptance = true } = {}) {
   const uid = Number(freelancerUserId);
   const config = getStudyzhouseConfig();
   const { getCurrentSubscriptionForFreelancer } = require("./subscriptionsService");
@@ -45,7 +46,11 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
   const { getEffectiveFreelancerRestrictions } = require("./freelancerAccountRestrictionsService");
 
   const [userResult, identity, subscription, membership, records, restrictions, planResult, entitlement] = await Promise.all([
-    pool.query(`SELECT first_name, family_name, email_verified, is_active FROM users WHERE id = $1`, [uid]),
+    pool.query(
+      `SELECT u.first_name, u.family_name, u.email_verified, u.is_active, ${emailAcceptedForWorkSql("u")} AS email_accepted
+         FROM users u WHERE u.id = $1`,
+      [uid],
+    ),
     getCanonicalIdentityState(uid),
     getCurrentSubscriptionForFreelancer(uid),
     resolveCurrentMarketplaceMembershipForFreelancer(uid, { now }),
@@ -64,13 +69,14 @@ async function getFreelancerReadiness(freelancerUserId, { now = new Date() } = {
     firstName: row.first_name,
     familyName: row.family_name,
     emailVerified: row.email_verified === true,
+    emailAdminApproved: row.email_verified !== true && row.email_accepted === true,
     isActive: row.is_active === true,
   };
   const { training, requirement } = externalTraining.evaluateRecords(records, config, {
     entitlement,
     now,
   });
-  const gate = await evaluateLiveOrderGate(uid, membership);
+  const gate = await evaluateLiveOrderGate(uid, membership, { recordAcceptance });
 
   const projection = buildReadinessProjection({
     user,

@@ -428,10 +428,10 @@ function identityAuditSnapshot(identity) {
   };
 }
 
-/** The StudyzHouse state of one freelancer, for staff. Read-only: nobody can mark training as done here. */
+/** The StudyzHouse state of one freelancer, for staff. Read-only; approvals live in superAdminReadinessService. */
 async function loadStudyzhouseTraining(freelancerUserId) {
   const records = await externalTraining.loadExternalTrainingRecords(freelancerUserId).catch((err) => {
-    if (err?.code === "42P01") return { link: null, snapshot: null, cohort: null };
+    if (err?.code === "42P01") return { link: null, snapshot: null, cohort: null, adminApproval: null };
     throw err;
   });
   const config = getStudyzhouseConfig();

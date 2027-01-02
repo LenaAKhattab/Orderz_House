@@ -53,9 +53,14 @@ export function isTrainingExempt(training) {
   return String(training?.requirementReason || "").startsWith("cohort_");
 }
 
+/** Approved by the company for training done elsewhere. Not a StudyzHouse qualification. */
+export function isTrainingApprovedByCompany(training) {
+  return training?.requirementReason === "admin_approved";
+}
+
 /** The freelancer may have just agreed on StudyzHouse in this or another tab. */
 export function isLinkingUnfinished(training) {
-  return ["link_pending", "link_confirm"].includes(training?.status);
+  return !isTrainingApprovedByCompany(training) && ["link_pending", "link_confirm"].includes(training?.status);
 }
 
 /** Optional training is not counted, so nobody looks incomplete because of it. */

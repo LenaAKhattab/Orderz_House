@@ -295,7 +295,8 @@
       "financial": "Financial",
       "training": "Training",
       "restrictions": "Restrictions & activity",
-      "audit": "Administrative audit"
+      "audit": "Administrative audit",
+      "journey": "Freelancer journey"
     },
     "quick": {
       "title": "Quick actions",
@@ -304,7 +305,8 @@
       "identity": "Manage identity",
       "recapture": "Identity file / recapture",
       "restrictions": "Restrictions",
-      "training": "Training"
+      "training": "Training",
+      "journey": "Freelancer journey"
     },
     "exec": {
       "title": "Executive account overview",
@@ -552,7 +554,15 @@
       "kyc_identity_image_downloaded": "Identity image downloaded",
       "kyc_identity_print_initiated": "Identity printed",
       "kyc_approved_identities_exported": "Included in approved identities export",
-      "kyc_approved_export_reauth_failed": "Export re-authentication failed"
+      "kyc_approved_export_reauth_failed": "Export re-authentication failed",
+      "readiness_approve_training": "Approve external training",
+      "readiness_revoke_training": "Revoke training approval",
+      "readiness_approve_email": "Approve email for work",
+      "readiness_revoke_email": "Revoke email approval",
+      "readiness_resend_email_code": "Send email verification code",
+      "readiness_approve_company": "Activate for the company",
+      "readiness_revoke_company": "Revoke company activation",
+      "readiness_clear_payment_hold": "Lift payment hold"
     },
     "status": {
       "order": {
@@ -682,6 +692,91 @@
       "result_processing": "Waiting for the result",
       "revoked": "Qualification revoked",
       "qualified": "Qualified"
+    },
+    "approved": "Approved by administration for training outside StudyzHouse."
+  },
+  "journey": {
+    "title": "Freelancer journey",
+    "intro": "The same steps the freelancer sees, with the action that resolves each one.",
+    "progress": "{{done}} of {{total}} steps ({{percent}}%)",
+    "eligible": "Eligible for new work",
+    "notEligible": "Not eligible for new work yet",
+    "remaining": "Remaining",
+    "approvedBy": "Approved by {{name}} on {{date}}",
+    "reason": "Reason: {{reason}}",
+    "history": "Step action history",
+    "trainingHistory": "Training approval history",
+    "historyEmpty": "No actions recorded yet.",
+    "trainingApproval": "Administrative training approval",
+    "trainingApprovalNote": "For training completed outside StudyzHouse. It is kept apart from the StudyzHouse result and creates no lessons or scores.",
+    "trainingNotApproved": "There is no administrative approval now.",
+    "confirmCheck": "I confirm that I am responsible for this decision",
+    "stages": {
+      "account": "Profile and email",
+      "identity": "Identity verification",
+      "package": "Package and membership",
+      "company_activation": "Company activation",
+      "training": "Training and qualification",
+      "orders": "Work eligibility"
+    },
+    "state": {
+      "completed": "Completed",
+      "admin_approved": "Approved by administration",
+      "pending": "Pending",
+      "in_progress": "In progress",
+      "incomplete": "Not completed",
+      "rejected": "Rejected",
+      "blocked": "Blocked",
+      "exempt": "Exempt by acquired right",
+      "not_available": "Not available"
+    },
+    "blockers": {
+      "account_inactive": "The account is disabled",
+      "profile_incomplete": "The name is incomplete",
+      "email_not_verified": "The email is not verified",
+      "identity_not_verified": "The identity is not verified",
+      "identity_rejected": "The identity request was rejected",
+      "identity_recapture_required": "A new identity photo is required; finish it in the identity center",
+      "identity_under_review": "The identity is waiting for review",
+      "company_approval_pending": "Waiting for company activation",
+      "company_approval_rejected": "Company activation was rejected",
+      "package_missing": "There is no current package",
+      "package_expired": "The package has expired or was cancelled",
+      "payment_incomplete": "The package payment is not complete",
+      "payment_hold": "On hold after a failed renewal payment",
+      "activation_fee_unpaid": "The activation fee is unpaid",
+      "training_required": "Mandatory training is not complete",
+      "training_verification_stale": "The training result needs an update from StudyzHouse",
+      "training_status_unavailable": "Training cannot be checked now",
+      "account_restricted": "The account has active restrictions",
+      "not_eligible": "The account is not eligible now"
+    },
+    "links": {
+      "personal": "Edit details",
+      "identity": "Review identity",
+      "subscriptions": "Manage package",
+      "training": "Training details",
+      "restrictions": "Manage restrictions"
+    },
+    "actions": {
+      "approve_training": "Approve external training",
+      "revoke_training": "Revoke training approval",
+      "approve_email": "Approve email for work",
+      "revoke_email": "Revoke email approval",
+      "resend_email_code": "Send email verification code",
+      "approve_company": "Activate for the company",
+      "revoke_company": "Revoke company activation",
+      "clear_payment_hold": "Lift payment hold"
+    },
+    "descriptions": {
+      "approve_training": "The training requirement is met at once for all new work, with no StudyzHouse account needed. The membership term does not change.",
+      "revoke_training": "Training becomes a condition for new work again. Current work and earnings are not affected.",
+      "approve_email": "This meets the email condition for work only. The email stays unverified, and signing in still needs the verification code.",
+      "revoke_email": "Email verification becomes a condition for new work again.",
+      "resend_email_code": "A new code is sent to the freelancer, who confirms the address.",
+      "approve_company": "Approves the current package for the company. No membership countdown starts and no payment is recorded.",
+      "revoke_company": "The account waits for company activation again and takes no new work. The package and its dates stay as they are.",
+      "clear_payment_hold": "Lifts the hold on new work without marking the invoice as paid."
     }
   }
 }

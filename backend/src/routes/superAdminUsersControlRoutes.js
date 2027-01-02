@@ -11,6 +11,7 @@ const {
   patchIdentityValidators,
   patchMembershipValidators,
   bulkActionsValidators,
+  readinessActionValidators,
 } = require("../validators/superAdminUsersControlValidators");
 
 const router = express.Router();
@@ -28,6 +29,14 @@ router.get(
   userSectionValidators,
   validateRequest,
   controller.getUserSection,
+);
+router.get("/users/:userId/readiness", ...guard, userIdParam, validateRequest, controller.getReadiness);
+router.post(
+  "/users/:userId/readiness/actions",
+  ...writeGuard,
+  readinessActionValidators,
+  validateRequest,
+  controller.runReadinessAction,
 );
 router.patch(
   "/users/:userId/account",

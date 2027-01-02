@@ -27,11 +27,13 @@ async function loadExternalTrainingRecords(freelancerUserId, client = null) {
                      WHERE g.link_id = l.link_id AND g.status = 'ISSUED' AND g.expires_at > NOW()) AS grant_open,
             s.revision, s.enrollment_status, s.required_lessons, s.completed_required_lessons, s.required_tasks,
             s.passed_required_tasks, s.final_assessment_status, s.qualification_status, s.qualified_at,
-            c.cohort_code
+            c.cohort_code, a.approved_at AS admin_approved_at
        FROM users u
        LEFT JOIN studyzhouse_account_links l ON l.freelancer_user_id = u.id AND l.status <> 'ENDED'
        LEFT JOIN studyzhouse_qualification_snapshots s ON s.link_id = l.link_id
        LEFT JOIN freelancer_training_cohorts c ON c.freelancer_user_id = u.id AND c.status = 'approved'
+       LEFT JOIN freelancer_admin_approvals a
+         ON a.freelancer_user_id = u.id AND a.requirement = 'training' AND a.status = 'approved'
       WHERE u.id = $1`,
     [Number(freelancerUserId)],
   );
@@ -63,6 +65,8 @@ async function loadExternalTrainingRecords(freelancerUserId, client = null) {
         }
       : null,
     cohort: row.cohort_code ? { code: row.cohort_code, status: "approved" } : null,
+    /** A Super Admin's decision. Independent of the link and of anything StudyzHouse reports. */
+    adminApproval: row.admin_approved_at ? { approvedAt: row.admin_approved_at } : null,
   };
 }
 
@@ -77,6 +81,7 @@ function evaluateRecords(records, config, { entitlement = null, now = new Date()
   const requirement = decideTrainingRequirement({
     enforcementActive: enforcementActive(config, now),
     cohort: records.cohort,
+    adminApproval: records.adminApproval,
     training,
   });
   return { training, requirement };

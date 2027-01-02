@@ -25,6 +25,8 @@ const {
   normalizeSilverPlanCode,
 } = require("../constants/freelancerActivationEngine");
 const bidCreditAccounting = require("./marketplaceBidCreditAccountingService");
+const { emailAcceptedForWorkSql } = require("./freelancerAdminApprovalService");
+const { isTrainingWaived } = require("../utils/freelancerReadinessModel");
 
 function isMissingSchema(err) {
   return err?.code === "42P01" || err?.code === "42703";
@@ -260,7 +262,7 @@ async function getActivationEngineSettings(client) {
 
 async function loadUserFacts(runner, freelancerUserId) {
   const { rows } = await runner.query(
-    `SELECT id, role, is_active, COALESCE(email_verified, FALSE) AS email_verified
+    `SELECT id, role, is_active, ${emailAcceptedForWorkSql("users")} AS email_verified
        FROM users WHERE id = $1`,
     [freelancerUserId],
   );
@@ -287,10 +289,9 @@ async function loadActivationApproved(runner, freelancerUserId) {
 async function loadTrainingFacts(runner, freelancerUserId) {
   const { getExternalTrainingRequirement } = require("./externalTrainingRequirementService");
   const requirement = await getExternalTrainingRequirement(freelancerUserId, runner);
-  const exempt = String(requirement.reason).startsWith("cohort_");
   return {
     trainingConfigured: requirement.applies,
-    trainingCompleted: requirement.applies ? requirement.satisfied : exempt,
+    trainingCompleted: requirement.applies ? requirement.satisfied : isTrainingWaived(requirement.reason),
   };
 }
 

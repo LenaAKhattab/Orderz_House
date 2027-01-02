@@ -442,6 +442,18 @@
     "user_account_restriction_lifted": {
       "title": "Accountbeperking opgeheven",
       "message": "Een beperking op uw account is opgeheven."
+    },
+    "readiness_training_approved": {
+      "title": "Uw training is goedgekeurd",
+      "message": "Het bedrijf heeft uw professionele training goedgekeurd. Training is voor u geen openstaande stap meer."
+    },
+    "readiness_training_revoked": {
+      "title": "Uw trainingsgoedkeuring is ingetrokken",
+      "message": "Het bedrijf heeft uw trainingsgoedkeuring ingetrokken. Bekijk uw accountstappen om te zien wat nodig is."
+    },
+    "readiness_updated": {
+      "title": "Uw accountstappen zijn bijgewerkt",
+      "message": "Het bedrijf heeft uw accountstatus bijgewerkt. Bekijk welke stappen nog openstaan."
     }
   }
 }

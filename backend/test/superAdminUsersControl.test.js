@@ -86,7 +86,7 @@ describe("super admin users control — safety architecture", () => {
     assert.doesNotMatch(serviceSrc, /wallet_balance|settlement_balance/i);
   });
 
-  it("shows StudyzHouse training read-only: staff cannot mark it as done", () => {
+  it("never writes training evidence: an approval is a separate record", () => {
     assert.match(serviceSrc, /studyzhouseTraining/);
     assert.doesNotMatch(serviceSrc, /course_assignments|course_lesson_progress|studyzhouse_qualification_snapshots/);
   });

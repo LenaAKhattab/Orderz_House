@@ -442,6 +442,18 @@
     "user_account_restriction_lifted": {
       "title": "Kontoeinschränkung aufgehoben",
       "message": "Eine Einschränkung Ihres Kontos wurde aufgehoben."
+    },
+    "readiness_training_approved": {
+      "title": "Ihre Schulung wurde genehmigt",
+      "message": "Das Unternehmen hat Ihre berufliche Schulung anerkannt. Die Schulung ist kein offener Schritt mehr für Sie."
+    },
+    "readiness_training_revoked": {
+      "title": "Ihre Schulungsgenehmigung wurde widerrufen",
+      "message": "Das Unternehmen hat Ihre Schulungsgenehmigung widerrufen. Prüfen Sie in Ihren Kontoschritten, was nötig ist."
+    },
+    "readiness_updated": {
+      "title": "Ihre Kontoschritte wurden aktualisiert",
+      "message": "Das Unternehmen hat Ihren Kontostatus aktualisiert. Prüfen Sie, welche Schritte noch offen sind."
     }
   }
 }

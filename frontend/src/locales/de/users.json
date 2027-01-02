@@ -295,7 +295,8 @@
       "financial": "Finanzen",
       "training": "Schulung",
       "restrictions": "Einschränkungen & Aktivität",
-      "audit": "Verwaltungsprotokoll"
+      "audit": "Verwaltungsprotokoll",
+      "journey": "Weg des Freelancers"
     },
     "quick": {
       "title": "Schnellaktionen",
@@ -304,7 +305,8 @@
       "identity": "Identität verwalten",
       "recapture": "Ausweisdatei / Neuaufnahme",
       "restrictions": "Einschränkungen",
-      "training": "Schulung"
+      "training": "Schulung",
+      "journey": "Weg des Freelancers"
     },
     "exec": {
       "title": "Kontoübersicht für die Leitung",
@@ -552,7 +554,15 @@
       "kyc_identity_image_downloaded": "Ausweisbild heruntergeladen",
       "kyc_identity_print_initiated": "Ausweis gedruckt",
       "kyc_approved_identities_exported": "Im Export freigegebener Identitäten enthalten",
-      "kyc_approved_export_reauth_failed": "Erneute Authentifizierung für den Export fehlgeschlagen"
+      "kyc_approved_export_reauth_failed": "Erneute Authentifizierung für den Export fehlgeschlagen",
+      "readiness_approve_training": "Externe Schulung genehmigen",
+      "readiness_revoke_training": "Schulungsgenehmigung widerrufen",
+      "readiness_approve_email": "E-Mail für die Arbeit genehmigen",
+      "readiness_revoke_email": "E-Mail-Genehmigung widerrufen",
+      "readiness_resend_email_code": "E-Mail-Bestätigungscode senden",
+      "readiness_approve_company": "Konto freischalten",
+      "readiness_revoke_company": "Freischaltung widerrufen",
+      "readiness_clear_payment_hold": "Zahlungssperre aufheben"
     },
     "status": {
       "order": {
@@ -682,6 +692,91 @@
       "result_processing": "Wartet auf das Ergebnis",
       "revoked": "Qualifikation widerrufen",
       "qualified": "Qualifiziert"
+    },
+    "approved": "Administrativ genehmigt für eine Schulung außerhalb von StudyzHouse."
+  },
+  "journey": {
+    "title": "Weg des Freelancers",
+    "intro": "Dieselben Schritte, die der Freelancer sieht, mit der passenden Aktion zu jedem Schritt.",
+    "progress": "{{done}} von {{total}} Schritten ({{percent}} %)",
+    "eligible": "Für neue Aufträge zugelassen",
+    "notEligible": "Noch nicht für neue Aufträge zugelassen",
+    "remaining": "Noch offen",
+    "approvedBy": "Genehmigt von {{name}} am {{date}}",
+    "reason": "Grund: {{reason}}",
+    "history": "Verlauf der Aktionen",
+    "trainingHistory": "Verlauf der Schulungsgenehmigung",
+    "historyEmpty": "Noch keine Aktionen erfasst.",
+    "trainingApproval": "Administrative Schulungsgenehmigung",
+    "trainingApprovalNote": "Für Schulungen außerhalb von StudyzHouse. Sie wird getrennt vom StudyzHouse-Ergebnis gespeichert und erzeugt keine Lektionen oder Noten.",
+    "trainingNotApproved": "Derzeit liegt keine administrative Genehmigung vor.",
+    "confirmCheck": "Ich bestätige, dass ich für diese Entscheidung verantwortlich bin",
+    "stages": {
+      "account": "Profil und E-Mail",
+      "identity": "Identitätsprüfung",
+      "package": "Paket und Mitgliedschaft",
+      "company_activation": "Freischaltung durch das Unternehmen",
+      "training": "Schulung und Qualifikation",
+      "orders": "Zulassung zur Arbeit"
+    },
+    "state": {
+      "completed": "Abgeschlossen",
+      "admin_approved": "Administrativ genehmigt",
+      "pending": "Ausstehend",
+      "in_progress": "In Bearbeitung",
+      "incomplete": "Nicht abgeschlossen",
+      "rejected": "Abgelehnt",
+      "blocked": "Blockiert",
+      "exempt": "Durch erworbenes Recht befreit",
+      "not_available": "Nicht verfügbar"
+    },
+    "blockers": {
+      "account_inactive": "Das Konto ist deaktiviert",
+      "profile_incomplete": "Der Name ist unvollständig",
+      "email_not_verified": "Die E-Mail ist nicht bestätigt",
+      "identity_not_verified": "Die Identität ist nicht geprüft",
+      "identity_rejected": "Der Identitätsantrag wurde abgelehnt",
+      "identity_recapture_required": "Ein neues Ausweisfoto ist nötig; Abschluss im Identitätszentrum",
+      "identity_under_review": "Die Identität wartet auf Prüfung",
+      "company_approval_pending": "Wartet auf Freischaltung durch das Unternehmen",
+      "company_approval_rejected": "Die Freischaltung wurde abgelehnt",
+      "package_missing": "Es gibt kein aktuelles Paket",
+      "package_expired": "Das Paket ist abgelaufen oder gekündigt",
+      "payment_incomplete": "Die Paketzahlung ist nicht abgeschlossen",
+      "payment_hold": "Gesperrt nach fehlgeschlagener Verlängerungszahlung",
+      "activation_fee_unpaid": "Die Aktivierungsgebühr ist nicht bezahlt",
+      "training_required": "Die Pflichtschulung ist nicht abgeschlossen",
+      "training_verification_stale": "Das Schulungsergebnis muss von StudyzHouse aktualisiert werden",
+      "training_status_unavailable": "Die Schulung kann gerade nicht geprüft werden",
+      "account_restricted": "Für das Konto gelten aktive Einschränkungen",
+      "not_eligible": "Das Konto ist derzeit nicht zugelassen"
+    },
+    "links": {
+      "personal": "Daten bearbeiten",
+      "identity": "Identität prüfen",
+      "subscriptions": "Paket verwalten",
+      "training": "Schulungsdetails",
+      "restrictions": "Einschränkungen verwalten"
+    },
+    "actions": {
+      "approve_training": "Externe Schulung genehmigen",
+      "revoke_training": "Schulungsgenehmigung widerrufen",
+      "approve_email": "E-Mail für die Arbeit genehmigen",
+      "revoke_email": "E-Mail-Genehmigung widerrufen",
+      "resend_email_code": "E-Mail-Bestätigungscode senden",
+      "approve_company": "Konto freischalten",
+      "revoke_company": "Freischaltung widerrufen",
+      "clear_payment_hold": "Zahlungssperre aufheben"
+    },
+    "descriptions": {
+      "approve_training": "Die Schulungspflicht gilt sofort für alle neuen Aufträge als erfüllt, auch ohne StudyzHouse-Konto. Die Laufzeit der Mitgliedschaft bleibt gleich.",
+      "revoke_training": "Die Schulung wird wieder Bedingung für neue Aufträge. Laufende Arbeit und Vergütung bleiben unberührt.",
+      "approve_email": "Dies erfüllt die E-Mail-Bedingung nur für die Arbeit. Die E-Mail bleibt unbestätigt, und die Anmeldung erfordert weiter den Bestätigungscode.",
+      "revoke_email": "Die E-Mail-Bestätigung wird wieder Bedingung für neue Aufträge.",
+      "resend_email_code": "Ein neuer Code geht an den Freelancer, der die Adresse selbst bestätigt.",
+      "approve_company": "Gibt das aktuelle Paket frei. Es startet keine Laufzeit und es wird keine Zahlung erfasst.",
+      "revoke_company": "Das Konto wartet wieder auf Freischaltung und erhält keine neuen Aufträge. Paket und Daten bleiben unverändert.",
+      "clear_payment_hold": "Hebt die Sperre für neue Aufträge auf, ohne die Rechnung als bezahlt zu markieren."
     }
   }
 }

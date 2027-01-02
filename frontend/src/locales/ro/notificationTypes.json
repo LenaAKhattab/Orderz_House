@@ -442,6 +442,18 @@
     "user_account_restriction_lifted": {
       "title": "Restricția contului a fost ridicată",
       "message": "O restricție de pe contul dumneavoastră a fost ridicată."
+    },
+    "readiness_training_approved": {
+      "title": "Instruirea dvs. a fost aprobată",
+      "message": "Compania v-a aprobat instruirea profesională. Instruirea nu mai este un pas rămas pentru dvs."
+    },
+    "readiness_training_revoked": {
+      "title": "Aprobarea instruirii a fost revocată",
+      "message": "Compania a revocat aprobarea instruirii dvs. Verificați pașii contului pentru a vedea ce este necesar."
+    },
+    "readiness_updated": {
+      "title": "Pașii contului dvs. au fost actualizați",
+      "message": "Compania a actualizat starea contului dvs. Verificați ce pași au mai rămas."
     }
   }
 }

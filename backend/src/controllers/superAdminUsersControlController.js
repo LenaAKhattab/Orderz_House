@@ -1,5 +1,6 @@
 const service = require("../services/superAdminUsersControlService");
 const workspaceService = require("../services/superAdminUserWorkspaceService");
+const readinessService = require("../services/superAdminReadinessService");
 
 function actorId(req) {
   return req.auth?.userId || req.user?.sub || req.user?.id;
@@ -40,6 +41,31 @@ async function getUserSection(req, res, next) {
   try {
     const data = await workspaceService.getUserSection(req.params.userId, req.params.section, req.query || {});
     res.set("Cache-Control", "private, no-store");
+    return res.json({ success: true, data });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getReadiness(req, res, next) {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    return res.json({ success: true, data: await readinessService.getJourney(req.params.userId) });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function runReadinessAction(req, res, next) {
+  try {
+    const data = await readinessService.runAction({
+      actorAdminId: actorId(req),
+      userId: req.params.userId,
+      action: req.body.action,
+      reason: req.body.reason,
+      confirm: req.body.confirm,
+      requestId: requestId(req),
+    });
     return res.json({ success: true, data });
   } catch (err) {
     return next(err);
@@ -119,6 +145,8 @@ module.exports = {
   listUsers,
   getUserDetail,
   getUserSection,
+  getReadiness,
+  runReadinessAction,
   patchAccount,
   patchIdentity,
   patchMembership,

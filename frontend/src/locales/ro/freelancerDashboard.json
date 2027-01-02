@@ -1106,7 +1106,8 @@
       "blocked": "Suspendat",
       "locked": "Încă nu este deschis",
       "not_available": "Indisponibil momentan",
-      "exempt": "Nu este necesar, dreptul dvs. este păstrat"
+      "exempt": "Nu este necesar, dreptul dvs. este păstrat",
+      "admin_approved": "Aprobat de companie"
     },
     "actions": {
       "complete_profile": {
@@ -1267,7 +1268,8 @@
         "result_processing": "Așteptăm rezultatul final de la StudyzHouse.",
         "revoked": "Calificarea a fost retrasă. Contactați asistența."
       },
-      "protected": "Dreptul dvs. de a prelua comenzi este păstrat. Instruirea nu este o condiție pentru dvs."
+      "protected": "Dreptul dvs. de a prelua comenzi este păstrat. Instruirea nu este o condiție pentru dvs.",
+      "adminApproved": "Compania v-a aprobat instruirea profesională. Nu aveți nevoie de altă instruire."
     },
     "membership": {
       "title": "Durata abonamentului",

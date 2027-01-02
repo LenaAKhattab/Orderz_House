@@ -442,6 +442,18 @@
     "user_account_restriction_lifted": {
       "title": "Account restriction lifted",
       "message": "A restriction on your account was lifted."
+    },
+    "readiness_training_approved": {
+      "title": "Your training was approved",
+      "message": "The company approved your professional training. Training is no longer a remaining step for you."
+    },
+    "readiness_training_revoked": {
+      "title": "Your training approval was revoked",
+      "message": "The company revoked your training approval. Check your account steps to see what is needed."
+    },
+    "readiness_updated": {
+      "title": "Your account steps were updated",
+      "message": "The company updated your account status. Check your steps to see what remains."
     }
   }
 }

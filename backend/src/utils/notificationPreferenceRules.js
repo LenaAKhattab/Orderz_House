@@ -50,6 +50,10 @@ const TYPE_CATEGORY = {
   "subscription.company.activation.pending": "general",
   "subscription.payment.started": "payments",
 
+  "readiness.training.approved": "general",
+  "readiness.training.revoked": "general",
+  "readiness.updated": "general",
+
   "financial_claim.created": "claims",
   "financial_claim.status.changed": "claims",
   "financial_claim.pricing.updated": "claims",
