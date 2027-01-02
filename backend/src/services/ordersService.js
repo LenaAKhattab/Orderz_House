@@ -347,7 +347,7 @@ async function assertAssignableFreelancer({ freelancerUserId }, client) {
     err.assigneeReason = "inactive";
     throw err;
   }
-  if (!snap.emailVerified) {
+  if (!snap.emailVerified && !(await require("./freelancerAdminApprovalService").getActiveApprovals(snap.id, client)).email) {
     const err = new Error("Assigned freelancer email is not verified.");
     err.statusCode = 400;
     err.assigneeReason = "email_unverified";

@@ -386,6 +386,10 @@
     "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse antwortet gerade nicht. Versuchen Sie es in Kürze erneut.",
     "TRAINING_STATUS_UNAVAILABLE": "Die Schulung konnte gerade nicht geprüft werden. Versuchen Sie es in Kürze erneut.",
     "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "Dieser Freelancer steht derzeit nicht für neue Aufträge zur Verfügung.",
-    "PANTRY_TRAINING_REQUIRED": "Schließen Sie die berufliche Schulung ab, bevor Sie sich auf Pantry-House-Anfragen bewerben."
+    "PANTRY_TRAINING_REQUIRED": "Schließen Sie die berufliche Schulung ab, bevor Sie sich auf Pantry-House-Anfragen bewerben.",
+    "INVALID_READINESS_ACTION": "Diese Aktion wird nicht unterstützt.",
+    "CONFIRMATION_REQUIRED": "Bitte bestätigen Sie die Aktion.",
+    "EMAIL_ALREADY_VERIFIED": "Die E-Mail ist bereits bestätigt.",
+    "SUBSCRIPTION_PAYMENT_NOT_COMPLETED": "Das aktuelle Paket ist nicht bezahlt. Aktivieren Sie zuerst administrativ ein Paket."
   }
 }

@@ -495,6 +495,155 @@ suite("StudyzHouse integration (Postgres)", () => {
     await assert.rejects(applyGate(paid), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
   });
 
+  const act = (id, action, extra = {}) =>
+    require("../src/services/superAdminReadinessService").runAction({
+      actorAdminId: adminId, userId: id, action, reason: "QA: external training certificate seen", confirm: true, ...extra,
+    });
+
+  it("a Super Admin training approval opens every new-work path without a StudyzHouse link, and revoking closes them", async () => {
+    enforce();
+    const id = await addEligibleFreelancer({ planId: 3 });
+    await givePaidPending(id);
+    const authz = require("../src/services/orderAuthorizationService");
+    const training = require("../src/services/externalTrainingRequirementService");
+    const membershipBefore = await membershipRow(id);
+    const required = { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" };
+    await assert.rejects(applyGate(id), required);
+
+    const { changed, journey } = await act(id, "approve_training");
+    assert.equal(changed, true);
+    assert.equal(journey.readiness.orderEligibility.eligible, true, "eligibility is recalculated in the same answer");
+    assert.equal(journey.approvals.training.approvedByAdminId, String(adminId));
+    assert.deepEqual(journey.history.map((h) => [h.action, h.actorAdminId]), [["approve_training", String(adminId)]]);
+    assert.ok(journey.actions.includes("revoke_training"));
+
+    const own = await view(id);
+    const stage = own.stages.find((s) => s.key === "training");
+    assert.deepEqual([stage.status, stage.source, stage.steps], ["complete", "admin", []]);
+    assert.deepEqual([own.phase, own.training.qualified, own.training.required, own.training.progress], ["operational", false, false, null]);
+    assert.equal((await applyGate(id)).trainingOk, true);
+    await svc.eligibility.assertPaidTrainingComplete(null, id);
+    await training.assertSelectableForNewWork(id);
+    await svc.orders.assertAssignableFreelancer({ freelancerUserId: id });
+    for (const check of [authz.assertFreelancerCanBidOrder, authz.assertFreelancerCanClaimOrder]) {
+      await assert.rejects(check(id, 1), (err) => err.publicCode !== required.publicCode);
+    }
+    const { rows } = await pool.query(
+      `SELECT (SELECT COUNT(*)::int FROM studyzhouse_subjects WHERE freelancer_user_id = $1) AS subjects,
+              (SELECT COUNT(*)::int FROM studyzhouse_account_links WHERE freelancer_user_id = $1) AS links,
+              (SELECT COUNT(*)::int FROM notifications WHERE recipient_user_id = $1 AND type = 'readiness.training.approved') AS notices`,
+      [id],
+    );
+    assert.deepEqual(rows[0], { subjects: 0, links: 0, notices: 1 });
+    assert.deepEqual(await membershipRow(id), membershipBefore, "no countdown starts or moves");
+
+    assert.equal((await act(id, "approve_training")).changed, false, "a repeated click changes nothing");
+    const after = await act(id, "revoke_training");
+    assert.equal(after.journey.readiness.orderEligibility.eligible, false);
+    assert.deepEqual(after.journey.history.map((h) => h.action), ["revoke_training", "approve_training"]);
+    await assert.rejects(applyGate(id), required);
+    assert.deepEqual(await membershipRow(id), membershipBefore);
+    assert.equal((await act(id, "approve_training")).journey.readiness.orderEligibility.eligible, true);
+  });
+
+  it("StudyzHouse states and an unlink leave a Super Admin approval alone", async () => {
+    enforce();
+    const id = await addEligibleFreelancer();
+    await givePaidPending(id);
+    const linkId = await linkFreelancer(id);
+    await act(id, "approve_training");
+    await qualify(linkId);
+    assert.equal((await view(id)).training.requirementReason, "qualified", "a real qualification is reported as such");
+    assert.equal((await ingest(peer.setState(linkId, peer.REVOKED))).outcome, "APPLIED");
+    const revoked = await view(id);
+    assert.deepEqual([revoked.training.status, revoked.training.requirementReason], ["revoked", "admin_approved"]);
+    assert.equal((await applyGate(id)).trainingOk, true);
+    await pool.query(
+      `UPDATE studyzhouse_account_links SET status = 'ENDED', end_origin = 'STUDYZHOUSE', ended_at = NOW() WHERE link_id = $1`,
+      [linkId],
+    );
+    assert.equal((await applyGate(id)).trainingOk, true);
+    await act(id, "revoke_training");
+    await assert.rejects(applyGate(id), { publicCode: "MEMBERSHIP_TRAINING_REQUIRED" });
+  });
+
+  it("steps can be resolved from an empty account; none creates a payment or a verified email", async () => {
+    enforce();
+    const id = await addUser();
+    await pool.query(`UPDATE users SET email_verified = FALSE WHERE id = $1`, [id]);
+    await assert.rejects(act(id, "approve_company"), { publicCode: "NO_CURRENT_SUBSCRIPTION" });
+    await pool.query(
+      `INSERT INTO freelancer_subscriptions (freelancer_user_id, plan_id, status, is_current, payment_status, activation_status)
+       VALUES ($1, 1, 'assigned_not_started', TRUE, 'not_required', 'company_pending')`,
+      [id],
+    );
+    const control = require("../src/services/superAdminUsersControlService");
+    await act(id, "approve_email");
+    await act(id, "approve_company");
+    await act(id, "approve_training");
+    await control.patchIdentity({
+      actorAdminId: adminId, userId: id, action: "manual_identity_approved", reason: "QA seen in person", verificationMethod: "in_person",
+    });
+    const own = await view(id);
+    assert.deepEqual(own.stages.map((s) => s.status), Array(6).fill("complete"));
+    assert.equal((await applyGate(id)).verificationOk, true);
+    const { rows } = await pool.query(
+      `SELECT u.email_verified, s.activation_status, s.actual_start_date,
+              (SELECT COUNT(*)::int FROM subscription_activation_fee_payments WHERE user_id = u.id) AS payments
+         FROM users u JOIN freelancer_subscriptions s ON s.freelancer_user_id = u.id AND s.is_current WHERE u.id = $1`,
+      [id],
+    );
+    assert.deepEqual(rows[0], { email_verified: false, activation_status: "company_approved", actual_start_date: null, payments: 0 });
+    assert.equal((await membershipRow(id)).status, "starter_pending_start");
+
+    assert.equal((await act(id, "revoke_company")).journey.readiness.orderEligibility.reason, "company_activation_pending");
+    await act(id, "approve_company");
+    assert.equal((await act(id, "revoke_email")).journey.readiness.orderEligibility.reason, "MEMBERSHIP_VERIFICATION_REQUIRED");
+  });
+
+  it("only a Super Admin reaches the readiness endpoints, with a reason and a confirmation", async () => {
+    enforce();
+    const express = require("express");
+    const jwt = require("jsonwebtoken");
+    const app = express().use(express.json()).use("/api/super-admin", require("../src/routes/superAdminUsersControlRoutes"));
+    app.use((err, _req, res, _next) => res.status(err.statusCode || 500).json({ code: err.publicCode }));
+    const server = http.createServer(app);
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const id = await addEligibleFreelancer();
+      const base = `http://127.0.0.1:${server.address().port}/api/super-admin/users/${id}/readiness`;
+      const good = { action: "approve_training", reason: "QA certificate", confirm: true };
+      const call = async (userId, role, body) =>
+        (
+          await fetch(body ? `${base}/actions` : base, {
+            method: body ? "POST" : "GET",
+            headers: {
+              "content-type": "application/json",
+              ...(userId ? { authorization: `Bearer ${jwt.sign({ sub: String(userId), role }, process.env.JWT_SECRET, { expiresIn: "5m" })}` } : {}),
+            },
+            body: body ? JSON.stringify(body) : undefined,
+          })
+        ).status;
+      const staff = await addUser("admin");
+      assert.equal(await call(null, null, good), 401);
+      for (const [who, role] of [[staff, "admin"], [id, "freelancer"], [await addUser("client"), "client"]]) {
+        assert.equal(await call(who, role, good), 403, role);
+        assert.equal(await call(who, role), 403, role);
+      }
+      const isApproved = async () =>
+        (await pool.query(`SELECT 1 FROM freelancer_admin_approvals WHERE freelancer_user_id = $1`, [id])).rowCount > 0;
+      assert.equal(await call(adminId, "super_admin", { ...good, reason: "" }), 400);
+      assert.equal(await call(adminId, "super_admin", { ...good, confirm: undefined }), 400);
+      assert.equal(await call(adminId, "super_admin", { ...good, action: "constructor" }), 400);
+      assert.equal(await isApproved(), false);
+      assert.equal(await call(adminId, "super_admin"), 200);
+      assert.equal(await call(adminId, "super_admin", good), 200);
+      assert.equal(await isApproved(), true);
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
   it("an old registration date is not an exemption; nothing applies before the start date", async () => {
     const id = await addEligibleFreelancer({ createdAt: new Date("2025-05-01T00:00:00Z") });
     await givePaidPending(id);

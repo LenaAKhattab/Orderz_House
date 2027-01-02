@@ -1087,7 +1087,8 @@
       "blocked": "On hold",
       "locked": "Not open yet",
       "not_available": "Not available now",
-      "exempt": "Not required, your right is kept"
+      "exempt": "Not required, your right is kept",
+      "admin_approved": "Approved by the company"
     },
     "actions": {
       "complete_profile": {
@@ -1248,7 +1249,8 @@
         "result_processing": "We are waiting for the final result from StudyzHouse.",
         "revoked": "Your training qualification was withdrawn. Contact support."
       },
-      "protected": "Your right to take orders is kept. Training is not a condition for you."
+      "protected": "Your right to take orders is kept. Training is not a condition for you.",
+      "adminApproved": "The company approved your professional training. You need no further training."
     },
     "membership": {
       "title": "Membership term",

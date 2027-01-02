@@ -386,6 +386,10 @@
     "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse nu răspunde acum. Încercați din nou în curând.",
     "TRAINING_STATUS_UNAVAILABLE": "Instruirea nu a putut fi verificată acum. Încercați din nou în curând.",
     "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "Acest freelancer nu este disponibil acum pentru lucrări noi.",
-    "PANTRY_TRAINING_REQUIRED": "Finalizați instruirea profesională înainte de a aplica la cererile Pantry House."
+    "PANTRY_TRAINING_REQUIRED": "Finalizați instruirea profesională înainte de a aplica la cererile Pantry House.",
+    "INVALID_READINESS_ACTION": "Această acțiune nu este acceptată.",
+    "CONFIRMATION_REQUIRED": "Confirmați acțiunea.",
+    "EMAIL_ALREADY_VERIFIED": "E-mailul este deja confirmat.",
+    "SUBSCRIPTION_PAYMENT_NOT_COMPLETED": "Pachetul curent nu este plătit. Activați mai întâi administrativ un pachet."
   }
 }

@@ -5,6 +5,7 @@
  */
 const { pool } = require("../config/db");
 const { getStudyzhouseConfig } = require("../config/studyzhouseIntegration");
+const { emailAcceptedForWorkSql } = require("./freelancerAdminApprovalService");
 
 const denied = (reason) => ({ entitled: false, basis: null, reference: null, reason });
 
@@ -13,7 +14,7 @@ async function resolveTrainingEntitlement(freelancerUserId, { config = getStudyz
   if (config.entitlementSources.length === 0) return denied("policy_not_decided");
   const uid = Number(freelancerUserId);
   const { rows } = await pool.query(
-    `SELECT u.is_active, u.email_verified,
+    `SELECT u.is_active, ${emailAcceptedForWorkSql("u")} AS email_verified,
             (SELECT p.id FROM training_package_purchases p WHERE p.user_id = u.id AND p.status = 'paid'
               ORDER BY p.paid_at NULLS LAST, p.id LIMIT 1) AS purchase_id,
             (SELECT m.id FROM freelancer_marketplace_memberships m

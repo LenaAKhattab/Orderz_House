@@ -1,4 +1,6 @@
-/** Support only: read a training link, or end it. There is no reset and no way to mark training as passed. */
+/** Support only: read a training link, or end it. There is no reset and no way to mark it as passed here; a Super Admin
+ * approval is a separate record (superAdminReadinessService) and leaves the link untouched.
+ */
 const express = require("express");
 const { param } = require("express-validator");
 const { pool } = require("../config/db");

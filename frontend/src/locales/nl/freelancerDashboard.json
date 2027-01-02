@@ -1087,7 +1087,8 @@
       "blocked": "Stilgelegd",
       "locked": "Nog niet geopend",
       "not_available": "Nu niet beschikbaar",
-      "exempt": "Niet vereist, uw recht blijft behouden"
+      "exempt": "Niet vereist, uw recht blijft behouden",
+      "admin_approved": "Goedgekeurd door het bedrijf"
     },
     "actions": {
       "complete_profile": {
@@ -1248,7 +1249,8 @@
         "result_processing": "We wachten op het definitieve resultaat van StudyzHouse.",
         "revoked": "Uw kwalificatie is ingetrokken. Neem contact op met support."
       },
-      "protected": "Uw recht om opdrachten aan te nemen blijft behouden. De training is voor u geen voorwaarde."
+      "protected": "Uw recht om opdrachten aan te nemen blijft behouden. De training is voor u geen voorwaarde.",
+      "adminApproved": "Het bedrijf heeft uw professionele training goedgekeurd. U hebt geen extra training nodig."
     },
     "membership": {
       "title": "Looptijd van het lidmaatschap",

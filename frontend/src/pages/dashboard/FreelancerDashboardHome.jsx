@@ -37,6 +37,7 @@ import "../../styles/dashboardHub.css";
 import {
   getFreelancerDashboardSummaryRequest,
   getFreelancerReadinessRequest,
+  NOTIFICATIONS_REFRESH_EVENT,
   getOnboardingMyCurrentRequest,
 } from "../../services/api";
 import FreelancerGuidedOverview, {
@@ -271,6 +272,15 @@ export default function FreelancerDashboardHome({ user }) {
     const next = (await getFreelancerReadinessRequest().catch(() => null))?.data;
     if (isUsableReadiness(next)) setReadiness(next);
   }, []);
+
+  // The company just changed one of the steps: show it without waiting for the next visit.
+  useEffect(() => {
+    const onNotification = (event) => {
+      if (String(event.detail?.notification?.type || "").startsWith("readiness.")) void reloadReadiness();
+    };
+    window.addEventListener(NOTIFICATIONS_REFRESH_EVENT, onNotification);
+    return () => window.removeEventListener(NOTIFICATIONS_REFRESH_EVENT, onNotification);
+  }, [reloadReadiness]);
 
   const load = useCallback(async () => {
 

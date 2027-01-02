@@ -60,6 +60,9 @@ const POLICY_RULES = Object.freeze([
   { type: "subscription.started", class: C.TRANSACTIONAL },
   { type: "subscription.company.activated", class: C.TRANSACTIONAL },
   { type: "subscription.company.activation.pending", class: C.TRANSACTIONAL },
+  { type: "readiness.training.approved", class: C.TRANSACTIONAL },
+  { type: "readiness.training.revoked", class: C.TRANSACTIONAL },
+  { type: "readiness.updated", class: C.TRANSACTIONAL },
 
   { type: "payment_success", class: C.FINANCIAL },
   { type: "payment_failed", class: C.FINANCIAL },

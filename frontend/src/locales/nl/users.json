@@ -295,7 +295,8 @@
       "financial": "Financieel",
       "training": "Training",
       "restrictions": "Beperkingen & activiteit",
-      "audit": "Beheerlogboek"
+      "audit": "Beheerlogboek",
+      "journey": "Traject van de freelancer"
     },
     "quick": {
       "title": "Snelle acties",
@@ -304,7 +305,8 @@
       "identity": "Identiteit beheren",
       "recapture": "Identiteitsbestand / nieuwe opname",
       "restrictions": "Beperkingen",
-      "training": "Training"
+      "training": "Training",
+      "journey": "Traject van de freelancer"
     },
     "exec": {
       "title": "Accountoverzicht voor het management",
@@ -552,7 +554,15 @@
       "kyc_identity_image_downloaded": "Afbeelding identiteitsbewijs gedownload",
       "kyc_identity_print_initiated": "Identiteitsbewijs afgedrukt",
       "kyc_approved_identities_exported": "Opgenomen in export van goedgekeurde identiteiten",
-      "kyc_approved_export_reauth_failed": "Herauthenticatie voor export mislukt"
+      "kyc_approved_export_reauth_failed": "Herauthenticatie voor export mislukt",
+      "readiness_approve_training": "Externe training goedkeuren",
+      "readiness_revoke_training": "Trainingsgoedkeuring intrekken",
+      "readiness_approve_email": "E-mail goedkeuren voor werk",
+      "readiness_revoke_email": "E-mailgoedkeuring intrekken",
+      "readiness_resend_email_code": "Bevestigingscode per e-mail sturen",
+      "readiness_approve_company": "Account activeren",
+      "readiness_revoke_company": "Activering intrekken",
+      "readiness_clear_payment_hold": "Betalingsblokkade opheffen"
     },
     "status": {
       "order": {
@@ -682,6 +692,91 @@
       "result_processing": "Wacht op het resultaat",
       "revoked": "Kwalificatie ingetrokken",
       "qualified": "Gekwalificeerd"
+    },
+    "approved": "Administratief goedgekeurd voor training buiten StudyzHouse."
+  },
+  "journey": {
+    "title": "Traject van de freelancer",
+    "intro": "Dezelfde stappen die de freelancer ziet, met de juiste actie per stap.",
+    "progress": "{{done}} van {{total}} stappen ({{percent}}%)",
+    "eligible": "Komt in aanmerking voor nieuw werk",
+    "notEligible": "Nog niet in aanmerking voor nieuw werk",
+    "remaining": "Nog te doen",
+    "approvedBy": "Goedgekeurd door {{name}} op {{date}}",
+    "reason": "Reden: {{reason}}",
+    "history": "Geschiedenis van acties",
+    "trainingHistory": "Geschiedenis van trainingsgoedkeuring",
+    "historyEmpty": "Nog geen acties vastgelegd.",
+    "trainingApproval": "Administratieve trainingsgoedkeuring",
+    "trainingApprovalNote": "Voor training buiten StudyzHouse. De goedkeuring staat los van het StudyzHouse-resultaat en maakt geen lessen of scores aan.",
+    "trainingNotApproved": "Er is nu geen administratieve goedkeuring.",
+    "confirmCheck": "Ik bevestig dat ik verantwoordelijk ben voor dit besluit",
+    "stages": {
+      "account": "Profiel en e-mail",
+      "identity": "Identiteitscontrole",
+      "package": "Pakket en lidmaatschap",
+      "company_activation": "Activering door het bedrijf",
+      "training": "Training en kwalificatie",
+      "orders": "Geschiktheid voor werk"
+    },
+    "state": {
+      "completed": "Voltooid",
+      "admin_approved": "Administratief goedgekeurd",
+      "pending": "In afwachting",
+      "in_progress": "Bezig",
+      "incomplete": "Niet voltooid",
+      "rejected": "Afgewezen",
+      "blocked": "Geblokkeerd",
+      "exempt": "Vrijgesteld door verworven recht",
+      "not_available": "Niet beschikbaar"
+    },
+    "blockers": {
+      "account_inactive": "Het account is uitgeschakeld",
+      "profile_incomplete": "De naam is onvolledig",
+      "email_not_verified": "Het e-mailadres is niet bevestigd",
+      "identity_not_verified": "De identiteit is niet gecontroleerd",
+      "identity_rejected": "De identiteitsaanvraag is afgewezen",
+      "identity_recapture_required": "Een nieuwe identiteitsfoto is nodig; rond dit af in het identiteitscentrum",
+      "identity_under_review": "De identiteit wacht op beoordeling",
+      "company_approval_pending": "Wacht op activering door het bedrijf",
+      "company_approval_rejected": "De activering is afgewezen",
+      "package_missing": "Er is geen huidig pakket",
+      "package_expired": "Het pakket is verlopen of geannuleerd",
+      "payment_incomplete": "De betaling van het pakket is niet voltooid",
+      "payment_hold": "Geblokkeerd na een mislukte verlengingsbetaling",
+      "activation_fee_unpaid": "De activeringskosten zijn niet betaald",
+      "training_required": "De verplichte training is niet voltooid",
+      "training_verification_stale": "Het trainingsresultaat moet door StudyzHouse worden bijgewerkt",
+      "training_status_unavailable": "De training kan nu niet worden gecontroleerd",
+      "account_restricted": "Er gelden actieve beperkingen voor het account",
+      "not_eligible": "Het account komt nu niet in aanmerking"
+    },
+    "links": {
+      "personal": "Gegevens bewerken",
+      "identity": "Identiteit beoordelen",
+      "subscriptions": "Pakket beheren",
+      "training": "Trainingsdetails",
+      "restrictions": "Beperkingen beheren"
+    },
+    "actions": {
+      "approve_training": "Externe training goedkeuren",
+      "revoke_training": "Trainingsgoedkeuring intrekken",
+      "approve_email": "E-mail goedkeuren voor werk",
+      "revoke_email": "E-mailgoedkeuring intrekken",
+      "resend_email_code": "Bevestigingscode per e-mail sturen",
+      "approve_company": "Account activeren",
+      "revoke_company": "Activering intrekken",
+      "clear_payment_hold": "Betalingsblokkade opheffen"
+    },
+    "descriptions": {
+      "approve_training": "Aan de trainingseis is direct voldaan voor al het nieuwe werk, ook zonder StudyzHouse-account. De looptijd van het lidmaatschap verandert niet.",
+      "revoke_training": "De training wordt weer een voorwaarde voor nieuw werk. Lopend werk en verdiensten blijven ongewijzigd.",
+      "approve_email": "Dit voldoet alleen voor werk aan de e-mailvoorwaarde. Het adres blijft onbevestigd en voor inloggen is de bevestigingscode nog nodig.",
+      "revoke_email": "E-mailbevestiging wordt weer een voorwaarde voor nieuw werk.",
+      "resend_email_code": "De freelancer krijgt een nieuwe code en bevestigt zelf het adres.",
+      "approve_company": "Keurt het huidige pakket goed. Er start geen looptijd en er wordt geen betaling vastgelegd.",
+      "revoke_company": "Het account wacht weer op activering en krijgt geen nieuw werk. Het pakket en de datums blijven gelijk.",
+      "clear_payment_hold": "Heft de blokkade voor nieuw werk op zonder de factuur als betaald te markeren."
     }
   }
 }

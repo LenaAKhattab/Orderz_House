@@ -4,7 +4,7 @@
  *
  * Full account verification ("توثيق الحساب") in Orderz House =
  *   active Freelancer
- *   + email_verified
+ *   + email_verified, or approved for work by a Super Admin
  *   + subscription activation fee current when fee engine is enabled
  *     (رسوم توثيق الحساب — one-time verification fee)
  */
@@ -19,11 +19,13 @@ const {
 } = require("../utils/marketplaceMembershipPendingStart");
 const { isBenefitUsableStatus } = require("../constants/marketplaceMemberships");
 const { assertExternalTraining } = require("./externalTrainingRequirementService");
+const { emailAcceptedForWorkSql } = require("./freelancerAdminApprovalService");
+const { isTrainingWaived } = require("../utils/freelancerReadinessModel");
 
 async function assertMarketplaceVerificationComplete(client, freelancerUserId) {
   const runner = client || pool;
   const { rows } = await runner.query(
-    `SELECT id, role, is_active, COALESCE(email_verified, FALSE) AS email_verified
+    `SELECT id, role, is_active, ${emailAcceptedForWorkSql("users")} AS email_verified
        FROM users WHERE id = $1`,
     [Number(freelancerUserId)],
   );
@@ -80,12 +82,13 @@ async function assertMarketplaceVerificationComplete(client, freelancerUserId) {
 }
 
 /**
- * Training gate before a paid activation. StudyzHouse is the only source; a protected cohort is exempt.
+ * Training gate before a paid activation. StudyzHouse is the only source of a qualification;
+ * a protected cohort and a Super Admin approval do not need one.
  * Closed while the rule is off, so nobody is activated without a decision about training.
  */
 async function assertPaidTrainingComplete(client, freelancerUserId) {
   const external = await assertExternalTraining(freelancerUserId, client);
-  if (!external.applies && !String(external.reason).startsWith("cohort_")) {
+  if (!external.applies && !isTrainingWaived(external.reason)) {
     throw createAppError("Paid membership activation needs the professional training to be available.", 409, {
       exposeToClient: true,
       publicCode: "MEMBERSHIP_TRAINING_NOT_CONFIGURED",

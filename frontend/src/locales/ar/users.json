@@ -295,7 +295,8 @@
       "financial": "المالية",
       "training": "التدريب",
       "restrictions": "القيود والنشاط",
-      "audit": "سجل التدقيق الإداري"
+      "audit": "سجل التدقيق الإداري",
+      "journey": "رحلة المستقل"
     },
     "quick": {
       "title": "إجراءات سريعة",
@@ -304,7 +305,8 @@
       "identity": "إدارة الهوية",
       "recapture": "ملف الهوية / إعادة التصوير",
       "restrictions": "القيود",
-      "training": "التدريب"
+      "training": "التدريب",
+      "journey": "رحلة المستقل"
     },
     "exec": {
       "title": "الملخص التنفيذي للحساب",
@@ -552,7 +554,15 @@
       "kyc_identity_image_downloaded": "تنزيل صورة الهوية",
       "kyc_identity_print_initiated": "طباعة الهوية",
       "kyc_approved_identities_exported": "ضمن تصدير الهويات المقبولة",
-      "kyc_approved_export_reauth_failed": "فشل إعادة التحقق للتصدير"
+      "kyc_approved_export_reauth_failed": "فشل إعادة التحقق للتصدير",
+      "readiness_approve_training": "اعتماد تدريب خارجي يدوياً",
+      "readiness_revoke_training": "إلغاء اعتماد التدريب",
+      "readiness_approve_email": "اعتماد البريد للعمل إدارياً",
+      "readiness_revoke_email": "إلغاء اعتماد البريد",
+      "readiness_resend_email_code": "إرسال رمز تأكيد البريد",
+      "readiness_approve_company": "تفعيل الحساب من الشركة",
+      "readiness_revoke_company": "إلغاء تفعيل الشركة",
+      "readiness_clear_payment_hold": "رفع تعليق الدفع"
     },
     "status": {
       "order": {
@@ -682,6 +692,91 @@
       "result_processing": "بانتظار النتيجة",
       "revoked": "أُلغي التأهيل",
       "qualified": "مؤهل"
+    },
+    "approved": "معتمد إدارياً لتدريب خارج StudyzHouse."
+  },
+  "journey": {
+    "title": "رحلة المستقل",
+    "intro": "الخطوات نفسها التي يراها المستقل، مع الإجراء المناسب لكل خطوة.",
+    "progress": "{{done}} من {{total}} خطوات ({{percent}}%)",
+    "eligible": "مؤهل لاستلام عمل جديد",
+    "notEligible": "غير مؤهل لعمل جديد بعد",
+    "remaining": "المتبقي",
+    "approvedBy": "اعتمده {{name}} في {{date}}",
+    "reason": "السبب: {{reason}}",
+    "history": "سجل إجراءات الخطوات",
+    "trainingHistory": "سجل اعتماد التدريب",
+    "historyEmpty": "لا توجد إجراءات مسجلة بعد.",
+    "trainingApproval": "الاعتماد الإداري للتدريب",
+    "trainingApprovalNote": "للتدريب المكتمل خارج StudyzHouse. يُحفظ منفصلاً عن نتيجة StudyzHouse ولا يُنشئ دروساً أو درجات.",
+    "trainingNotApproved": "لا يوجد اعتماد إداري حالياً.",
+    "confirmCheck": "أؤكد مسؤوليتي عن هذا القرار",
+    "stages": {
+      "account": "الملف والبريد الإلكتروني",
+      "identity": "توثيق الهوية",
+      "package": "الباقة والعضوية",
+      "company_activation": "تفعيل الشركة",
+      "training": "التدريب والتأهيل المهني",
+      "orders": "الأهلية للعمل"
+    },
+    "state": {
+      "completed": "مكتمل",
+      "admin_approved": "معتمد إدارياً",
+      "pending": "قيد الانتظار",
+      "in_progress": "قيد التقدم",
+      "incomplete": "غير مكتمل",
+      "rejected": "مرفوض",
+      "blocked": "متوقف",
+      "exempt": "معفى بحق مكتسب",
+      "not_available": "غير متاح"
+    },
+    "blockers": {
+      "account_inactive": "الحساب موقوف",
+      "profile_incomplete": "الاسم غير مكتمل",
+      "email_not_verified": "البريد الإلكتروني غير مؤكد",
+      "identity_not_verified": "الهوية غير موثقة",
+      "identity_rejected": "رُفض طلب توثيق الهوية",
+      "identity_recapture_required": "مطلوب إعادة تصوير الهوية، وتُستكمل من مركز الهويات",
+      "identity_under_review": "الهوية بانتظار المراجعة",
+      "company_approval_pending": "بانتظار تفعيل الشركة",
+      "company_approval_rejected": "رُفض تفعيل الشركة",
+      "package_missing": "لا توجد باقة حالية",
+      "package_expired": "الباقة منتهية أو ملغاة",
+      "payment_incomplete": "دفع الباقة غير مكتمل",
+      "payment_hold": "الحساب معلّق بسبب فشل دفعة التجديد",
+      "activation_fee_unpaid": "رسوم التفعيل غير مدفوعة",
+      "training_required": "التدريب الإلزامي غير مكتمل",
+      "training_verification_stale": "نتيجة التدريب تحتاج تحديثاً من StudyzHouse",
+      "training_status_unavailable": "تعذّر التحقق من التدريب الآن",
+      "account_restricted": "توجد قيود نشطة على الحساب",
+      "not_eligible": "الحساب غير مؤهل حالياً"
+    },
+    "links": {
+      "personal": "تعديل البيانات",
+      "identity": "مراجعة الهوية",
+      "subscriptions": "إدارة الباقة",
+      "training": "تفاصيل التدريب",
+      "restrictions": "إدارة القيود"
+    },
+    "actions": {
+      "approve_training": "اعتماد تدريب خارجي يدوياً",
+      "revoke_training": "إلغاء اعتماد التدريب",
+      "approve_email": "اعتماد البريد للعمل إدارياً",
+      "revoke_email": "إلغاء اعتماد البريد",
+      "resend_email_code": "إرسال رمز تأكيد البريد",
+      "approve_company": "تفعيل الحساب من الشركة",
+      "revoke_company": "إلغاء تفعيل الشركة",
+      "clear_payment_hold": "رفع تعليق الدفع"
+    },
+    "descriptions": {
+      "approve_training": "يُعد شرط التدريب مستوفى فوراً في جميع مسارات العمل الجديد، دون الحاجة إلى حساب StudyzHouse. لا تتغير مدة العضوية.",
+      "revoke_training": "يعود التدريب الإلزامي شرطاً للعمل الجديد. لا يتأثر العمل القائم أو المستحقات.",
+      "approve_email": "يستوفي شرط البريد للعمل فقط. يبقى البريد غير مؤكد، ويظل رمز التأكيد مطلوباً لتسجيل الدخول.",
+      "revoke_email": "يعود تأكيد البريد شرطاً للعمل الجديد.",
+      "resend_email_code": "يُرسل رمز جديد إلى بريد المستقل ليؤكده بنفسه.",
+      "approve_company": "يعتمد الباقة الحالية من الشركة. لا يبدأ عدّاد العضوية ولا تُسجل أي دفعة.",
+      "revoke_company": "يعود الحساب إلى انتظار تفعيل الشركة ويتوقف استلام عمل جديد. تبقى الباقة وتواريخها كما هي.",
+      "clear_payment_hold": "يرفع التعليق عن العمل الجديد دون تسجيل الفاتورة كمدفوعة."
     }
   }
 }

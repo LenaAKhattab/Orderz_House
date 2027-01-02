@@ -53,7 +53,7 @@ The page shows lesson and task counts and the assessment state. It never shows a
 
 ## Who the rule applies to
 
-Everyone, from `STUDYZHOUSE_ENFORCEMENT_STARTS_AT`, except members of an **approved** protection cohort. A registration date alone never exempts anyone. A cohort exempts from training only; every other gate still applies. Proposals have no effect until approved, and approval can be revoked.
+Everyone, from `STUDYZHOUSE_ENFORCEMENT_STARTS_AT`, except members of an **approved** protection cohort. A registration date alone never exempts anyone. A cohort exempts from training only; every other gate still applies. Proposals have no effect until approved, and approval can be revoked. A Super Admin can also approve one named person for training done elsewhere (`freelancer_admin_approvals`, reason `admin_approved`). It is reported as `required: false`, never as qualified, because installed apps hold work back while training is required and not `qualified`. StudyzHouse synchronization does not read or write it.
 
 An application sent before the start time can still be selected.
 

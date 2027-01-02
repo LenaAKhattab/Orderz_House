@@ -18,6 +18,7 @@ import {
   patchSuperAdminUserAccountRequest,
   patchSuperAdminUserIdentityRequest,
   patchSuperAdminUserMembershipRequest,
+  postSuperAdminUserReadinessActionRequest,
   postSuperAdminUsersBulkActionsRequest,
   listAdminPlansRequest,
 } from "../../services/api";
@@ -40,6 +41,7 @@ import {
   SubscriptionHistory,
   WorkSection,
 } from "./superAdminUserWorkspace";
+import { JourneySection, TrainingApprovalCards } from "./superAdminUserJourney";
 import {
   IDENTITY_CENTER_PATH,
   WORKSPACE_SECTION_LABELS,
@@ -157,7 +159,7 @@ function TrainingStatus({ training }) {
     <div className="oh-sa-users-stack">
       <StatusBadge tone={toneForTraining(training)}>{dictLabel(t, "training.status", training.status)}</StatusBadge>
       <p className="oh-sa-users-muted">
-        {t(`users.training.${training.required ? "required" : isProtectedTraining(training) ? "protected" : "optional"}`)}
+        {t(`users.training.${trainingRuleKey(training)}`)}
       </p>
       {progress ? (
         <p>
@@ -176,8 +178,36 @@ function TrainingStatus({ training }) {
   );
 }
 
-function isProtectedTraining(training) {
-  return String(training?.requirementReason || "").startsWith("cohort_");
+function trainingRuleKey(training) {
+  if (training.required) return "required";
+  if (training.requirementReason === "admin_approved") return "approved";
+  return String(training.requirementReason || "").startsWith("cohort_") ? "protected" : "optional";
+}
+
+/** Approve or withdraw the identity by hand, whichever applies. Offered in the identity section and in the journey. */
+function manualIdentityAction(t, identity) {
+  if (identity?.manualStatus === "approved") {
+    return {
+      kind: "identity",
+      title: t("users.identity.revokeTitle"),
+      danger: true,
+      description: t("users.identity.revokeDescription"),
+      confirmLabel: t("users.identity.revokeConfirm"),
+      checkboxLabel: t("users.identity.revokeCheck"),
+      payload: { action: "manual_identity_revoked" },
+    };
+  }
+  return {
+    kind: "identity",
+    title: t("users.identity.approveManualTitle"),
+    description: t("users.identity.approveManualDescription"),
+    confirmLabel: t("users.identity.approveManualConfirm"),
+    selectLabel: t("users.identity.methodLabel"),
+    selectOptions: IDENTITY_METHOD_OPTIONS.map((value) => ({ value, label: t(`users.methods.${value}`) })),
+    checkboxLabel: t("users.identity.approveManualCheck"),
+    noteLabel: t("users.identity.adminNote"),
+    payload: { action: "manual_identity_approved" },
+  };
 }
 
 function downloadCsv(csvText, filename) {
@@ -490,11 +520,15 @@ function UserDetailDrawer({
     return Number.isInteger(raw) && raw >= 1 && raw <= 120 ? raw : null;
   })();
 
-  const sections =
-    (Array.isArray(detail?.workspaceSections) && detail.workspaceSections.length
+  const identityAction = manualIdentityAction(t, identity);
+  const serverSections = (
+    Array.isArray(detail?.workspaceSections) && detail.workspaceSections.length
       ? detail.workspaceSections
       : fallbackSectionsForRole(profile?.role)
-    ).filter((id) => WORKSPACE_SECTION_LABELS[id]);
+  ).filter((id) => WORKSPACE_SECTION_LABELS[id] && id !== "journey");
+  // Web only for now: installed apps build their own list from the server's sections.
+  const sections =
+    profile?.role === "freelancer" ? ["overview", "journey", ...serverSections.filter((id) => id !== "overview")] : serverSections;
   const activeSection = sections.includes(tab) ? tab : "overview";
   const restrictionState = detail?.restrictions || { status: "unavailable", summary: null };
   const membershipText = subscription
@@ -558,6 +592,11 @@ function UserDetailDrawer({
 
         {profile && !loading && !error ? (
           <div className="oh-ucc__quick" role="toolbar" aria-label={t("users.ucc.quick.title")}>
+            {sections.includes("journey") ? (
+              <button type="button" className="is-primary" onClick={() => go("journey")} data-testid="ucc-quick-journey">
+                {t("users.ucc.quick.journey")}
+              </button>
+            ) : null}
             <button type="button" onClick={() => go("personal")} data-testid="ucc-quick-edit">
               {t("users.ucc.quick.edit")}
             </button>
@@ -708,6 +747,17 @@ function UserDetailDrawer({
                     </div>
                     </div>
                   </div>
+                ) : null}
+
+                {activeSection === "journey" ? (
+                  <JourneySection
+                    userId={profile.id}
+                    profile={profile}
+                    identity={identity}
+                    identityAction={identityAction}
+                    onAction={onAction}
+                    onOpen={go}
+                  />
                 ) : null}
 
                 {activeSection === "personal" ? (
@@ -880,47 +930,13 @@ function UserDetailDrawer({
                     </div>
                   )}
                   <div className="oh-sa-users-actions-row oh-sa-users-actions-row--primary">
-                    {identity?.manualStatus === "approved" ? (
-                      <Button
-                        type="button"
-                        variant="danger"
-                        onClick={() =>
-                          onAction({
-                            kind: "identity",
-                            title: t("users.identity.revokeTitle"),
-                            danger: true,
-                            description: t("users.identity.revokeDescription"),
-                            confirmLabel: t("users.identity.revokeConfirm"),
-                            checkboxLabel: t("users.identity.revokeCheck"),
-                            payload: { action: "manual_identity_revoked" },
-                          })
-                        }
-                      >
-                        {t("users.identity.revoke")}
-                      </Button>
-                    ) : (
-                      <Button
-                        type="button"
-                        onClick={() =>
-                          onAction({
-                            kind: "identity",
-                            title: t("users.identity.approveManualTitle"),
-                            description: t("users.identity.approveManualDescription"),
-                            confirmLabel: t("users.identity.approveManualConfirm"),
-                            selectLabel: t("users.identity.methodLabel"),
-                            selectOptions: IDENTITY_METHOD_OPTIONS.map((value) => ({
-                              value,
-                              label: t(`users.methods.${value}`),
-                            })),
-                            checkboxLabel: t("users.identity.approveManualCheck"),
-                            noteLabel: t("users.identity.adminNote"),
-                            payload: { action: "manual_identity_approved" },
-                          })
-                        }
-                      >
-                        {t("users.identity.approveManual")}
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      variant={identityAction.danger ? "danger" : "primary"}
+                      onClick={() => onAction(identityAction)}
+                    >
+                      {t(`users.identity.${identityAction.danger ? "revoke" : "approveManual"}`)}
+                    </Button>
                   </div>
                   <div className="oh-sa-users-actions-row oh-sa-users-actions-row--secondary">
                     <Button
@@ -1159,9 +1175,12 @@ function UserDetailDrawer({
                 ) : null}
 
                 {activeSection === "training" ? (
-                  <div className="oh-ucc-card" data-testid="ucc-training">
-                    <h3 className="oh-ucc-card__h">{t("users.ucc.nav.training")}</h3>
-                    <TrainingStatus training={training} />
+                  <div className="oh-ucc-stack">
+                    <div className="oh-ucc-card" data-testid="ucc-training">
+                      <h3 className="oh-ucc-card__h">{t("users.ucc.nav.training")}</h3>
+                      <TrainingStatus training={training} />
+                    </div>
+                    <TrainingApprovalCards userId={profile.id} onAction={onAction} />
                   </div>
                 ) : null}
 
@@ -1393,6 +1412,8 @@ export default function SuperAdminUsersPage() {
           await patchSuperAdminUserIdentityRequest(userId, payload);
         } else if (kind === "membership") {
           await patchSuperAdminUserMembershipRequest(userId, payload);
+        } else if (kind === "readiness") {
+          await postSuperAdminUserReadinessActionRequest(userId, payload);
         }
         push({ type: "success", message: t("users.saved") });
         await Promise.all([loadUsers(), loadStats(), loadDetail(userId)]);

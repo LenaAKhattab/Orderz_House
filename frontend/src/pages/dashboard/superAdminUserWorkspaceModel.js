@@ -9,6 +9,7 @@ export const IDENTITY_CENTER_PATH = "/dashboard/super-admin/freelancer-activatio
 /** Section ids → translation keys. Server decides which apply to the account role. */
 export const WORKSPACE_SECTION_LABELS = {
   overview: "users.ucc.nav.overview",
+  journey: "users.ucc.nav.journey",
   personal: "users.ucc.nav.personal",
   identity: "users.ucc.nav.identity",
   subscriptions: "users.ucc.nav.subscriptions",

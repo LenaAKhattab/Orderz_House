@@ -1,4 +1,5 @@
 const { body, param, query } = require("express-validator");
+const { READINESS_ACTIONS } = require("../services/superAdminReadinessService");
 
 const userIdParam = [
   param("userId").isInt({ min: 1 }).withMessage("معرّف المستخدم غير صالح."),
@@ -77,6 +78,13 @@ const patchMembershipValidators = [
   body("startsAt").optional({ nullable: true }).isString().isLength({ max: 40 }),
 ];
 
+const readinessActionValidators = [
+  ...userIdParam,
+  reasonBody,
+  body("action").isIn(READINESS_ACTIONS).withMessage("إجراء غير مدعوم."),
+  body("confirm").custom((value) => value === true).withMessage("يلزم تأكيد الإجراء."),
+];
+
 const bulkActionsValidators = [
   reasonBody,
   body("action")
@@ -101,4 +109,5 @@ module.exports = {
   patchIdentityValidators,
   patchMembershipValidators,
   bulkActionsValidators,
+  readinessActionValidators,
 };

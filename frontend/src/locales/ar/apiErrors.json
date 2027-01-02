@@ -386,6 +386,10 @@
     "STUDYZHOUSE_UNAVAILABLE": "StudyzHouse لا يستجيب الآن. حاول بعد قليل.",
     "TRAINING_STATUS_UNAVAILABLE": "تعذّر التحقق من التدريب الآن. حاول بعد قليل.",
     "FREELANCER_NOT_AVAILABLE_FOR_NEW_WORK": "هذا المستقل غير متاح لاستلام عمل جديد حالياً.",
-    "PANTRY_TRAINING_REQUIRED": "أكمل التدريب المهني قبل التقديم على بيت المونة."
+    "PANTRY_TRAINING_REQUIRED": "أكمل التدريب المهني قبل التقديم على بيت المونة.",
+    "INVALID_READINESS_ACTION": "إجراء غير مدعوم.",
+    "CONFIRMATION_REQUIRED": "يلزم تأكيد الإجراء.",
+    "EMAIL_ALREADY_VERIFIED": "البريد الإلكتروني مؤكد بالفعل.",
+    "SUBSCRIPTION_PAYMENT_NOT_COMPLETED": "دفع الباقة الحالية غير مكتمل. فعّل باقة إدارياً أولاً."
   }
 }

@@ -1087,7 +1087,8 @@
       "blocked": "Angehalten",
       "locked": "Noch nicht freigeschaltet",
       "not_available": "Derzeit nicht verfügbar",
-      "exempt": "Nicht erforderlich, Ihr Recht bleibt bestehen"
+      "exempt": "Nicht erforderlich, Ihr Recht bleibt bestehen",
+      "admin_approved": "Vom Unternehmen genehmigt"
     },
     "actions": {
       "complete_profile": {
@@ -1248,7 +1249,8 @@
         "result_processing": "Wir warten auf das endgültige Ergebnis von StudyzHouse.",
         "revoked": "Ihre Qualifikation wurde zurückgezogen. Kontaktieren Sie den Support."
       },
-      "protected": "Ihr Recht, Aufträge anzunehmen, bleibt bestehen. Die Schulung ist für Sie keine Bedingung."
+      "protected": "Ihr Recht, Aufträge anzunehmen, bleibt bestehen. Die Schulung ist für Sie keine Bedingung.",
+      "adminApproved": "Das Unternehmen hat Ihre berufliche Schulung anerkannt. Sie brauchen keine weitere Schulung."
     },
     "membership": {
       "title": "Laufzeit der Mitgliedschaft",

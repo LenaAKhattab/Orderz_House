@@ -3028,6 +3028,17 @@ export const patchSuperAdminUserMembershipRequest = async (userId, payload) => {
   return data;
 };
 
+/** The freelancer's readiness steps with the administrative actions open for each. */
+export const getSuperAdminUserReadinessRequest = async (userId) => {
+  const { data } = await api.get(`/super-admin/users/${encodeURIComponent(userId)}/readiness`, { timeout: 25000 });
+  return data;
+};
+
+export const postSuperAdminUserReadinessActionRequest = async (userId, payload) => {
+  const { data } = await api.post(`/super-admin/users/${encodeURIComponent(userId)}/readiness/actions`, payload, { timeout: 30000 });
+  return data;
+};
+
 export const postSuperAdminUsersBulkActionsRequest = async (payload) => {
   const { data } = await api.post("/super-admin/users/bulk-actions", payload);
   return data;

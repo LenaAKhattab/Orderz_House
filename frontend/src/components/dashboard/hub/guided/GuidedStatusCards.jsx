@@ -2,7 +2,7 @@ import { useTranslation } from "../../../../i18n/LanguageProvider";
 import { getLocalizedField } from "../../../../lib/i18n/getLocalizedField";
 import { formatLocaleDate, formatLocaleDateTime } from "../../../../i18n/formatLocale";
 import { IconBookOpen, IconTrendingUp, IconUserCheck } from "../icons/DashboardIcons";
-import { daysUntil, isTrainingExempt, progressPercent } from "./guidedOverviewModel";
+import { daysUntil, isTrainingApprovedByCompany, isTrainingExempt, progressPercent } from "./guidedOverviewModel";
 
 const K = "freelancerDashboard.guided";
 
@@ -95,7 +95,8 @@ const STATE_TEXTS = new Set([
 export function TrainingCard({ training, children }) {
   const { t, locale } = useTranslation();
   const { progress, finalAssessment, status } = training;
-  const stateText = STATE_TEXTS.has(status) ? t(`${K}.training.state.${status}`) : null;
+  const approved = isTrainingApprovedByCompany(training);
+  const stateText = !approved && STATE_TEXTS.has(status) ? t(`${K}.training.state.${status}`) : null;
   return (
     <Card id="fgo-training" icon={IconBookOpen} title={t(`${K}.training.title`)}>
       {training.qualified && training.qualifiedAt ? (
@@ -103,6 +104,7 @@ export function TrainingCard({ training, children }) {
           {t(`${K}.training.qualified`, { date: formatLocaleDate(training.qualifiedAt, locale) })}
         </p>
       ) : null}
+      {approved ? <p className="fgo-note fgo-note--success">{t(`${K}.training.adminApproved`)}</p> : null}
       {isTrainingExempt(training) ? <p className="fgo-note">{t(`${K}.training.protected`)}</p> : null}
       {progress && stateText ? <p className="fgo-card__text">{stateText}</p> : null}
       {progress ? (
@@ -126,7 +128,7 @@ export function TrainingCard({ training, children }) {
             </p>
           ) : null}
         </>
-      ) : (
+      ) : approved ? null : (
         <p className="fgo-card__text">
           {stateText || t(`${K}.training.${status === "unavailable" ? "unavailable" : "notStarted"}`)}
           {status === "not_linked" && !training.required ? ` (${t(`${K}.optional`)})` : ""}

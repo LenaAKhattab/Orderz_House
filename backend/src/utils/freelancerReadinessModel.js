@@ -14,6 +14,9 @@ const PATHS = Object.freeze({
 
 const PROTECTIVE_COHORTS = Object.freeze(["grandfathered_eligible", "paid_pending_start"]);
 
+/** Training is not asked of this person, by a decision of the company: a protected cohort or a Super Admin approval. */
+const isTrainingWaived = (reason) => reason === "admin_approved" || String(reason || "").startsWith("cohort_");
+
 /** A first right to work needs a state verified within this window. */
 const FRESH_HOURS = 24;
 
@@ -105,18 +108,18 @@ function describeTraining({ trainingOpen, entitlement, link, snapshot, now = new
 }
 
 /**
- * Does training apply to this person, and is it met? Only an approved, named cohort is exempt:
- * a registration date alone never is.
+ * Does training apply to this person, and is it met? Only an approved, named cohort or a Super Admin approval of this
+ * person lifts it: a registration date alone never does. An approval is reported as "does not apply", not as qualified:
+ * installed apps hold work back while training is required and StudyzHouse has not reported "qualified".
  */
-function decideTrainingRequirement({ enforcementActive, cohort, training }) {
+function decideTrainingRequirement({ enforcementActive, cohort, adminApproval, training }) {
   if (!enforcementActive) return { applies: false, satisfied: true, reason: "enforcement_disabled" };
   if (cohort?.status === "approved" && PROTECTIVE_COHORTS.includes(cohort.code)) {
     return { applies: false, satisfied: true, reason: `cohort_${cohort.code}` };
   }
-  if (training?.qualified !== true) return { applies: true, satisfied: false, reason: training?.status || "unknown" };
-  return training.verifiedForWork
-    ? { applies: true, satisfied: true, reason: "qualified" }
-    : { applies: true, satisfied: false, reason: "verification_stale" };
+  if (training?.qualified === true && training.verifiedForWork) return { applies: true, satisfied: true, reason: "qualified" };
+  if (adminApproval) return { applies: false, satisfied: true, reason: "admin_approved" };
+  return { applies: true, satisfied: false, reason: training?.qualified === true ? "verification_stale" : training?.status || "unknown" };
 }
 
 const TRAINING_STAGES = Object.freeze({
@@ -159,8 +162,9 @@ function trainingSteps(training) {
   ];
 }
 
-/** An approved protected cohort is shown as exempt, never as trained. */
+/** An approved protected cohort is shown as exempt, never as trained. A Super Admin approval completes the step. */
 function trainingStageStatus({ stage, training, requirement }) {
+  if (requirement.reason === "admin_approved") return "complete";
   if (requirement.applies) return training.status === "not_entitled" ? "locked" : stage;
   const exempt = String(requirement.reason || "").startsWith("cohort_");
   return exempt && training.linkStatus !== "ACTIVE" ? "exempt" : stage;
@@ -198,8 +202,8 @@ function describeMembership(membership) {
 
 /**
  * @param {object} facts
- * @param {{ firstName, familyName, emailVerified, isActive }} facts.user
- * @param {{ verified: boolean, status: string, recaptureRequired?: boolean }} facts.identity
+ * @param {{ firstName, familyName, emailVerified, emailAdminApproved, isActive }} facts.user
+ * @param {{ verified: boolean, status: string, source?: string, recaptureRequired?: boolean }} facts.identity
  * @param {{ paymentStatus, activationStatus, status, planTitle, planTitleEn }|null} facts.subscription
  * @param {object|null} facts.membership
  * @param {{ eligible: boolean, reason: string|null }} facts.gate  result of the live order gates
@@ -212,7 +216,10 @@ function buildReadinessProjection(facts) {
   const { user, identity, subscription, membership, gate, requirement, training, entitlement, restrictionScopes = [] } = facts;
   const filled = (v) => Boolean(String(v || "").trim());
   const profileDone = filled(user.firstName) && filled(user.familyName);
-  const emailDone = user.emailVerified === true;
+  const emailDone = user.emailVerified === true || user.emailAdminApproved === true;
+  const trainingApproved = requirement.reason === "admin_approved";
+  // Says who completed the step when it was not the freelancer's own evidence.
+  const byAdmin = (yes) => (yes ? { source: "admin" } : {});
   const payment = String(subscription?.paymentStatus || "").toLowerCase();
   const activation = String(subscription?.activationStatus || "").toLowerCase();
 
@@ -228,18 +235,21 @@ function buildReadinessProjection(facts) {
       : "complete";
   const companyStage =
     activation === "company_approved" ? "complete" : activation === "company_rejected" ? "blocked" : "waiting";
-  const [trainingStage, trainingAction] = TRAINING_STAGES[training.status] || TRAINING_STAGES.unavailable;
+  const [trainingStage, stageAction] = TRAINING_STAGES[training.status] || TRAINING_STAGES.unavailable;
+  // Someone already approved is not asked to start; a linked learner can still continue.
+  const trainingAction = trainingApproved && training.linkStatus !== "ACTIVE" ? null : stageAction;
 
   const stages = [
-    { key: "account", status: profileDone && emailDone ? "complete" : "action_required" },
-    { key: "identity", status: identityStage },
+    { key: "account", status: profileDone && emailDone ? "complete" : "action_required", ...byAdmin(profileDone && user.emailAdminApproved) },
+    { key: "identity", status: identityStage, ...byAdmin(identity.verified && identity.source === "manual_admin") },
     { key: "package", status: packageStage },
     { key: "company_activation", status: companyStage },
     {
       key: "training",
       status: trainingStageStatus({ stage: trainingStage, training, requirement }),
-      required: requirement.applies,
+      required: requirement.applies || trainingApproved,
       steps: requirement.applies || training.linkStatus === "ACTIVE" ? trainingSteps(training) : [],
+      ...byAdmin(trainingApproved),
     },
     { key: "orders", status: gate.eligible ? "complete" : "locked" },
   ];
@@ -287,7 +297,7 @@ function buildReadinessProjection(facts) {
     phase: onboarded ? "operational" : "journey",
     stages,
     blockers,
-    nextAction: pickNextAction({ blockers, gate, requirement, trainingAction, trainingStage }),
+    nextAction: pickNextAction({ blockers, gate, requirement, trainingAction: trainingApproved ? null : trainingAction, trainingStage }),
     identity: { verified: identity.verified, status: identity.status, recaptureRequired: Boolean(identity.recaptureRequired) },
     package: {
       planTitle: subscription?.planTitle || null,
@@ -352,6 +362,7 @@ function classifyMigrationCohort({ eligibleNow, membershipStatus, activationStat
 module.exports = {
   PROTECTIVE_COHORTS,
   FRESH_HOURS,
+  isTrainingWaived,
   describeTraining,
   decideTrainingRequirement,
   describeMembership,
